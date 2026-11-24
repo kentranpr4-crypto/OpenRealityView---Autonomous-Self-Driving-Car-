@@ -1,0 +1,131 @@
+# P3 GPU PILOT config (LSS-BEV). STATUS: AWAITING_GPU_APPROVAL. Nothing here has been run on a GPU.
+#
+# Dry run (always allowed, no GPU):
+#   .venv/bin/python -m openrealityview.training.train_bev --config configs/p3_pilot.yaml --dry-run
+# Gated GPU run (refused without approval; see docs/P3_GPU_APPROVAL.md section 6):
+#   ORV_GPU_APPROVAL_TOKEN=<token> .venv/bin/python -m openrealityview.training.train_bev \
+#       --config configs/p3_pilot.yaml --i-have-gpu-approval --device cuda --out runs/<pilot_run_name>
+#
+# Approval file: .local/gpu_approval.json with scope train_bev, this file's sha256 as config_sha256, and
+# max_gpu_hours (proposed 0.5). The config hash changes with any edit, so the approval must be re-issued.
+#
+# Data: p3_train (12 scenes, all frames t >= T-1 = 17 per scene) for fitting; p3_val (6 scenes, 17 per scene) for
+# early stopping and checkpoint selection. p3_holdout and p26_test are not read (docs/P3_TRAINING_PROTOCOL.md).
+# Loss mask: ground_fov. Eval cells: observable (ground_fov); the camera-geometry visibility mask is not computed.
+#
+# Values marked PROPOSED are the Lead's decisions to confirm before approval (docs/P3_GPU_APPROVAL.md section 2.2/2.3).
+
+mode: gpu_pilot
+label: GPU_PILOT
+schema_version: "0.1.0"
+status: AWAITING_GPU_APPROVAL
+run_name: p3_lss_bev_pilot_v1
+seed: 0
+task: camera_only_bev_temporal
+
+grid:                                # identical to configs/bev.yaml grid (tests/test_training_gate.py checks train_bev)
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -20.0
+  y_max: 20.0
+  resolution: 0.25
+
+data:
+  camera_names: [front, front_left, front_right, rear, rear_left, rear_right]
+  image_hw: [144, 256]               # network input (pilot size)
+  temporal_frames: 4                 # T = 4 (protocol section 2.2: frames 0-2 are history only)
+  frame_stride_s: 0.1
+  inference_inputs: [rgb, calibration.json, timestamp.json.ego]
+  supervision_only: [targets/depth, targets/semantic, targets/occupancy.npz, targets/actors.json]
+  oracle_forbidden_at_inference: [targets/actors.json, targets/virtual_rgb, lidar]
+
+p3:
+  manifest: runs/p3g0/splits/P3_SPLIT_MANIFEST.json
+  manifest_sha256: d2d1c3a2661827b2362a409e241a1afbc8c93a94b522227d78b740cf42ec23da
+  train_split: p3_train              # purpose: train (12 scenes)
+  val_split: p3_val                  # purpose: val (6 scenes; early stopping and selection)
+  max_train_scenes: null             # all
+  max_val_scenes: null               # all
+  max_frames_per_scene: null         # all frames t >= T-1
+
+model:
+  name: lss_bev_small
+  backbone:
+    channels: [16, 32, 64, 64]
+    norm: batchnorm
+    pretrained: false                # no pretrained weights (no download)
+  depth:
+    num_bins: 48
+    min_m: 1.0
+    max_m: 60.0
+    spacing: linear
+  context_channels: 64
+  bev_stride: 2
+  bev_channels: 32
+  gru_hidden: 32
+  temporal_fusion: convgru_ego_warp
+  heads:
+    drivable: 1
+    dynamic_occupancy: 1
+    semantic_occupancy_classes: 8   # no teacher: rows get no gradient (EXPECTED)
+    uncertainty: 1                  # no target in the pilot (weight 0 below)
+  output_resolution: grid
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4                        # PROPOSED (protocol 7: fixed before the first run)
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+  grad_clip_norm: 5.0
+
+schedule:
+  epochs: 10                        # PROPOSED: 51 optimizer steps per epoch -> 510 steps (approval 2.2 used 10 epochs)
+  warmup_steps: 20                  # B6: well below the 510 total steps
+  scheduler: cosine
+  min_lr_ratio: 0.05
+  selection_metric: drv_iou_frame_mean
+
+early_stopping:                     # Lead decision (pre-registered before any run): see p3_trainer._select
+  patience: 3                       # epochs without improvement (counted only after min_epochs)
+  min_epochs: 4                     # early stopping cannot trigger before epoch 4 (an all-zero IoU start is protected)
+  min_delta: 0.0                    # an IoU gain must exceed best + min_delta
+  tie_breaker: val_loss             # equal IoU: lower validation loss counts as an improvement (not used otherwise)
+
+batch:
+  size: 1                           # one rig per batch (training.data.collate)
+  grad_accum_steps: 4               # effective batch 4 (approval 2.2)
+  precision: fp32                   # fp16 not measured (approval section 3)
+  amp: false
+
+losses:
+  drivable_bce: {weight: 1.0}
+  dynamic_occupancy_bce: {weight: 1.0, pos_weight: 4.0}   # PROPOSED: 4.0 kept; ~140 is the prior-matched value (protocol 7)
+  depth_ce: {weight: 0.0}           # OFF: teacher depth not part of the approved pilot (approval 2.3); enable only in a labelled ablation
+  uncertainty_bce: {weight: 0.0}    # OFF: no uncertainty target in the pilot (approval 2.3)
+  use_warp_mask: false              # OFF (PROPOSED): the all-steps warp mask is an option, not part of the approved pilot
+  observable_mode: ground_fov
+
+runtime:
+  threads: 4
+  deterministic: true
+  log_every_steps: 1
+  checkpoint_every_steps: 0         # 0 = save at epoch ends only (last.pt and best.pt)
+  eval_every_epoch: true
+
+budget:
+  max_wall_minutes: 60              # approval 6.2 item 3
+  max_vram_gb: 3.5                  # approval 6.2 item 4 (torch.cuda.max_memory_allocated, not nvidia-smi)
+  # max_gpu_hours comes from the approval file (approval 6.1), not from this config
+
+budget_inputs:
+  gpu_name: "NVIDIA GeForce RTX 3050 Laptop GPU"
+  gpu_total_mem_gb: 4.0
+  context_overhead_gb: 0.6          # ESTIMATE: CUDA context + cuDNN workspace
+  effective_tflops_range: [0.5, 2.0]   # ESTIMATE, not measured on the GPU
+  efficiency_note: "effective = achieved for small convs and scatter; not the datasheet peak"
+  bench_sample_fps_range: null
+
+approval:
+  scope: train_bev
+  env_var: ORV_GPU_APPROVAL_TOKEN
+  approval_file: .local/gpu_approval.json

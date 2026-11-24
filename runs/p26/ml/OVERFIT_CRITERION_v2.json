@@ -1,0 +1,59 @@
+{
+  "config": {
+    "base": "configs/train_bev.yaml",
+    "base_sha256": "c6ccc596b4a851b5b4cc6b6aaaede60066b5b872d16f0a1daeaa78bf0fee9ae1",
+    "grid": "unchanged (0.25 m, 240x160)",
+    "overrides": {
+      "data.image_hw": [
+        72,
+        128
+      ],
+      "data.temporal_frames": 2
+    }
+  },
+  "criterion_id": "P26-OVERFIT-CPU-v2",
+  "data": {
+    "description": "fixed batch of 2 samples, the same 2 every step; fixture is legacy synthetic data",
+    "frame_indices": [
+      5,
+      12
+    ],
+    "scene": "examples/fixture/scenes/scene_0000"
+  },
+  "label": "SYNTHETIC_FIXTURE; implementation sanity check; NOT evidence of generalization",
+  "loss": {
+    "mask": "observable = ground-FOV coverage: BEV cell centre at ego z=0 inside >=1 camera image with depth in [1, 60] m (calibration only)",
+    "mask_mode": "ground_fov",
+    "terms": "drivable BCE (w 1) + dynamic BCE (pos_weight 4.0, w 1)",
+    "unsupervised_heads": "semantic, uncertainty"
+  },
+  "model": {
+    "class": "openrealityview.models.lss_bev.LSSBEV",
+    "init_seed": 0,
+    "mode": "train (BatchNorm batch stats)"
+  },
+  "optimizer": {
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "grad_clip_norm": 5.0,
+    "lr": 0.001,
+    "name": "AdamW",
+    "weight_decay": 0.0
+  },
+  "pass_rule": {
+    "all_losses_finite": true,
+    "combination": "PASS iff ALL conditions hold; otherwise FAIL",
+    "drivable_iou_observed_final_min": 0.8,
+    "loss_final_over_loss_initial_max": 0.3,
+    "wall_seconds_max": 600
+  },
+  "registered_by": "scripts/p26_overfit_cpu.py --register-only",
+  "registered_utc": "2026-11-23T08:52:57Z",
+  "seed": 0,
+  "step_definition": "loss_k = loss of the forward pass at step k, before the optimizer update of step k; k = 0..199",
+  "steps": 200,
+  "supersedes_mask_of": "P26-OVERFIT-CPU-v1 (lift_reachable, aliased; see docs/logs/p26_c_lift_alias_check.log)",
+  "threads": 4
+}

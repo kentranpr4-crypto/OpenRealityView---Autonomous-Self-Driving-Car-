@@ -1,0 +1,9 @@
+{
+  "schema": "p3_freeze/1",
+  "frozen_utc": "2026-11-23T11:02:34Z",
+  "source": "src/openrealityview (working tree)",
+  "dst": "runs/p3g0/frozen/p3_gen/src",
+  "tree_sha256": "c90536c67ddd3cd925c0e594fd5c4a658602afe62fefa8c15d0681893f99bc94",
+  "reason": "P3-G0: generator with optional part geometry (export_part_geometry) for P3 train/val data",
+  "file_count": 55
+}

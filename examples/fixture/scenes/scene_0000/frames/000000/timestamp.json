@@ -1,0 +1,68 @@
+{
+  "cameras": {
+    "front": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    },
+    "front_left": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    },
+    "front_right": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    },
+    "rear": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    },
+    "rear_left": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    },
+    "rear_right": {
+      "capture_time_s": 0.0,
+      "frame_id": 0
+    }
+  },
+  "ego": {
+    "T_world_ego": {
+      "T": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "name": "T_world_ego"
+    },
+    "velocity_ego_mps": [
+      10.0,
+      0.0,
+      0.0
+    ],
+    "yaw_rate_rps": 0.03333333333333333
+  },
+  "frame_id": 0,
+  "schema_version": "0.1.0",
+  "sim_time_s": 0.0
+}

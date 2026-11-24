@@ -1,0 +1,104 @@
+# P25 fixed-seed benchmark configuration (scripts/benchmark_p25.py, scripts/make_bench_scenes.py).
+#
+# LABEL: SYNTHETIC_BENCH. Procedural scenes from src/openrealityview/datasets/synthetic.py.
+# Not real-world evidence. Results are only meaningful relative to each other (paired comparisons).
+#
+# SEED SPLIT (held out by seed AND scene id):
+#   tune : used for development / threshold exploration. Peers may look at these numbers.
+#   eval : held-out. Do NOT tune anything on these scenes. Report eval numbers once per candidate.
+#   fixture : examples/fixture scene_0000 (seed 1234). It WAS SEEN during P2 development (thresholds
+#             were iterated against its oracle metrics), so it is reported separately and is NOT held out.
+# The harness refuses a split whose seeds overlap another split (see check_seed_split in the harness).
+
+schema: p25_bench/0.1
+label: SYNTHETIC_BENCH
+
+shared_inputs:            # read-only inputs, identical for every variant
+  rig: configs/cameras_6.yaml
+  bev: configs/bev.yaml
+  synthetic_defaults: configs/synthetic.yaml
+
+scene_generation:
+  n_frames: 20            # 20 consecutive frames per scene, dt 0.1 s (same as fixture)
+  dt_s: 0.1
+  lighting: day           # night not used: STATUS says night breaks the appearance model; see report
+  noise_std: 2.0         # generator default
+
+seed_split:
+  fixture: {scene_ids: [scene_0000], seeds: [1234]}
+  tune:
+    seeds: [101, 102, 103]
+  eval:
+    seeds: [201, 202, 203, 204, 205, 206]
+
+scenes:
+  tune:
+    - {scene_id: p25_tune_101, seed: 101, road_radius_m: 300.0, ego_v0_mps: 10.0, weather: clear}
+    - {scene_id: p25_tune_102, seed: 102, road_radius_m: null,  ego_v0_mps: 8.0,  weather: clear}
+    - {scene_id: p25_tune_103, seed: 103, road_radius_m: 150.0, ego_v0_mps: 12.0, weather: clear}
+  eval:
+    - {scene_id: p25_eval_201, seed: 201, road_radius_m: 300.0, ego_v0_mps: 10.0, weather: clear}
+    - {scene_id: p25_eval_202, seed: 202, road_radius_m: 600.0, ego_v0_mps: 10.0, weather: clear}
+    - {scene_id: p25_eval_203, seed: 203, road_radius_m: null,  ego_v0_mps: 12.0, weather: clear}
+    - {scene_id: p25_eval_204, seed: 204, road_radius_m: 150.0, ego_v0_mps: 8.0,  weather: clear}
+    - {scene_id: p25_eval_205, seed: 205, road_radius_m: 300.0, ego_v0_mps: 11.0, weather: rain}
+    - {scene_id: p25_eval_206, seed: 206, road_radius_m: null,  ego_v0_mps: 9.0,  weather: clear}
+
+# ---------------------------------------------------------------- metric definitions
+depth:
+  range_limit_m: 50.0              # GT depth above this is excluded (same as scripts/evaluate.py)
+  bins_m: [0.0, 10.0, 20.0, 30.0, 50.0]   # GT-depth bins [lo, hi)
+  classes:                          # oracle semantic ids (datasets/synthetic.py SEM_*)
+    ground: [1, 2, 3, 7, 8]         # road, lane, sidewalk, terrain, curb
+    obstacle: [4, 5, 6]             # building, pole, vehicle
+    vehicle: [6]
+
+dynamic:
+  match_radius_m: 4.0              # track <-> oracle moving vehicle (same as evaluate.py)
+  recall_ranges_m: [16.0, 25.0]    # 16 = pipeline velocity validity range; 25 = method-independent
+  region_x_m: [-30.0, 30.0]        # BEV grid extent (configs/bev.yaml)
+  region_y_m: [-20.0, 20.0]
+
+tracking:                          # CLEAR MOT + IDF1 (implemented in benchmark_p25.py, no new deps)
+  gate_m: 4.0                      # Hungarian gate on ego-frame centre distance
+  ranges_m: [16.0, 25.0]           # GT and hypotheses outside this radius (and the BEV region) are discarded
+
+bev:
+  layers: [drivable, static, dynamic]
+  observed: "visibility & ~unknown"   # cells scored (same as evaluate.py)
+
+coverage_virtual_views:            # fixed chase poses (yaw, pitch, height, follow); generator template constants
+  fov_h_deg: 70.0
+  width: 512
+  height: 288
+  poses:
+    - {name: chase_0,   yaw_deg: 0.0,    pitch_deg: 35.0, height_m: 7.0, follow_distance_m: 12.0}
+    - {name: chase_25,  yaw_deg: 25.0,   pitch_deg: 22.0, height_m: 5.5, follow_distance_m: 9.0}
+    - {name: chase_m40, yaw_deg: -40.0,  pitch_deg: 50.0, height_m: 8.5, follow_distance_m: 16.0}
+    - {name: chase_150, yaw_deg: 150.0,  pitch_deg: 15.0, height_m: 6.0, follow_distance_m: 10.0}
+
+temporal:
+  static_threshold: 0.5            # static occupancy binarisation for flicker
+  velocity_units: world_m_per_s    # track velocity converted from ego axes to world before differencing
+
+# ---------------------------------------------------------------- statistics
+bootstrap:
+  n_resamples: 2000
+  seed: 2026
+  ci: 0.95
+  scheme: "two-stage cluster bootstrap: resample scenes with replacement, then frames within each drawn scene"
+  paired: true                     # the same resample indices are applied to both variants
+
+latency:
+  advisory_only: true
+  warmup_frames: 1                 # first frame of each scene excluded from latency statistics
+
+# ---------------------------------------------------------------- P25-AC3 additions (appended; no existing key changed)
+# Vehicle signed relative depth error (d - z) / z, pixels of oracle class vehicle (depth.classes.vehicle) with 0 < z <= 50 m,
+# binned by GT depth (depth.bins_m). Stored as additive histograms; the median is interpolated inside a bin.
+# Values outside range_rel are clipped into the edge bins (counted, not dropped).
+signed_bias:
+  range_rel: [-1.0, 1.0]
+  bin_step: 0.01                   # 200 bins
+# Candidate-only metrics (BEV masks, view masks, depth provenance) are read with getattr; a variant without them
+# reports NOT_AVAILABLE_IN_BASELINE. Ablation overrides are passed by the harness (--variant-config), never by src edits.

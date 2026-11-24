@@ -1,0 +1,21 @@
+{
+  "name": "openrealityview-frontend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Browser demo for OpenRealityView (synthetic fixture, camera-only geometry). Not a Tesla product.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  }
+}

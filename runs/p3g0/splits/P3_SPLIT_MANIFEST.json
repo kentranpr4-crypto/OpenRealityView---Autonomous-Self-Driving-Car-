@@ -1,0 +1,701 @@
+{
+  "schema": "p3_split_manifest/1",
+  "version": "v1",
+  "package": "P3-G0",
+  "supersedes_unused_draft": {
+    "file": "runs/p3g0/splits/superseded/P3_SPLIT_MANIFEST.draft1_rejected.json",
+    "sha256": "7c52907dd0741b1ad2f0dfa6a4aa5192d6c9be48a8127a7fcf5742c7c86ad7e3",
+    "created_utc": "2026-11-23T11:01:54Z",
+    "frozen_copy": "runs/p3g0/frozen/p3_gen_draft1_superseded (tree a83cdd3d...)",
+    "reason": "Rejected by its own verifier before any generation: the ablation pair p26_abl_legacygen / p26_abl_fixedgen shares seeds and scene ids and was not declared (paired_with). Nothing was generated from the draft. Re-issued unchanged in every other field, with paired_with declared, and with the generator re-frozen after the p3_splits.check_disjoint fix."
+  },
+  "label": "SYNTHETIC_BENCH (procedural data; not real-world evidence)",
+  "created_utc": "2026-11-23T11:02:34Z",
+  "manifest_seed": 4771,
+  "draw_procedure": "per split k (p3_train k=0, p3_val k=1, p3_holdout k=2): numpy default_rng([manifest_seed, k]); per scene in seed order: road radius = ROAD_RADII[integers(0,4)], ego v0 = round(uniform(8,13),1), weather = rain if uniform() < 0.2 else clear. p3_holdout overrides the radius to HOLDOUT_RADIUS_M after the draw. Lighting day, n_frames 20, dt 0.1 s, noise 2.0 (generator defaults).",
+  "rules": [
+    "p3_train: training data (and tune, if declared). It is generated now.",
+    "p3_val: validation and model/threshold selection for P3 only. Not used for the P3 holdout claim.",
+    "p3_holdout: UNSEEN FAMILY, NOT GENERATED here. Final evaluation only, once per frozen candidate, behind the final_eval token (p3_splits.assert_split_allowed). Never read by train/val/select/tune code.",
+    "p26_test: NOT_PRISTINE (P26_TEST_EVALUATED_ONCE). Not usable through this API for any purpose.",
+    "p26_tune: development data. Usable for data-only audits (purpose audit), not for P3 training or selection.",
+    "p26_val: P26 benchmark already reported on it. Not used for P3 selection.",
+    "Legacy groups (fixture, p25_tune, p25_eval): LEGACY generator (floating vehicles). Not for P3 training or claims.",
+    "Seed and scene id disjointness is checked across every group by p3_splits.check_disjoint and by the tests."
+  ],
+  "order_of_operations": [
+    "1 freeze the generator (scripts/p3g0_manifest.py freeze) and record the tree sha256",
+    "2 write this manifest and its sha256 sidecar (scripts/p3g0_manifest.py write)",
+    "3 generate p3_train and p3_val from the frozen generator (scripts/p3g0_generate.py), then finalize and lock",
+    "4 validate (check_dataset, p26_sim_audit with the P26 rig tolerances) and write DATA_LOCK",
+    "5 p3_holdout: NOT generated. Generated only later, under the final-evaluation guard"
+  ],
+  "frozen_generator": {
+    "src": "runs/p3g0/frozen/p3_gen/src",
+    "tree_sha256": "c90536c67ddd3cd925c0e594fd5c4a658602afe62fefa8c15d0681893f99bc94",
+    "freeze_record": "runs/p3g0/frozen/p3_gen/FREEZE.json",
+    "note": "Copy of src/openrealityview at freeze time. Includes the P3-G0 optional part geometry (opt-in)."
+  },
+  "inputs": {
+    "configs/synthetic.yaml": "59969712c5c35951b74f35a0c000602ecfb936b2618847818559d9e5f7b4be8b",
+    "configs/cameras_6.yaml": "c988e8a82fdbcf2f570da6fccb1f9a536280700c954f039abcb20357b2bbf879",
+    "configs/bev.yaml": "76b2a0c4ec5b3356392de71a02a67eba11015d87c7ee899e634d72f4d76c37c6"
+  },
+  "scene_generation": {
+    "n_frames": 20,
+    "dt_s": 0.1,
+    "lighting": "day",
+    "noise_std": 2.0,
+    "export_part_geometry": true,
+    "jpeg_quality": "configs/synthetic.yaml render.jpeg_quality"
+  },
+  "variation_ranges": {
+    "vehicle_scale_range": [
+      0.85,
+      1.2
+    ],
+    "vehicle_s_jitter_m": 8.0,
+    "vehicle_lateral_jitter_m": 0.5,
+    "sun_azimuth_jitter_deg": 25.0,
+    "ambient_scale_range": [
+      0.7,
+      1.3
+    ],
+    "diffuse_scale_range": [
+      0.7,
+      1.3
+    ],
+    "rig_rotation_jitter_deg": 2.0,
+    "rig_translation_jitter_m": 0.05,
+    "vehicle_clearance_range_m": [
+      0.12,
+      0.3
+    ]
+  },
+  "variation_bounds_source": "src/openrealityview/datasets/synthetic.py SyntheticConfig.VARIATION_BOUNDS",
+  "splits": {
+    "p3_train": {
+      "label": "P3_TRAIN (new seeds, generator = frozen p3_gen, export_part_geometry on)",
+      "role": "training",
+      "pristine": true,
+      "allowed_purposes": [
+        "generate",
+        "train",
+        "tune"
+      ],
+      "dataset_dir": "runs/p3g0/scenes/train",
+      "generated_at_manifest_time": true,
+      "n_scenes": 12,
+      "seeds": [
+        4101,
+        4102,
+        4103,
+        4104,
+        4105,
+        4106,
+        4107,
+        4108,
+        4109,
+        4110,
+        4111,
+        4112
+      ],
+      "scenes": [
+        {
+          "scene_id": "p3_train_4101",
+          "seed": 4101,
+          "road_radius_m": null,
+          "ego_v0_mps": 12.0,
+          "weather": "rain",
+          "drawn_road_radius_m": null,
+          "group": "train",
+          "town": "synthetic_straight"
+        },
+        {
+          "scene_id": "p3_train_4102",
+          "seed": 4102,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 9.3,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_train_4103",
+          "seed": 4103,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 8.4,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_train_4104",
+          "seed": 4104,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 12.3,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_train_4105",
+          "seed": 4105,
+          "road_radius_m": 600.0,
+          "ego_v0_mps": 8.4,
+          "weather": "clear",
+          "drawn_road_radius_m": 600.0,
+          "group": "train",
+          "town": "synthetic_arc_r600"
+        },
+        {
+          "scene_id": "p3_train_4106",
+          "seed": 4106,
+          "road_radius_m": null,
+          "ego_v0_mps": 12.8,
+          "weather": "clear",
+          "drawn_road_radius_m": null,
+          "group": "train",
+          "town": "synthetic_straight"
+        },
+        {
+          "scene_id": "p3_train_4107",
+          "seed": 4107,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 12.4,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_train_4108",
+          "seed": 4108,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 9.6,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_train_4109",
+          "seed": 4109,
+          "road_radius_m": null,
+          "ego_v0_mps": 12.8,
+          "weather": "clear",
+          "drawn_road_radius_m": null,
+          "group": "train",
+          "town": "synthetic_straight"
+        },
+        {
+          "scene_id": "p3_train_4110",
+          "seed": 4110,
+          "road_radius_m": null,
+          "ego_v0_mps": 12.7,
+          "weather": "clear",
+          "drawn_road_radius_m": null,
+          "group": "train",
+          "town": "synthetic_straight"
+        },
+        {
+          "scene_id": "p3_train_4111",
+          "seed": 4111,
+          "road_radius_m": 600.0,
+          "ego_v0_mps": 8.0,
+          "weather": "rain",
+          "drawn_road_radius_m": 600.0,
+          "group": "train",
+          "town": "synthetic_arc_r600"
+        },
+        {
+          "scene_id": "p3_train_4112",
+          "seed": 4112,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 8.3,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "train",
+          "town": "synthetic_arc_r150"
+        }
+      ],
+      "variation": true
+    },
+    "p3_val": {
+      "label": "P3_VAL (new seeds; model/threshold selection for P3 only)",
+      "role": "validation_selection",
+      "pristine": true,
+      "allowed_purposes": [
+        "generate",
+        "val",
+        "select"
+      ],
+      "dataset_dir": "runs/p3g0/scenes/val",
+      "generated_at_manifest_time": true,
+      "n_scenes": 6,
+      "seeds": [
+        4201,
+        4202,
+        4203,
+        4204,
+        4205,
+        4206
+      ],
+      "scenes": [
+        {
+          "scene_id": "p3_val_4201",
+          "seed": 4201,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 12.8,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "val",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_val_4202",
+          "seed": 4202,
+          "road_radius_m": 300.0,
+          "ego_v0_mps": 9.7,
+          "weather": "clear",
+          "drawn_road_radius_m": 300.0,
+          "group": "val",
+          "town": "synthetic_arc_r300"
+        },
+        {
+          "scene_id": "p3_val_4203",
+          "seed": 4203,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 10.9,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "val",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_val_4204",
+          "seed": 4204,
+          "road_radius_m": 600.0,
+          "ego_v0_mps": 11.5,
+          "weather": "clear",
+          "drawn_road_radius_m": 600.0,
+          "group": "val",
+          "town": "synthetic_arc_r600"
+        },
+        {
+          "scene_id": "p3_val_4205",
+          "seed": 4205,
+          "road_radius_m": 150.0,
+          "ego_v0_mps": 9.5,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "val",
+          "town": "synthetic_arc_r150"
+        },
+        {
+          "scene_id": "p3_val_4206",
+          "seed": 4206,
+          "road_radius_m": 600.0,
+          "ego_v0_mps": 10.0,
+          "weather": "clear",
+          "drawn_road_radius_m": 600.0,
+          "group": "val",
+          "town": "synthetic_arc_r600"
+        }
+      ],
+      "variation": true
+    },
+    "p3_holdout": {
+      "label": "P3_HOLDOUT_UNSEEN_FAMILY (NOT GENERATED; final evaluation only, token required)",
+      "role": "final_eval_only",
+      "pristine": true,
+      "allowed_purposes": [
+        "final_eval"
+      ],
+      "dataset_dir": "runs/p3g0/scenes/holdout",
+      "generated_at_manifest_time": false,
+      "n_scenes": 6,
+      "seeds": [
+        4301,
+        4302,
+        4303,
+        4304,
+        4305,
+        4306
+      ],
+      "scenes": [
+        {
+          "scene_id": "p3_holdout_4301",
+          "seed": 4301,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 12.8,
+          "weather": "clear",
+          "drawn_road_radius_m": 600.0,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        },
+        {
+          "scene_id": "p3_holdout_4302",
+          "seed": 4302,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 12.4,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        },
+        {
+          "scene_id": "p3_holdout_4303",
+          "seed": 4303,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 10.8,
+          "weather": "clear",
+          "drawn_road_radius_m": 150.0,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        },
+        {
+          "scene_id": "p3_holdout_4304",
+          "seed": 4304,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 10.7,
+          "weather": "clear",
+          "drawn_road_radius_m": null,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        },
+        {
+          "scene_id": "p3_holdout_4305",
+          "seed": 4305,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 12.5,
+          "weather": "rain",
+          "drawn_road_radius_m": 300.0,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        },
+        {
+          "scene_id": "p3_holdout_4306",
+          "seed": 4306,
+          "road_radius_m": 100.0,
+          "ego_v0_mps": 8.5,
+          "weather": "rain",
+          "drawn_road_radius_m": 300.0,
+          "group": "holdout_family",
+          "town": "synthetic_arc_r100"
+        }
+      ],
+      "variation": true,
+      "requires_token": true,
+      "final_eval_token_sha256": "3692db33e45adbc6cae97d32d10809bc04cabee012f8efb492a1a07559bed542",
+      "not_generated_reason": "Holdout is recorded, not generated, in P3-G0. It is generated later, deterministically, with the generation command below, under the final-evaluation guard (P3 splits API, token). Its directory must not exist until then.",
+      "family": {
+        "axis": "road curvature (tight left arc)",
+        "definition": "road radius fixed to 100 m; all other draws as the train/val distribution (ego v0 8-13 m/s, rain p=0.2, variation on, day)",
+        "why_different": "train/val radii are {straight, 150, 300, 600} m; P2.6 test used {220, 450} m (already evaluated). 100 m is outside every radius used before and lies below the smallest train/val radius.",
+        "feasibility": "SyntheticConfig accepts any radius > 0 (RoadGeometry, synthetic.py); buildings and poles are placed in road coordinates, so they follow the arc. NOT verified by rendering here (holdout must not be looked at before the final evaluation). The P2.6 building-deviation bound (<= 0.15 m) was measured at R = 300 m only.",
+        "limits": "Single axis (curvature only), left arcs only (the generator cannot draw a right curve without a source change). Day only. Traffic and buildings are the same generator. Rain is cosmetic. Six scenes only, so family-level CIs will be wide. The curve is an extrapolation below the train/val radius band."
+      }
+    }
+  },
+  "previous_groups": {
+    "p26_tune": {
+      "label": "P26_TUNE_DEVELOPMENT (P2.6 tuning and B2 diagnostics; looked at)",
+      "pristine": false,
+      "dataset_dir": "runs/p26/scenes/tune",
+      "allowed_purposes": [
+        "audit"
+      ],
+      "seeds": [
+        3101,
+        3102,
+        3103,
+        3104
+      ],
+      "scenes": [
+        {
+          "scene_id": "p26_tune_3101",
+          "seed": 3101
+        },
+        {
+          "scene_id": "p26_tune_3102",
+          "seed": 3102
+        },
+        {
+          "scene_id": "p26_tune_3103",
+          "seed": 3103
+        },
+        {
+          "scene_id": "p26_tune_3104",
+          "seed": 3104
+        }
+      ]
+    },
+    "p26_val": {
+      "label": "P26_VAL_LOOKED_AT (P2.6 benchmark reported on it; not P3 selection data)",
+      "pristine": false,
+      "dataset_dir": "runs/p26/scenes/val",
+      "allowed_purposes": [],
+      "seeds": [
+        3201,
+        3202,
+        3203,
+        3204,
+        3205,
+        3206
+      ],
+      "scenes": [
+        {
+          "scene_id": "p26_val_3201",
+          "seed": 3201
+        },
+        {
+          "scene_id": "p26_val_3202",
+          "seed": 3202
+        },
+        {
+          "scene_id": "p26_val_3203",
+          "seed": 3203
+        },
+        {
+          "scene_id": "p26_val_3204",
+          "seed": 3204
+        },
+        {
+          "scene_id": "p26_val_3205",
+          "seed": 3205
+        },
+        {
+          "scene_id": "p26_val_3206",
+          "seed": 3206
+        }
+      ]
+    },
+    "p26_test": {
+      "label": "NOT_PRISTINE: P26_TEST_EVALUATED_ONCE (P2.6 single final evaluation, Lead)",
+      "pristine": false,
+      "dataset_dir": "runs/p26/scenes/test",
+      "allowed_purposes": [],
+      "seeds": [
+        3301,
+        3302,
+        3303,
+        3304,
+        3305,
+        3306,
+        3307,
+        3308,
+        3309,
+        3310
+      ],
+      "scenes": [
+        {
+          "scene_id": "p26_test_3301",
+          "seed": 3301
+        },
+        {
+          "scene_id": "p26_test_3302",
+          "seed": 3302
+        },
+        {
+          "scene_id": "p26_test_3303",
+          "seed": 3303
+        },
+        {
+          "scene_id": "p26_test_3304",
+          "seed": 3304
+        },
+        {
+          "scene_id": "p26_test_3305",
+          "seed": 3305
+        },
+        {
+          "scene_id": "p26_test_3306",
+          "seed": 3306
+        },
+        {
+          "scene_id": "p26_test_3307",
+          "seed": 3307
+        },
+        {
+          "scene_id": "p26_test_3308",
+          "seed": 3308
+        },
+        {
+          "scene_id": "p26_test_3309",
+          "seed": 3309
+        },
+        {
+          "scene_id": "p26_test_3310",
+          "seed": 3310
+        }
+      ]
+    },
+    "p26_abl_legacygen": {
+      "label": "P26_ABLATION_DATA_ONLY (legacy generator, variation off; shares tune seeds by design)",
+      "pristine": false,
+      "dataset_dir": "runs/p26/scenes/ablation_legacygen",
+      "allowed_purposes": [],
+      "shares_seeds_with": [
+        "p26_tune"
+      ],
+      "paired_with": [
+        "p26_abl_fixedgen"
+      ],
+      "seeds": [
+        3101,
+        3102,
+        3103,
+        3104
+      ],
+      "scenes": [
+        {
+          "scene_id": "p26_abl_3101",
+          "seed": 3101
+        },
+        {
+          "scene_id": "p26_abl_3102",
+          "seed": 3102
+        },
+        {
+          "scene_id": "p26_abl_3103",
+          "seed": 3103
+        },
+        {
+          "scene_id": "p26_abl_3104",
+          "seed": 3104
+        }
+      ]
+    },
+    "p26_abl_fixedgen": {
+      "label": "P26_ABLATION_DATA_ONLY (fixed generator, variation off; shares tune seeds by design)",
+      "pristine": false,
+      "dataset_dir": "runs/p26/scenes/ablation_fixedgen",
+      "allowed_purposes": [],
+      "shares_seeds_with": [
+        "p26_tune"
+      ],
+      "paired_with": [
+        "p26_abl_legacygen"
+      ],
+      "seeds": [
+        3101,
+        3102,
+        3103,
+        3104
+      ],
+      "scenes": [
+        {
+          "scene_id": "p26_abl_3101",
+          "seed": 3101
+        },
+        {
+          "scene_id": "p26_abl_3102",
+          "seed": 3102
+        },
+        {
+          "scene_id": "p26_abl_3103",
+          "seed": 3103
+        },
+        {
+          "scene_id": "p26_abl_3104",
+          "seed": 3104
+        }
+      ]
+    },
+    "p25_tune": {
+      "label": "LEGACY_GENERATOR_TUNE (pre-P26: vehicles float, no wheels)",
+      "pristine": false,
+      "dataset_dir": "runs/p25/scenes/tune",
+      "allowed_purposes": [],
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "scenes": [
+        {
+          "scene_id": "p25_tune_101",
+          "seed": 101
+        },
+        {
+          "scene_id": "p25_tune_102",
+          "seed": 102
+        },
+        {
+          "scene_id": "p25_tune_103",
+          "seed": 103
+        }
+      ]
+    },
+    "p25_eval": {
+      "label": "HISTORICAL_LEGACY_GENERATOR (P2.5 evaluation, not pristine)",
+      "pristine": false,
+      "dataset_dir": "runs/p25/scenes/eval",
+      "allowed_purposes": [],
+      "seeds": [
+        201,
+        202,
+        203,
+        204,
+        205,
+        206
+      ],
+      "scenes": [
+        {
+          "scene_id": "p25_eval_201",
+          "seed": 201
+        },
+        {
+          "scene_id": "p25_eval_202",
+          "seed": 202
+        },
+        {
+          "scene_id": "p25_eval_203",
+          "seed": 203
+        },
+        {
+          "scene_id": "p25_eval_204",
+          "seed": 204
+        },
+        {
+          "scene_id": "p25_eval_205",
+          "seed": 205
+        },
+        {
+          "scene_id": "p25_eval_206",
+          "seed": 206
+        }
+      ]
+    },
+    "fixture": {
+      "label": "SYNTHETIC_FIXTURE_LEGACY (legacy generator; not for P3 training or evaluation claims)",
+      "pristine": false,
+      "dataset_dir": "examples/fixture",
+      "allowed_purposes": [],
+      "seeds": [
+        1234
+      ],
+      "scenes": [
+        {
+          "scene_id": "scene_0000",
+          "seed": 1234
+        }
+      ]
+    }
+  },
+  "generation_commands": {
+    "p3_train": ".venv/bin/python scripts/p3g0_generate.py generate --split p3_train --workers 2",
+    "p3_val": ".venv/bin/python scripts/p3g0_generate.py generate --split p3_val --workers 2",
+    "finalize_lock": ".venv/bin/python scripts/p3g0_generate.py finalize && .venv/bin/python scripts/p3g0_generate.py lock",
+    "holdout_later": ".venv/bin/python scripts/p3g0_generate.py generate --split p3_holdout --final-eval-token-file <file>"
+  },
+  "holdout_policy": {
+    "requires_token": true,
+    "token_storage": "The token is NOT in the repository. Only its sha256 (in splits.p3_holdout.final_eval_token_sha256) is. The token was written to a file outside the repository at manifest time.",
+    "note": "Procedural guard against accidental use. It is not an authentication mechanism."
+  }
+}

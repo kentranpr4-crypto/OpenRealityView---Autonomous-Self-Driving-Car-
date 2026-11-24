@@ -1,0 +1,299 @@
+{
+  "confusion_counts": {
+    "body|0-10|OBSTACLE": 127804,
+    "body|0-10|OTHER_GROUND": 42859,
+    "body|0-10|ROAD": 34,
+    "body|0-10|UNKNOWN": 2215,
+    "body|10-20|OBSTACLE": 21664,
+    "body|10-20|OTHER_GROUND": 21268,
+    "body|10-20|ROAD": 137,
+    "body|10-20|UNKNOWN": 9003,
+    "body|20-30|OBSTACLE": 1354,
+    "body|20-30|OTHER_GROUND": 1561,
+    "body|20-30|ROAD": 3,
+    "body|20-30|UNKNOWN": 1842,
+    "body|30-50|UNKNOWN": 856,
+    "body|50-120|UNKNOWN": 1337,
+    "building_pole|0-10|OBSTACLE": 1138836,
+    "building_pole|0-10|OTHER_GROUND": 49387,
+    "building_pole|0-10|ROAD": 15973,
+    "building_pole|0-10|SKY": 10747,
+    "building_pole|0-10|UNKNOWN": 68155,
+    "building_pole|10-20|OBSTACLE": 4882727,
+    "building_pole|10-20|OTHER_GROUND": 239551,
+    "building_pole|10-20|ROAD": 67678,
+    "building_pole|10-20|SKY": 16155,
+    "building_pole|10-20|UNKNOWN": 331207,
+    "building_pole|20-30|OBSTACLE": 2300532,
+    "building_pole|20-30|OTHER_GROUND": 80203,
+    "building_pole|20-30|ROAD": 18151,
+    "building_pole|20-30|SKY": 12536,
+    "building_pole|20-30|UNKNOWN": 170147,
+    "building_pole|30-50|OBSTACLE": 1091247,
+    "building_pole|30-50|OTHER_GROUND": 11602,
+    "building_pole|30-50|ROAD": 4304,
+    "building_pole|30-50|SKY": 802,
+    "building_pole|30-50|UNKNOWN": 80620,
+    "building_pole|50-120|OBSTACLE": 415767,
+    "building_pole|50-120|OTHER_GROUND": 18,
+    "building_pole|50-120|ROAD": 26,
+    "building_pole|50-120|SKY": 10,
+    "building_pole|50-120|UNKNOWN": 32411,
+    "cabin|0-10|OBSTACLE": 42772,
+    "cabin|0-10|OTHER_GROUND": 6864,
+    "cabin|0-10|UNKNOWN": 23373,
+    "cabin|10-20|OBSTACLE": 12283,
+    "cabin|10-20|OTHER_GROUND": 991,
+    "cabin|10-20|UNKNOWN": 13269,
+    "cabin|20-30|OBSTACLE": 1947,
+    "cabin|20-30|UNKNOWN": 1583,
+    "cabin|30-50|UNKNOWN": 477,
+    "cabin|50-120|OBSTACLE": 36,
+    "cabin|50-120|UNKNOWN": 884,
+    "other_ground|0-10|OBSTACLE": 91866,
+    "other_ground|0-10|OTHER_GROUND": 317512,
+    "other_ground|0-10|ROAD": 2345,
+    "other_ground|0-10|UNKNOWN": 2004,
+    "other_ground|10-20|OBSTACLE": 34813,
+    "other_ground|10-20|OTHER_GROUND": 374122,
+    "other_ground|10-20|ROAD": 3322,
+    "other_ground|10-20|UNKNOWN": 6814,
+    "other_ground|20-30|OBSTACLE": 5305,
+    "other_ground|20-30|OTHER_GROUND": 85160,
+    "other_ground|20-30|ROAD": 1154,
+    "other_ground|20-30|UNKNOWN": 2731,
+    "other_ground|30-50|OBSTACLE": 2055,
+    "other_ground|30-50|OTHER_GROUND": 27290,
+    "other_ground|30-50|ROAD": 976,
+    "other_ground|30-50|UNKNOWN": 10733,
+    "other_ground|50-120|OBSTACLE": 2,
+    "other_ground|50-120|OTHER_GROUND": 424,
+    "other_ground|50-120|ROAD": 7,
+    "other_ground|50-120|UNKNOWN": 22431,
+    "road_surface|0-10|OBSTACLE": 45982,
+    "road_surface|0-10|OTHER_GROUND": 147827,
+    "road_surface|0-10|ROAD": 12812909,
+    "road_surface|0-10|UNKNOWN": 27379,
+    "road_surface|10-20|OBSTACLE": 2126,
+    "road_surface|10-20|OTHER_GROUND": 51251,
+    "road_surface|10-20|ROAD": 645820,
+    "road_surface|10-20|UNKNOWN": 3236,
+    "road_surface|20-30|OBSTACLE": 223,
+    "road_surface|20-30|OTHER_GROUND": 10575,
+    "road_surface|20-30|ROAD": 87112,
+    "road_surface|20-30|UNKNOWN": 659,
+    "road_surface|30-50|OBSTACLE": 19,
+    "road_surface|30-50|OTHER_GROUND": 4427,
+    "road_surface|30-50|ROAD": 32291,
+    "road_surface|30-50|UNKNOWN": 5122,
+    "road_surface|50-120|UNKNOWN": 15613,
+    "wheel|0-10|OBSTACLE": 1932,
+    "wheel|0-10|OTHER_GROUND": 10639,
+    "wheel|0-10|ROAD": 80,
+    "wheel|0-10|UNKNOWN": 1747,
+    "wheel|10-20|OBSTACLE": 390,
+    "wheel|10-20|OTHER_GROUND": 3831,
+    "wheel|10-20|ROAD": 211,
+    "wheel|10-20|UNKNOWN": 574,
+    "wheel|20-30|OBSTACLE": 21,
+    "wheel|20-30|OTHER_GROUND": 220,
+    "wheel|20-30|ROAD": 11,
+    "wheel|20-30|UNKNOWN": 7,
+    "wheel|30-50|OTHER_GROUND": 46,
+    "wheel|30-50|ROAD": 4,
+    "wheel|30-50|UNKNOWN": 41,
+    "wheel|50-120|UNKNOWN": 96
+  },
+  "depth_rel_err_vehicle_by_height_pred": {
+    "body|0.15-0.30|OBSTACLE": {
+      "median_signed_rel_err": 0.24352392554283142,
+      "n_sampled": 1569
+    },
+    "body|0.15-0.30|OTHER_GROUND": {
+      "median_signed_rel_err": 0.2555190324783325,
+      "n_sampled": 15689
+    },
+    "body|0.15-0.30|ROAD": {
+      "median_signed_rel_err": 0.21274185180664062,
+      "n_sampled": 173
+    },
+    "body|0.15-0.30|UNKNOWN": {
+      "median_signed_rel_err": 0.06643376499414444,
+      "n_sampled": 6
+    },
+    "body|0.30-1.0|OBSTACLE": {
+      "median_signed_rel_err": 0.4604407548904419,
+      "n_sampled": 20000
+    },
+    "body|0.30-1.0|OTHER_GROUND": {
+      "median_signed_rel_err": 0.5097715854644775,
+      "n_sampled": 20000
+    },
+    "body|0.30-1.0|ROAD": {
+      "median_signed_rel_err": 0.8310412764549255,
+      "n_sampled": 1
+    },
+    "body|0.30-1.0|UNKNOWN": {
+      "median_signed_rel_err": 0.49732881784439087,
+      "n_sampled": 4920
+    },
+    "body|>1.0|UNKNOWN": {
+      "median_signed_rel_err": 0.47579872608184814,
+      "n_sampled": 2210
+    },
+    "cabin|0.30-1.0|OBSTACLE": {
+      "median_signed_rel_err": 0.057687852531671524,
+      "n_sampled": 284
+    },
+    "cabin|0.30-1.0|OTHER_GROUND": {
+      "median_signed_rel_err": 0.3482396602630615,
+      "n_sampled": 1758
+    },
+    "cabin|0.30-1.0|UNKNOWN": {
+      "median_signed_rel_err": 0.4443628191947937,
+      "n_sampled": 281
+    },
+    "cabin|>1.0|OBSTACLE": {
+      "median_signed_rel_err": 0.39561009407043457,
+      "n_sampled": 20000
+    },
+    "cabin|>1.0|OTHER_GROUND": {
+      "median_signed_rel_err": 0.4031841456890106,
+      "n_sampled": 6097
+    },
+    "cabin|>1.0|UNKNOWN": {
+      "median_signed_rel_err": 0.3728521466255188,
+      "n_sampled": 20000
+    },
+    "wheel|0.05-0.15|OBSTACLE": {
+      "median_signed_rel_err": -0.002011470030993223,
+      "n_sampled": 1628
+    },
+    "wheel|0.05-0.15|OTHER_GROUND": {
+      "median_signed_rel_err": 0.07208959758281708,
+      "n_sampled": 5752
+    },
+    "wheel|0.05-0.15|ROAD": {
+      "median_signed_rel_err": 0.11805186420679092,
+      "n_sampled": 87
+    },
+    "wheel|0.15-0.30|OBSTACLE": {
+      "median_signed_rel_err": -0.002177025657147169,
+      "n_sampled": 618
+    },
+    "wheel|0.15-0.30|OTHER_GROUND": {
+      "median_signed_rel_err": 0.15747690200805664,
+      "n_sampled": 4709
+    },
+    "wheel|0.15-0.30|ROAD": {
+      "median_signed_rel_err": 0.17559131979942322,
+      "n_sampled": 95
+    },
+    "wheel|0.15-0.30|UNKNOWN": {
+      "median_signed_rel_err": -0.3131658434867859,
+      "n_sampled": 10
+    },
+    "wheel|<0.05|OBSTACLE": {
+      "median_signed_rel_err": 0.017232580110430717,
+      "n_sampled": 97
+    },
+    "wheel|<0.05|OTHER_GROUND": {
+      "median_signed_rel_err": 0.01948375254869461,
+      "n_sampled": 4275
+    },
+    "wheel|<0.05|ROAD": {
+      "median_signed_rel_err": -0.004193698987364769,
+      "n_sampled": 124
+    }
+  },
+  "generator_src": "runs/p3g0/frozen/p3_gen/src",
+  "gt_checks": {
+    "wheel_px": 19853,
+    "wheel_px_instance_nonzero": 19853,
+    "wheel_px_sem_vehicle": 19853
+  },
+  "gt_px_by_group_0_120m": {
+    "body": 231937,
+    "building_pole": 11038792,
+    "cabin": 104479,
+    "other_ground": 991066,
+    "road_surface": 13892571,
+    "sky_unlabelled": 0,
+    "wheel": 19850
+  },
+  "height_confusion_counts_vehicle": {
+    "body|0.15-0.30|OBSTACLE": 1569,
+    "body|0.15-0.30|OTHER_GROUND": 15689,
+    "body|0.15-0.30|ROAD": 173,
+    "body|0.15-0.30|UNKNOWN": 726,
+    "body|0.30-1.0|OBSTACLE": 149253,
+    "body|0.30-1.0|OTHER_GROUND": 49999,
+    "body|0.30-1.0|ROAD": 1,
+    "body|0.30-1.0|UNKNOWN": 11007,
+    "body|>1.0|UNKNOWN": 3520,
+    "cabin|0.30-1.0|OBSTACLE": 284,
+    "cabin|0.30-1.0|OTHER_GROUND": 1758,
+    "cabin|0.30-1.0|UNKNOWN": 360,
+    "cabin|>1.0|OBSTACLE": 56754,
+    "cabin|>1.0|OTHER_GROUND": 6097,
+    "cabin|>1.0|UNKNOWN": 39226,
+    "wheel|0.05-0.15|OBSTACLE": 1628,
+    "wheel|0.05-0.15|OTHER_GROUND": 5752,
+    "wheel|0.05-0.15|ROAD": 87,
+    "wheel|0.05-0.15|UNKNOWN": 1756,
+    "wheel|0.15-0.30|OBSTACLE": 618,
+    "wheel|0.15-0.30|OTHER_GROUND": 4709,
+    "wheel|0.15-0.30|ROAD": 95,
+    "wheel|0.15-0.30|UNKNOWN": 430,
+    "wheel|<0.05|OBSTACLE": 97,
+    "wheel|<0.05|OTHER_GROUND": 4275,
+    "wheel|<0.05|ROAD": 124,
+    "wheel|<0.05|UNKNOWN": 279
+  },
+  "identity_with_disk": {
+    "depth_f16_equal": 20,
+    "frames": 20,
+    "instance_equal": 20,
+    "occupancy_equal": 20,
+    "part_present": 20,
+    "rgb_jpeg_equal": 20,
+    "semantic_equal": 20
+  },
+  "label": "SYNTHETIC_BENCH",
+  "n_frames": 20,
+  "policy": "p3_splits.assert_split_allowed(p26_tune, purpose='audit')",
+  "scene_entry": {
+    "ego_v0_mps": 8.9,
+    "group": "tune",
+    "road_radius_m": 600.0,
+    "scene_id": "p26_tune_3104",
+    "seed": 3104,
+    "weather": "clear"
+  },
+  "scene_id": "p26_tune_3104",
+  "schema": "p3g0_wheel_road_audit_scene/1",
+  "split": "p26_tune",
+  "teacher_checks": {
+    "body_cells_drivable": 7286,
+    "body_cells_occ_dynamic": 4729,
+    "body_cells_occ_free": 0,
+    "body_cells_occ_static": 2557,
+    "body_footprint_cells": 7286,
+    "ego_body_cells_drivable": 3040,
+    "ego_body_cells_occ_dynamic": 0,
+    "ego_body_cells_occ_free": 3040,
+    "ego_body_cells_occ_static": 0,
+    "ego_body_footprint_cells": 3040,
+    "ego_wheel_cells_drivable": 200,
+    "ego_wheel_cells_occ_dynamic": 0,
+    "ego_wheel_cells_occ_free": 200,
+    "ego_wheel_cells_occ_static": 0,
+    "ego_wheel_footprint_cells": 200,
+    "wheel_cells_drivable": 464,
+    "wheel_cells_occ_dynamic": 306,
+    "wheel_cells_occ_free": 0,
+    "wheel_cells_occ_static": 158,
+    "wheel_footprint_cells": 464
+  },
+  "work_scale": 2
+}

@@ -1,0 +1,48 @@
+{
+ "matched_seed_comparison": {
+  "none": {
+   "n_matched": 40,
+   "before_fail": 1,
+   "after_n": 40,
+   "after_fail": 0
+  },
+  "consumer_jitter": {
+   "n_matched": 40,
+   "before_fail": 0,
+   "after_n": 40,
+   "after_fail": 0
+  },
+  "producer_stall": {
+   "n_matched": 40,
+   "before_fail": 17,
+   "after_n": 40,
+   "after_fail": 0
+  },
+  "gil_hog": {
+   "n_matched": 20,
+   "before_fail": 20,
+   "after_n": 20,
+   "after_fail": 0
+  },
+  "cpu_burn": {
+   "n_matched": 40,
+   "before_fail": 0,
+   "after_n": 40,
+   "after_fail": 0
+  },
+  "combined": {
+   "n_matched": 20,
+   "before_fail": 20,
+   "after_n": 20,
+   "after_fail": 0
+  }
+ },
+ "before_total": [
+  200,
+  58
+ ],
+ "after_total": [
+  200,
+  0
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "token": "<USER_FILLS_AT_LEAST_16_RANDOM_CHARS>",
+  "scope": "train_bev",
+  "config_sha256": "8f6e263e3954f34638826ff0b684571da773b3065723ba5fa9f81524da4e47ad",
+  "max_gpu_hours": 0.5,
+  "_note": "TEMPLATE, NOT AN APPROVAL. Copy to .local/gpu_approval.json (untracked), replace token with >= 16 random characters, and export the same value as ORV_GPU_APPROVAL_TOKEN in the shell that runs launch.sh. config_sha256 is the sha256 of configs/p3_pilot.yaml at P3-G0 time (8f6e263e...). If the config changes, the hash changes and this file must be re-issued. max_gpu_hours 0.5 is PROPOSED (about 2x the 14.3 min upper estimate in runs/p3g0/resource/pilot_derived_estimates.json). It is CUMULATIVE across resumes: the trainer persists elapsed train-loop time in each checkpoint (P3Trainer._elapsed) and stops when the total exceeds max_gpu_hours."
+}

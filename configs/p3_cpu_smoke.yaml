@@ -1,0 +1,123 @@
+# P3 CPU SMOKE config (plumbing only). Label: CPU_SMOKE_PLUMBING_ONLY.
+#
+#   .venv/bin/python -m openrealityview.training.train_bev --config configs/p3_cpu_smoke.yaml --cpu-smoke --out <dir>
+#
+# This config runs on the CPU with CUDA hidden (CUDA_VISIBLE_DEVICES=''), needs no approval, and is capped in code
+# (openrealityview.training.p3_trainer.CPU_SMOKE_CAPS). It proves that the training loop, the losses, the checkpoints,
+# the resume, the per-scene evaluation and the manifest work. It makes NO claim about model quality.
+#
+# Data: the first 2 scenes of p3_train (train) and the first scene of p3_val (validation), the first 4 frames of each,
+# all read through datasets/p3_splits.py (policy purposes: train / val). The holdout and p26_test are never read.
+# Images are 72x128 and T = 2 (not the pilot's 144x256 and T = 4). The BEV grid is the configured one.
+# The optional depth CE, uncertainty and warp-mask paths are ON here only, to exercise their code. The pilot has them
+# OFF (docs/P3_GPU_APPROVAL.md section 2.3). Their weights are plumbing values, not tuned.
+
+mode: cpu_smoke
+label: CPU_SMOKE_PLUMBING_ONLY
+schema_version: "0.1.0"
+status: CPU_SMOKE_ONLY               # no GPU run is approved or implied by this file
+run_name: p3_cpu_smoke_v1
+seed: 0
+task: camera_only_bev_temporal
+
+grid:                                # identical to configs/bev.yaml grid (tests/test_training_gate.py checks train_bev)
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -20.0
+  y_max: 20.0
+  resolution: 0.25
+
+data:
+  camera_names: [front, front_left, front_right, rear, rear_left, rear_right]
+  image_hw: [72, 128]                # smoke size (pilot: 144 x 256)
+  temporal_frames: 2                 # smoke (pilot: 4)
+  frame_stride_s: 0.1
+  inference_inputs: [rgb, calibration.json, timestamp.json.ego]
+  supervision_only: [targets/depth, targets/semantic, targets/occupancy.npz, targets/actors.json]
+  oracle_forbidden_at_inference: [targets/actors.json, targets/virtual_rgb, lidar]
+
+p3:
+  manifest: runs/p3g0/splits/P3_SPLIT_MANIFEST.json
+  manifest_sha256: d2d1c3a2661827b2362a409e241a1afbc8c93a94b522227d78b740cf42ec23da
+  train_split: p3_train              # purpose: train
+  val_split: p3_val                  # purpose: val
+  max_train_scenes: 2                # CPU caps: <= 4
+  max_val_scenes: 1                  # CPU caps: <= 2
+  max_frames_per_scene: 4            # CPU caps: <= 4 (first frames with t >= T-1)
+
+model:
+  name: lss_bev_small
+  backbone:
+    channels: [16, 32, 64, 64]
+    norm: batchnorm
+    pretrained: false
+  depth:
+    num_bins: 48
+    min_m: 1.0
+    max_m: 60.0
+    spacing: linear
+  context_channels: 64
+  bev_stride: 2
+  bev_channels: 32
+  gru_hidden: 32
+  temporal_fusion: convgru_ego_warp
+  heads:
+    drivable: 1
+    dynamic_occupancy: 1
+    semantic_occupancy_classes: 8    # no teacher: rows get no gradient (EXPECTED in grad_report_step1.json)
+    uncertainty: 1
+  output_resolution: grid
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+  grad_clip_norm: 5.0
+
+schedule:
+  epochs: 3                          # 2 scenes x 4 frames = 8 items per epoch; accum 2 -> 4 steps/epoch; 12 steps total
+  warmup_steps: 2                    # must be < total optimizer steps (B6)
+  scheduler: cosine
+  min_lr_ratio: 0.05
+  early_stopping_patience: 3
+  selection_metric: drv_iou_frame_mean   # p3_val, per-frame mean (docs/P3_TRAINING_PROTOCOL.md section 8)
+
+batch:
+  size: 1                            # must be 1 (one rig per batch); effective batch = grad_accum_steps
+  grad_accum_steps: 2
+  precision: fp32
+  amp: false
+
+losses:
+  drivable_bce: {weight: 1.0}
+  dynamic_occupancy_bce: {weight: 1.0, pos_weight: 4.0}
+  depth_ce: {weight: 0.1}            # SMOKE ONLY: exercises depth_targets_to_bins + depth_ce_loss on valid cells
+  uncertainty_bce: {weight: 0.1}     # SMOKE ONLY: exercises the error-prediction head
+  use_warp_mask: true                # SMOKE ONLY: exercises the warp validity mask (all-steps AND, see p3_losses)
+  observable_mode: ground_fov
+
+runtime:
+  threads: 4
+  deterministic: true
+  log_every_steps: 1
+  checkpoint_every_steps: 4
+  eval_every_epoch: true
+
+budget:
+  max_wall_minutes: null             # CPU: bounded by the caps in code, not by wall time
+  max_vram_gb: null
+
+budget_inputs:
+  gpu_name: "NVIDIA GeForce RTX 3050 Laptop GPU (not used by this config)"
+  gpu_total_mem_gb: 4.0
+  context_overhead_gb: 0.6
+  effective_tflops_range: [0.5, 2.0]
+  efficiency_note: "ESTIMATE; not used by the CPU smoke"
+  bench_sample_fps_range: null
+
+approval:
+  scope: train_bev
+  env_var: ORV_GPU_APPROVAL_TOKEN
+  approval_file: .local/gpu_approval.json
+  note: "A cpu_smoke config is never a GPU run. --i-have-gpu-approval is refused for this file."

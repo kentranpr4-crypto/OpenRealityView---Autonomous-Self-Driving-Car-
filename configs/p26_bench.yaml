@@ -1,0 +1,156 @@
+# P26-B benchmark configuration (scripts/benchmark_p25.py, scripts/make_bench_scenes.py).
+#
+# LABEL: SYNTHETIC_BENCH (P26 scenes: generator fixed for wheels and road contact; per-scene variation on unless
+# stated). Procedural data, not real-world evidence. Compare variants with each other (paired).
+#
+# GENERATED FROM runs/p26/splits/SPLIT_MANIFEST.json by scripts/p26_b_manifest.py write-config. Do not edit by
+# hand: change the manifest (v2) and regenerate. The manifest sha256 is in runs/p26/splits/SPLIT_MANIFEST.sha256.
+#
+# The METRIC, BOOTSTRAP and LATENCY sections below are copied verbatim from configs/p25_bench.yaml so the numbers
+# are comparable to P25. The harness checks that they are identical (tests/test_benchmark_p26.py).
+
+schema: p26_bench/0.1
+label: SYNTHETIC_BENCH
+manifest: {path: runs/p26/splits/SPLIT_MANIFEST.json, version: v1, created_utc: 2026-11-23T09:47:20Z}
+
+shared_inputs:            # read-only inputs, identical for every variant
+  rig: configs/cameras_6.yaml
+  bev: configs/bev.yaml
+  synthetic_defaults: configs/synthetic.yaml
+
+scene_generation:
+  n_frames: 20            # 20 consecutive frames per scene
+  dt_s: 0.1
+  lighting: day           # day only (night not generated; see P25 report)
+  noise_std: 2.0         # generator default
+
+dataset_name_prefix: ""      # dataset names are the split names (p26_tune, ...)
+
+variation:               # SyntheticConfig variation fields (P26-A); applied to splits with variation: true
+  vehicle_scale_range: [0.85, 1.2]
+  vehicle_s_jitter_m: 8.0
+  vehicle_lateral_jitter_m: 0.5
+  sun_azimuth_jitter_deg: 25.0
+  ambient_scale_range: [0.7, 1.3]
+  diffuse_scale_range: [0.7, 1.3]
+  rig_rotation_jitter_deg: 2.0
+  rig_translation_jitter_m: 0.05
+  vehicle_clearance_range_m: [0.12, 0.3]
+
+split_dirs:               # scene dataset roots: runs/p26/scenes/<dir>/scenes/<scene_id>
+  p26_tune: tune
+  p26_val: val
+  p26_test: test
+  p26_abl_legacygen: ablation_legacygen
+  p26_abl_fixedgen: ablation_fixedgen
+
+splits_meta:
+  p26_tune: {role: tuning, variation: true}
+  p26_val: {role: validation, variation: true}
+  p26_test: {role: test_untouched, variation: true}
+  p26_abl_legacygen: {role: data_ablation, variation: false, generator: legacy}
+  p26_abl_fixedgen: {role: data_ablation, variation: false, generator: fixed}
+
+seed_split:             # disjointness is checked by benchmark_p25.check_seed_split / check_global_disjoint
+  p26_tune: {seeds: [3101, 3102, 3103, 3104]}
+  p26_val: {seeds: [3201, 3202, 3203, 3204, 3205, 3206]}
+  p26_test: {seeds: [3301, 3302, 3303, 3304, 3305, 3306, 3307, 3308, 3309, 3310]}
+  p26_abl_legacygen: {seeds: [3101, 3102, 3103, 3104], paired_with: p26_abl_fixedgen, shares_seeds_with: [p26_tune]}
+  p26_abl_fixedgen: {seeds: [3101, 3102, 3103, 3104], paired_with: p26_abl_legacygen, shares_seeds_with: [p26_tune]}
+
+# Splits that the harness refuses to run without --final-test and a matching --freeze-record
+final_test_splits: [p26_test]
+
+scenes:
+  p26_tune:
+    - {scene_id: p26_tune_3101, seed: 3101, road_radius_m: null, ego_v0_mps: 8.5, weather: clear, group: tune}
+    - {scene_id: p26_tune_3102, seed: 3102, road_radius_m: 600.0, ego_v0_mps: 12.5, weather: clear, group: tune}
+    - {scene_id: p26_tune_3103, seed: 3103, road_radius_m: 300.0, ego_v0_mps: 9.9, weather: rain, group: tune}
+    - {scene_id: p26_tune_3104, seed: 3104, road_radius_m: 600.0, ego_v0_mps: 8.9, weather: clear, group: tune}
+  p26_val:
+    - {scene_id: p26_val_3201, seed: 3201, road_radius_m: null, ego_v0_mps: 11.2, weather: clear, group: val}
+    - {scene_id: p26_val_3202, seed: 3202, road_radius_m: 150.0, ego_v0_mps: 10.7, weather: clear, group: val}
+    - {scene_id: p26_val_3203, seed: 3203, road_radius_m: 300.0, ego_v0_mps: 12.2, weather: clear, group: val}
+    - {scene_id: p26_val_3204, seed: 3204, road_radius_m: 300.0, ego_v0_mps: 10.2, weather: clear, group: val}
+    - {scene_id: p26_val_3205, seed: 3205, road_radius_m: null, ego_v0_mps: 11.8, weather: clear, group: val}
+    - {scene_id: p26_val_3206, seed: 3206, road_radius_m: 300.0, ego_v0_mps: 9.8, weather: clear, group: val}
+  p26_test:
+    - {scene_id: p26_test_3301, seed: 3301, road_radius_m: 300.0, ego_v0_mps: 12.6, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3302, seed: 3302, road_radius_m: 150.0, ego_v0_mps: 12.6, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3303, seed: 3303, road_radius_m: 150.0, ego_v0_mps: 8.6, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3304, seed: 3304, road_radius_m: null, ego_v0_mps: 9.2, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3305, seed: 3305, road_radius_m: 300.0, ego_v0_mps: 10.2, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3306, seed: 3306, road_radius_m: 600.0, ego_v0_mps: 8.6, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3307, seed: 3307, road_radius_m: 150.0, ego_v0_mps: 8.9, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3308, seed: 3308, road_radius_m: 150.0, ego_v0_mps: 9.0, weather: clear, group: test_in_family}
+    - {scene_id: p26_test_3309, seed: 3309, road_radius_m: 220.0, ego_v0_mps: 12.0, weather: clear, group: test_ood_radius}
+    - {scene_id: p26_test_3310, seed: 3310, road_radius_m: 450.0, ego_v0_mps: 9.5, weather: clear, group: test_ood_radius}
+  p26_abl_legacygen:
+    - {scene_id: p26_abl_3101, seed: 3101, road_radius_m: null, ego_v0_mps: 8.5, weather: clear, group: ablation_pair}
+    - {scene_id: p26_abl_3102, seed: 3102, road_radius_m: 600.0, ego_v0_mps: 12.5, weather: clear, group: ablation_pair}
+    - {scene_id: p26_abl_3103, seed: 3103, road_radius_m: 300.0, ego_v0_mps: 9.9, weather: rain, group: ablation_pair}
+    - {scene_id: p26_abl_3104, seed: 3104, road_radius_m: 600.0, ego_v0_mps: 8.9, weather: clear, group: ablation_pair}
+  p26_abl_fixedgen:
+    - {scene_id: p26_abl_3101, seed: 3101, road_radius_m: null, ego_v0_mps: 8.5, weather: clear, group: ablation_pair}
+    - {scene_id: p26_abl_3102, seed: 3102, road_radius_m: 600.0, ego_v0_mps: 12.5, weather: clear, group: ablation_pair}
+    - {scene_id: p26_abl_3103, seed: 3103, road_radius_m: 300.0, ego_v0_mps: 9.9, weather: rain, group: ablation_pair}
+    - {scene_id: p26_abl_3104, seed: 3104, road_radius_m: 600.0, ego_v0_mps: 8.9, weather: clear, group: ablation_pair}
+
+# ---------------------------------------------------------------- metric definitions
+depth:
+  range_limit_m: 50.0              # GT depth above this is excluded (same as scripts/evaluate.py)
+  bins_m: [0.0, 10.0, 20.0, 30.0, 50.0]   # GT-depth bins [lo, hi)
+  classes:                          # oracle semantic ids (datasets/synthetic.py SEM_*)
+    ground: [1, 2, 3, 7, 8]         # road, lane, sidewalk, terrain, curb
+    obstacle: [4, 5, 6]             # building, pole, vehicle
+    vehicle: [6]
+
+dynamic:
+  match_radius_m: 4.0              # track <-> oracle moving vehicle (same as evaluate.py)
+  recall_ranges_m: [16.0, 25.0]    # 16 = pipeline velocity validity range; 25 = method-independent
+  region_x_m: [-30.0, 30.0]        # BEV grid extent (configs/bev.yaml)
+  region_y_m: [-20.0, 20.0]
+
+tracking:                          # CLEAR MOT + IDF1 (implemented in benchmark_p25.py, no new deps)
+  gate_m: 4.0                      # Hungarian gate on ego-frame centre distance
+  ranges_m: [16.0, 25.0]           # GT and hypotheses outside this radius (and the BEV region) are discarded
+
+bev:
+  layers: [drivable, static, dynamic]
+  observed: "visibility & ~unknown"   # cells scored (same as evaluate.py)
+
+coverage_virtual_views:            # fixed chase poses (yaw, pitch, height, follow); generator template constants
+  fov_h_deg: 70.0
+  width: 512
+  height: 288
+  poses:
+    - {name: chase_0,   yaw_deg: 0.0,    pitch_deg: 35.0, height_m: 7.0, follow_distance_m: 12.0}
+    - {name: chase_25,  yaw_deg: 25.0,   pitch_deg: 22.0, height_m: 5.5, follow_distance_m: 9.0}
+    - {name: chase_m40, yaw_deg: -40.0,  pitch_deg: 50.0, height_m: 8.5, follow_distance_m: 16.0}
+    - {name: chase_150, yaw_deg: 150.0,  pitch_deg: 15.0, height_m: 6.0, follow_distance_m: 10.0}
+
+temporal:
+  static_threshold: 0.5            # static occupancy binarisation for flicker
+  velocity_units: world_m_per_s    # track velocity converted from ego axes to world before differencing
+
+# ---------------------------------------------------------------- statistics
+bootstrap:
+  n_resamples: 2000
+  seed: 2026
+  ci: 0.95
+  scheme: "two-stage cluster bootstrap: resample scenes with replacement, then frames within each drawn scene"
+  paired: true                     # the same resample indices are applied to both variants
+
+latency:
+  advisory_only: true
+  warmup_frames: 1                 # first frame of each scene excluded from latency statistics
+
+# ---------------------------------------------------------------- P25-AC3 additions (appended; no existing key changed)
+# Vehicle signed relative depth error (d - z) / z, pixels of oracle class vehicle (depth.classes.vehicle) with 0 < z <= 50 m,
+# binned by GT depth (depth.bins_m). Stored as additive histograms; the median is interpolated inside a bin.
+# Values outside range_rel are clipped into the edge bins (counted, not dropped).
+signed_bias:
+  range_rel: [-1.0, 1.0]
+  bin_step: 0.01                   # 200 bins
+# Candidate-only metrics (BEV masks, view masks, depth provenance) are read with getattr; a variant without them
+# reports NOT_AVAILABLE_IN_BASELINE. Ablation overrides are passed by the harness (--variant-config), never by src edits.

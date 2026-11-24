@@ -1,0 +1,36 @@
+# Synthetic scene generator defaults (src/openrealityview/datasets/synthetic.py).
+#
+# LABEL: SYNTHETIC_FIXTURE. Everything rendered from this config is a procedural illustration.
+# It is NOT real perception evidence and must never be reported as a camera-only result.
+# The rig (configs/cameras_6.yaml) and BEV grid (configs/bev.yaml) are loaded separately.
+
+schema_version: "0.1.0"
+generator: openrealityview.datasets.synthetic/0.1.0
+
+scenario:
+  seed: 1234
+  n_frames: 20            # consecutive frames (20 x 0.1 s = 1.9 s of sim time)
+  dt_s: 0.1               # 10 Hz synchronous capture
+  town: synthetic_arc_r300
+
+ego:
+  v0_mps: 10.0            # mean speed; target band 8-12 m/s
+  speed_amp_mps: 1.5      # speed oscillates in [v0 - amp, v0 + amp] = [8.5, 11.5]
+  speed_period_s: 25.0
+  lane_offset_m: -1.75    # ego drives in the right-hand lane (ego frame lateral offset)
+
+road:
+  radius_m: 300.0         # gently curved arc (left turn). null = straight road.
+
+render:
+  lighting: day           # day | night (night = dim ambient + headlight glow in front of ego)
+  weather: clear          # clear | rain. rain = slight desaturation + distance fog + noise (cosmetic only)
+  noise_std: 2.0          # Gaussian sensor noise, 0-255 scale (0 disables)
+  max_depth_m: 120.0      # depth beyond this is stored as NaN ("no valid surface")
+  jpeg_quality: 90        # RGB JPEG quality for rig and teacher images
+
+teacher:                  # ORACLE teacher virtual viewpoints (training / evaluation only)
+  n_views: 3              # 2..4
+  width: 512
+  height: 288
+  fov_h_deg: 60.0

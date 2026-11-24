@@ -1,0 +1,20 @@
+# Bird's-eye-view grid, ego frame (X forward, Y left, Z up), meters.
+#
+# Convention (geometry/warp.py BevGridSpec):
+#   row = floor((x_max - x) / resolution)   row 0 = front edge (top of an image)
+#   col = floor((y_max - y) / resolution)   col 0 = left edge (+Y side)
+#   cell centre: x = x_max - (row + 0.5) * resolution, y = y_max - (col + 0.5) * resolution
+# Default extent: 60 m (X) x 40 m (Y) at 0.25 m -> 240 rows x 160 cols.
+
+grid:
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -20.0
+  y_max: 20.0
+  resolution: 0.25
+
+# Flat-road IPM baseline (geometry/ipm.py). Valid only under FLAT_ROAD_ASSUMPTION.
+ipm:
+  ground_z_m: 0.0
+  min_range_m: 0.5
+  max_range_m: 60.0

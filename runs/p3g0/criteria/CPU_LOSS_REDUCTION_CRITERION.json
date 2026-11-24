@@ -1,0 +1,28 @@
+{
+  "config": "configs/p3_cpu_smoke.yaml",
+  "config_sha256": "5463df35acbeadb5fdf0015ce13fffe3819aca1dc6d3f515c1e8d66d4a5b5368",
+  "criterion_id": "P3G0-CPU-LOSS-REDUCTION-v1",
+  "frame_index": 3,
+  "label": "CPU_SMOKE_PLUMBING_ONLY",
+  "loss": "drivable BCE (w 1) + dynamic BCE (pos_weight 4.0, w 1); ground_fov mask; no depth, no uncertainty",
+  "n_steps": 60,
+  "optimizer": {
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "grad_clip_norm": 5.0,
+    "lr": 0.001,
+    "name": "AdamW",
+    "weight_decay": 0.0
+  },
+  "pass_rule": "PASS iff all losses finite AND final/initial <= threshold_final_over_initial",
+  "registered_epoch_s": 1795439544,
+  "registered_utc": "2026-11-23T13:12:24Z",
+  "scene": "p3_train_4101",
+  "schedule": "constant lr (no warm-up, no cosine) so that the rule does not depend on the smoke schedule",
+  "seed": 0,
+  "split": "p3_train",
+  "threads": 4,
+  "threshold_final_over_initial": 0.5
+}

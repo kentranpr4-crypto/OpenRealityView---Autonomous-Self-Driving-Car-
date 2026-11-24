@@ -1,0 +1,138 @@
+{
+  "batch_note": "B=1 is the trainer's only supported batch (training.data.collate; one rig per batch). B>1 repeats one sample: MODEL-LEVEL measurement, not a loader path.",
+  "batch_size_B": 2,
+  "camera_names": [
+    "front",
+    "front_left",
+    "front_right",
+    "rear",
+    "rear_left",
+    "rear_right"
+  ],
+  "code_hashes_sha256": {
+    "models/lss_bev.py": "737d8fcfcf629b03413c0aac020bf2b6e888717f70764dda94846335d1630f30",
+    "training/data.py": "4537ef4948e355b9fe5c1fcffeb2efa2ea41a4cccaad5ffc1db57f4c2402445d",
+    "training/p3_losses.py": "0a7b72e2521b8344b64aeb7fd9ac199f57d7b5d3c386468aa7c46db0a425ba71",
+    "training/p3_trainer.py": "21d6bb327c8d5a0b6c70fa6d54df75f5f03a83fc57becc7d4884ed0f9fdabf5a"
+  },
+  "config_path": "configs/p3_pilot.yaml",
+  "config_sha256": "8f6e263e3954f34638826ff0b684571da773b3065723ba5fa9f81524da4e47ad",
+  "data_per_sample_s": {
+    "first_touch_per_scene": [
+      {
+        "first_sample_s": 0.1122,
+        "scene": "p3_train_4101"
+      },
+      {
+        "first_sample_s": 0.1036,
+        "scene": "p3_train_4102"
+      },
+      {
+        "first_sample_s": 0.1034,
+        "scene": "p3_train_4103"
+      }
+    ],
+    "note": "uncached-by-process; OS page cache not controlled (no root); see NOT_VERIFIED",
+    "same_index_repeat_s": 0.093,
+    "steady_all": [
+      0.106,
+      0.103,
+      0.1017
+    ],
+    "steady_median": 0.10297403699951246
+  },
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "",
+    "PYTHONHASHSEED": null,
+    "cpu_count": 16,
+    "cpu_model": "12th Gen Intel(R) Core(TM) i7-12650H",
+    "cuda_available": false,
+    "cuda_query": "not queried: CUDA_VISIBLE_DEVICES is empty and this is a CPU run",
+    "deterministic_algorithms": false,
+    "device": "cpu",
+    "numpy": "2.2.6",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "torch": "2.14.1+cpu",
+    "torch_cuda_build": null,
+    "torch_threads": 4
+  },
+  "eval_frames_timed": 0,
+  "eval_per_frame_s": {
+    "data_actors_s": null,
+    "forward_loss_s": null,
+    "frame_metrics_s": null
+  },
+  "flops_forward_counted": 16193568768,
+  "flops_train_micro_step_counted": 48198500352,
+  "image_hw": [
+    144,
+    256
+  ],
+  "iters_requested": 3,
+  "label": "CPU_MEASUREMENT_PILOT_PATH (CUDA hidden; NOT a GPU measurement)",
+  "loadavg_after": [
+    3.57,
+    3.03,
+    3.48
+  ],
+  "loadavg_before": [
+    3.49,
+    3.0,
+    3.48
+  ],
+  "measured_utc": "2026-11-23T13:40:43Z",
+  "micro_step_fwd_loss_bwd_s": {
+    "all": [
+      1.0889,
+      1.0985,
+      1.0743
+    ],
+    "median": 1.0888557810030761,
+    "n": 3
+  },
+  "optimizer_step_clip_adamw_s": {
+    "extra_all": [
+      0.00148,
+      0.00112,
+      0.00113,
+      0.0011,
+      0.00116
+    ],
+    "in_loop_n": 1,
+    "median_extra": 0.0011345849998178892,
+    "median_in_loop": 0.0022452319972217083
+  },
+  "p3_train_items": 204,
+  "p3_train_scenes": 12,
+  "params_EXACT": 142219,
+  "params_by_group_EXACT": {
+    "bev_enc": 18496,
+    "block1": 4672,
+    "block2": 18560,
+    "block3": 36992,
+    "gru": 55392,
+    "heads": 363,
+    "neck": 7280,
+    "stem": 464
+  },
+  "params_requires_grad_EXACT": 142219,
+  "precision": "fp32 (no autocast)",
+  "rss_after_build_mb": 250.7,
+  "rss_growth_mb": 2409.7,
+  "rss_peak_mb": 2660.5,
+  "saved_for_backward_forward_only_bytes": {
+    "activation_and_input_bytes": 687857664,
+    "parameter_storage_bytes": 567168,
+    "total_bytes": 688424832
+  },
+  "saved_for_backward_trainer_path_bytes": {
+    "activation_and_input_bytes": 692158472,
+    "parameter_storage_bytes": 567168,
+    "total_bytes": 692725640
+  },
+  "split_manifest_sha256": "d2d1c3a2661827b2362a409e241a1afbc8c93a94b522227d78b740cf42ec23da",
+  "temporal_frames": 4,
+  "threads": 4,
+  "warmup_micro_steps": 1
+}

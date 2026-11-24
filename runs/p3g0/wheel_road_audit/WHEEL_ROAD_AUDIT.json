@@ -1,0 +1,907 @@
+{
+  "bins": {
+    "distance_m": [
+      "0-10",
+      "10-20",
+      "20-30",
+      "30-50",
+      "50-120"
+    ],
+    "height_m": [
+      "<0.05",
+      "0.05-0.15",
+      "0.15-0.30",
+      "0.30-1.0",
+      ">1.0"
+    ]
+  },
+  "confusion_by_distance": {
+    "body": {
+      "0-10": {
+        "OBSTACLE": 0.6045422914762106,
+        "OTHER_GROUND": 0.10891675421959639,
+        "ROAD": 0.23785288378883598,
+        "SKY": 0.0,
+        "UNKNOWN": 0.048688070515357014,
+        "n": 1465780
+      },
+      "10-20": {
+        "OBSTACLE": 0.3336354456866872,
+        "OTHER_GROUND": 0.31048431246122216,
+        "ROAD": 0.13863307339505346,
+        "SKY": 0.0,
+        "UNKNOWN": 0.21724716845703718,
+        "n": 164398
+      },
+      "20-30": {
+        "OBSTACLE": 0.1975996975996976,
+        "OTHER_GROUND": 0.3316008316008316,
+        "ROAD": 0.008316008316008316,
+        "SKY": 0.0,
+        "UNKNOWN": 0.4624834624834625,
+        "n": 21164
+      },
+      "30-50": {
+        "OBSTACLE": 0.0,
+        "OTHER_GROUND": 0.09830205540661305,
+        "ROAD": 0.00044682752457551384,
+        "SKY": 0.0,
+        "UNKNOWN": 0.9012511170688114,
+        "n": 4476
+      },
+      "50-120": {
+        "OBSTACLE": 0.0,
+        "OTHER_GROUND": 0.0,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 1.0,
+        "n": 6891
+      },
+      "all": {
+        "OBSTACLE": 0.5684440271869582,
+        "OTHER_GROUND": 0.1312009497753365,
+        "ROAD": 0.22349611387200044,
+        "SKY": 0.0,
+        "UNKNOWN": 0.07685890916570488,
+        "n": 1662709
+      }
+    },
+    "building_pole": {
+      "0-10": {
+        "OBSTACLE": 0.8289533799810295,
+        "OTHER_GROUND": 0.035375775456254796,
+        "ROAD": 0.010805566474194133,
+        "SKY": 0.06976969148631143,
+        "UNKNOWN": 0.05509558660221012,
+        "n": 4889702
+      },
+      "10-20": {
+        "OBSTACLE": 0.8429159478294797,
+        "OTHER_GROUND": 0.04192521140773711,
+        "ROAD": 0.013041657264513291,
+        "SKY": 0.042125569346615856,
+        "UNKNOWN": 0.059991614151654146,
+        "n": 21586367
+      },
+      "20-30": {
+        "OBSTACLE": 0.880168839938048,
+        "OTHER_GROUND": 0.031457249723350914,
+        "ROAD": 0.005840140725237875,
+        "SKY": 0.010724663441893939,
+        "UNKNOWN": 0.07180910617146932,
+        "n": 9226490
+      },
+      "30-50": {
+        "OBSTACLE": 0.9118375021844868,
+        "OTHER_GROUND": 0.010915208498251732,
+        "ROAD": 0.0024723648316376,
+        "SKY": 0.0024057577425660843,
+        "UNKNOWN": 0.07236916674305785,
+        "n": 4428958
+      },
+      "50-120": {
+        "OBSTACLE": 0.9315116757142542,
+        "OTHER_GROUND": 3.0538789069149435e-05,
+        "ROAD": 2.6014524021868035e-05,
+        "SKY": 0.00037098973387707457,
+        "UNKNOWN": 0.0680607812387777,
+        "n": 1768243
+      },
+      "all": {
+        "OBSTACLE": 0.860513902704932,
+        "OTHER_GROUND": 0.033809907264385285,
+        "ROAD": 0.009528407799949212,
+        "SKY": 0.032476391272885576,
+        "UNKNOWN": 0.06367139095784796,
+        "n": 41899760
+      }
+    },
+    "cabin": {
+      "0-10": {
+        "OBSTACLE": 0.7600158968776459,
+        "OTHER_GROUND": 0.03014359027525789,
+        "ROAD": 2.937466521521262e-05,
+        "SKY": 0.0,
+        "UNKNOWN": 0.20981113818188102,
+        "n": 578730
+      },
+      "10-20": {
+        "OBSTACLE": 0.6214450911124101,
+        "OTHER_GROUND": 0.01259308206470633,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 0.3659618268228836,
+        "n": 78694
+      },
+      "20-30": {
+        "OBSTACLE": 0.5236473984161054,
+        "OTHER_GROUND": 0.0,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 0.4763526015838946,
+        "n": 13511
+      },
+      "30-50": {
+        "OBSTACLE": 0.3332071185157137,
+        "OTHER_GROUND": 0.0,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 0.6667928814842863,
+        "n": 2641
+      },
+      "50-120": {
+        "OBSTACLE": 0.1617301363422661,
+        "OTHER_GROUND": 0.0,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 0.8382698636577339,
+        "n": 4254
+      },
+      "all": {
+        "OBSTACLE": 0.7337990351563076,
+        "OTHER_GROUND": 0.027198560110942273,
+        "ROAD": 2.5080034816989512e-05,
+        "SKY": 0.0,
+        "UNKNOWN": 0.23897732469793312,
+        "n": 677830
+      }
+    },
+    "other_ground": {
+      "0-10": {
+        "OBSTACLE": 0.22836683892529802,
+        "OTHER_GROUND": 0.754875256855476,
+        "ROAD": 0.011689422751465176,
+        "SKY": 0.0,
+        "UNKNOWN": 0.005068481467760806,
+        "n": 1500844
+      },
+      "10-20": {
+        "OBSTACLE": 0.08335938314056476,
+        "OTHER_GROUND": 0.9000187317688993,
+        "ROAD": 0.0056671129766587705,
+        "SKY": 0.0,
+        "UNKNOWN": 0.010954772113877109,
+        "n": 1660281
+      },
+      "20-30": {
+        "OBSTACLE": 0.06782991671122332,
+        "OTHER_GROUND": 0.8918541261293043,
+        "ROAD": 0.017109752669264733,
+        "SKY": 0.0,
+        "UNKNOWN": 0.023206204490207643,
+        "n": 362834
+      },
+      "30-50": {
+        "OBSTACLE": 0.05015226996672945,
+        "OTHER_GROUND": 0.6526895159634083,
+        "ROAD": 0.02151143345010298,
+        "SKY": 0.0,
+        "UNKNOWN": 0.2756467806197593,
+        "n": 170421
+      },
+      "50-120": {
+        "OBSTACLE": 7.492480760379761e-05,
+        "OTHER_GROUND": 0.012148522375758614,
+        "ROAD": 0.0005137701092831836,
+        "SKY": 0.0,
+        "UNKNOWN": 0.9872627827073545,
+        "n": 93427
+      },
+      "all": {
+        "OBSTACLE": 0.1357798853003862,
+        "OTHER_GROUND": 0.8086990704647834,
+        "ROAD": 0.009735184501216666,
+        "SKY": 0.0,
+        "UNKNOWN": 0.04578585973361367,
+        "n": 3787807
+      }
+    },
+    "road_surface": {
+      "0-10": {
+        "OBSTACLE": 0.004346487130768707,
+        "OTHER_GROUND": 0.009846130071272045,
+        "ROAD": 0.9839506016957859,
+        "SKY": 0.0,
+        "UNKNOWN": 0.0018567811021734095,
+        "n": 52984167
+      },
+      "10-20": {
+        "OBSTACLE": 0.002567531821301265,
+        "OTHER_GROUND": 0.0670828731938949,
+        "ROAD": 0.9260665523486072,
+        "SKY": 0.0,
+        "UNKNOWN": 0.004283042636196649,
+        "n": 2702985
+      },
+      "20-30": {
+        "OBSTACLE": 0.002139791046554703,
+        "OTHER_GROUND": 0.10123335897973934,
+        "ROAD": 0.8889588336325414,
+        "SKY": 0.0,
+        "UNKNOWN": 0.007668016341164554,
+        "n": 386019
+      },
+      "30-50": {
+        "OBSTACLE": 0.00046632633025721576,
+        "OTHER_GROUND": 0.10974008442960927,
+        "ROAD": 0.7710644512075397,
+        "SKY": 0.0,
+        "UNKNOWN": 0.11872913803259376,
+        "n": 162976
+      },
+      "50-120": {
+        "OBSTACLE": 0.0,
+        "OTHER_GROUND": 0.005411786349420494,
+        "ROAD": 0.04444410375912185,
+        "SKY": 0.0,
+        "UNKNOWN": 0.9501441098914577,
+        "n": 65228
+      },
+      "all": {
+        "OBSTACLE": 0.004229683555685807,
+        "OTHER_GROUND": 0.013504625775125385,
+        "ROAD": 0.9788156328331236,
+        "SKY": 0.0,
+        "UNKNOWN": 0.0034500578360652824,
+        "n": 56301375
+      }
+    },
+    "sky_unlabelled": {
+      "0-10": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "10-20": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "20-30": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "30-50": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "50-120": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "all": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      }
+    },
+    "wheel": {
+      "0-10": {
+        "OBSTACLE": 0.4692300442936575,
+        "OTHER_GROUND": 0.4360883360035184,
+        "ROAD": 0.006251374359940942,
+        "SKY": 0.0,
+        "UNKNOWN": 0.08843024534288317,
+        "n": 95499
+      },
+      "10-20": {
+        "OBSTACLE": 0.08149871230373017,
+        "OTHER_GROUND": 0.5712386807344022,
+        "ROAD": 0.03156932790562433,
+        "SKY": 0.0,
+        "UNKNOWN": 0.3156932790562432,
+        "n": 12037
+      },
+      "20-30": {
+        "OBSTACLE": 0.0326530612244898,
+        "OTHER_GROUND": 0.8520408163265306,
+        "ROAD": 0.03571428571428571,
+        "SKY": 0.0,
+        "UNKNOWN": 0.07959183673469387,
+        "n": 980
+      },
+      "30-50": {
+        "OBSTACLE": 0.002881844380403458,
+        "OTHER_GROUND": 0.7435158501440923,
+        "ROAD": 0.03170028818443804,
+        "SKY": 0.0,
+        "UNKNOWN": 0.2219020172910663,
+        "n": 347
+      },
+      "50-120": {
+        "OBSTACLE": 0.0,
+        "OTHER_GROUND": 0.0,
+        "ROAD": 0.0,
+        "SKY": 0.0,
+        "UNKNOWN": 1.0,
+        "n": 562
+      },
+      "all": {
+        "OBSTACLE": 0.4187799862919808,
+        "OTHER_GROUND": 0.4534155814484807,
+        "ROAD": 0.009348869088416725,
+        "SKY": 0.0,
+        "UNKNOWN": 0.11845556317112177,
+        "n": 109425
+      }
+    }
+  },
+  "confusion_by_height_vehicle": {
+    "body": {
+      "0.05-0.15": {
+        "OBSTACLE": 0.022026431718061675,
+        "OTHER_GROUND": 0.9713656387665198,
+        "ROAD": 0.006607929515418502,
+        "SKY": 0.0,
+        "UNKNOWN": 0.0,
+        "n": 454
+      },
+      "0.15-0.30": {
+        "OBSTACLE": 0.4132953889102811,
+        "OTHER_GROUND": 0.4585880342703119,
+        "ROAD": 0.09725765306122448,
+        "SKY": 0.0,
+        "UNKNOWN": 0.030858923758182517,
+        "n": 166208
+      },
+      "0.30-1.0": {
+        "OBSTACLE": 0.632562794888525,
+        "OTHER_GROUND": 0.102200650696636,
+        "ROAD": 0.23053495312113936,
+        "SKY": 0.0,
+        "UNKNOWN": 0.03470160129369972,
+        "n": 1351782
+      },
+      "<0.05": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      ">1.0": {
+        "OBSTACLE": 0.14810938203999585,
+        "OTHER_GROUND": 0.023110248501022425,
+        "ROAD": 0.30366339722039304,
+        "SKY": 0.0,
+        "UNKNOWN": 0.5251169722385887,
+        "n": 144265
+      }
+    },
+    "cabin": {
+      "0.05-0.15": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "0.15-0.30": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "0.30-1.0": {
+        "OBSTACLE": 0.804837364470392,
+        "OTHER_GROUND": 0.1274167867162029,
+        "ROAD": 0.0004549245583440746,
+        "SKY": 0.0,
+        "UNKNOWN": 0.06729092425506103,
+        "n": 26378
+      },
+      "<0.05": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      ">1.0": {
+        "OBSTACLE": 0.7309226159410056,
+        "OTHER_GROUND": 0.023140615118228205,
+        "ROAD": 7.675162559943019e-06,
+        "SKY": 0.0,
+        "UNKNOWN": 0.2459290937782062,
+        "n": 651452
+      }
+    },
+    "wheel": {
+      "0.05-0.15": {
+        "OBSTACLE": 0.4558697813988381,
+        "OTHER_GROUND": 0.39290636612641533,
+        "ROAD": 0.0034717981821036654,
+        "SKY": 0.0,
+        "UNKNOWN": 0.14775205429264293,
+        "n": 57319
+      },
+      "0.15-0.30": {
+        "OBSTACLE": 0.4870258561091395,
+        "OTHER_GROUND": 0.42563488039821173,
+        "ROAD": 0.015670369175462044,
+        "SKY": 0.0,
+        "UNKNOWN": 0.0716688943171867,
+        "n": 21697
+      },
+      "0.30-1.0": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      },
+      "<0.05": {
+        "OBSTACLE": 0.30017429050610017,
+        "OTHER_GROUND": 0.5872932355552632,
+        "ROAD": 0.01591634055707192,
+        "SKY": 0.0,
+        "UNKNOWN": 0.09661613338156466,
+        "n": 30409
+      },
+      ">1.0": {
+        "OBSTACLE": null,
+        "OTHER_GROUND": null,
+        "ROAD": null,
+        "SKY": null,
+        "UNKNOWN": null,
+        "n": 0
+      }
+    }
+  },
+  "depth_rel_err_vehicle_by_height_pred": {
+    "body|0.05-0.15|OBSTACLE": {
+      "median_of_scene_medians": 0.1421859860420227,
+      "n_sampled": 10,
+      "scene_medians": [
+        0.1421859860420227
+      ]
+    },
+    "body|0.05-0.15|OTHER_GROUND": {
+      "median_of_scene_medians": 0.10769197344779968,
+      "n_sampled": 441,
+      "scene_medians": [
+        0.10769197344779968
+      ]
+    },
+    "body|0.05-0.15|ROAD": {
+      "median_of_scene_medians": 0.08725778013467789,
+      "n_sampled": 3,
+      "scene_medians": [
+        0.08725778013467789
+      ]
+    },
+    "body|0.15-0.30|OBSTACLE": {
+      "median_of_scene_medians": 0.17034774273633957,
+      "n_sampled": 57500,
+      "scene_medians": [
+        0.12616264820098877,
+        0.15224651992321014,
+        0.188448965549469,
+        0.24352392554283142
+      ]
+    },
+    "body|0.15-0.30|OTHER_GROUND": {
+      "median_of_scene_medians": 0.22058236598968506,
+      "n_sampled": 72634,
+      "scene_medians": [
+        0.22594678401947021,
+        0.20943082869052887,
+        0.2152179479598999,
+        0.2555190324783325
+      ]
+    },
+    "body|0.15-0.30|ROAD": {
+      "median_of_scene_medians": 0.24004660546779633,
+      "n_sampled": 16165,
+      "scene_medians": [
+        0.2890527546405792,
+        0.2375444620847702,
+        0.24254874885082245,
+        0.21274185180664062
+      ]
+    },
+    "body|0.15-0.30|UNKNOWN": {
+      "median_of_scene_medians": 0.06541009247303009,
+      "n_sampled": 16,
+      "scene_medians": [
+        0.03203988075256348,
+        0.06541009247303009,
+        0.06643376499414444
+      ]
+    },
+    "body|0.30-1.0|OBSTACLE": {
+      "median_of_scene_medians": 0.17935601621866226,
+      "n_sampled": 80000,
+      "scene_medians": [
+        0.1801079362630844,
+        0.161851167678833,
+        0.1786040961742401,
+        0.4604407548904419
+      ]
+    },
+    "body|0.30-1.0|OTHER_GROUND": {
+      "median_of_scene_medians": 0.539691835641861,
+      "n_sampled": 78804,
+      "scene_medians": [
+        0.5696120858192444,
+        0.6492127180099487,
+        0.4866490960121155,
+        0.5097715854644775
+      ]
+    },
+    "body|0.30-1.0|ROAD": {
+      "median_of_scene_medians": 0.9931755363941193,
+      "n_sampled": 57907,
+      "scene_medians": [
+        1.0520907640457153,
+        0.9342603087425232,
+        2.705620288848877,
+        0.8310412764549255
+      ]
+    },
+    "body|0.30-1.0|UNKNOWN": {
+      "median_of_scene_medians": 0.4364560544490814,
+      "n_sampled": 16836,
+      "scene_medians": [
+        0.06785967946052551,
+        0.4557395577430725,
+        0.41717255115509033,
+        0.49732881784439087
+      ]
+    },
+    "body|>1.0|OBSTACLE": {
+      "median_of_scene_medians": 0.1794203221797943,
+      "n_sampled": 20000,
+      "scene_medians": [
+        0.1794203221797943
+      ]
+    },
+    "body|>1.0|OTHER_GROUND": {
+      "median_of_scene_medians": 0.5548816919326782,
+      "n_sampled": 3334,
+      "scene_medians": [
+        8.563858985900879,
+        0.2653970420360565,
+        0.5548816919326782
+      ]
+    },
+    "body|>1.0|ROAD": {
+      "median_of_scene_medians": 3.3587560653686523,
+      "n_sampled": 20122,
+      "scene_medians": [
+        4.583612442016602,
+        3.3378238677978516,
+        3.3587560653686523
+      ]
+    },
+    "body|>1.0|UNKNOWN": {
+      "median_of_scene_medians": 0.3283880949020386,
+      "n_sampled": 28667,
+      "scene_medians": [
+        0.19309210777282715,
+        0.1957356035709381,
+        0.46104058623313904,
+        0.47579872608184814
+      ]
+    },
+    "cabin|0.30-1.0|OBSTACLE": {
+      "median_of_scene_medians": 0.057687852531671524,
+      "n_sampled": 20516,
+      "scene_medians": [
+        0.1757248044013977,
+        0.015120914205908775,
+        0.057687852531671524
+      ]
+    },
+    "cabin|0.30-1.0|OTHER_GROUND": {
+      "median_of_scene_medians": 0.31106215715408325,
+      "n_sampled": 3361,
+      "scene_medians": [
+        0.31106215715408325,
+        0.1766289919614792,
+        0.3482396602630615
+      ]
+    },
+    "cabin|0.30-1.0|ROAD": {
+      "median_of_scene_medians": 1.8860534615814686,
+      "n_sampled": 12,
+      "scene_medians": [
+        3.667628288269043,
+        0.1044786348938942
+      ]
+    },
+    "cabin|0.30-1.0|UNKNOWN": {
+      "median_of_scene_medians": 0.2410893440246582,
+      "n_sampled": 585,
+      "scene_medians": [
+        0.007838784717023373,
+        0.3197841942310333,
+        0.16239449381828308,
+        0.4443628191947937
+      ]
+    },
+    "cabin|>1.0|OBSTACLE": {
+      "median_of_scene_medians": 0.17632214725017548,
+      "n_sampled": 80000,
+      "scene_medians": [
+        0.1288325935602188,
+        0.15843740105628967,
+        0.19420689344406128,
+        0.39561009407043457
+      ]
+    },
+    "cabin|>1.0|OTHER_GROUND": {
+      "median_of_scene_medians": 0.4031841456890106,
+      "n_sampled": 15075,
+      "scene_medians": [
+        4.015351295471191,
+        0.1947634518146515,
+        0.4031841456890106
+      ]
+    },
+    "cabin|>1.0|ROAD": {
+      "median_of_scene_medians": 2.7166830599308014,
+      "n_sampled": 5,
+      "scene_medians": [
+        5.141500473022461,
+        0.29186564683914185
+      ]
+    },
+    "cabin|>1.0|UNKNOWN": {
+      "median_of_scene_medians": 0.1912170946598053,
+      "n_sampled": 71301,
+      "scene_medians": [
+        0.16487599909305573,
+        0.2107926905155182,
+        0.1716414988040924,
+        0.3728521466255188
+      ]
+    },
+    "wheel|0.05-0.15|OBSTACLE": {
+      "median_of_scene_medians": 0.007196488790214062,
+      "n_sampled": 25979,
+      "scene_medians": [
+        0.013544847257435322,
+        0.00818170327693224,
+        0.006211274303495884,
+        -0.002011470030993223
+      ]
+    },
+    "wheel|0.05-0.15|OTHER_GROUND": {
+      "median_of_scene_medians": 0.07843497022986412,
+      "n_sampled": 22521,
+      "scene_medians": [
+        0.06495177000761032,
+        0.085903100669384,
+        0.08478034287691116,
+        0.07208959758281708
+      ]
+    },
+    "wheel|0.05-0.15|ROAD": {
+      "median_of_scene_medians": 0.1089651770889759,
+      "n_sampled": 199,
+      "scene_medians": [
+        0.10468854755163193,
+        0.09179393202066422,
+        0.11324180662631989,
+        0.11805186420679092
+      ]
+    },
+    "wheel|0.05-0.15|UNKNOWN": {
+      "median_of_scene_medians": -0.0027545227203518152,
+      "n_sampled": 6,
+      "scene_medians": [
+        -0.0027545227203518152
+      ]
+    },
+    "wheel|0.15-0.30|OBSTACLE": {
+      "median_of_scene_medians": 0.00945129431784153,
+      "n_sampled": 10499,
+      "scene_medians": [
+        0.015650346875190735,
+        0.009116033092141151,
+        0.009786555543541908,
+        -0.002177025657147169
+      ]
+    },
+    "wheel|0.15-0.30|OTHER_GROUND": {
+      "median_of_scene_medians": 0.1519860327243805,
+      "n_sampled": 9235,
+      "scene_medians": [
+        0.17668411135673523,
+        0.14109598100185394,
+        0.14649516344070435,
+        0.15747690200805664
+      ]
+    },
+    "wheel|0.15-0.30|ROAD": {
+      "median_of_scene_medians": 0.2006286233663559,
+      "n_sampled": 340,
+      "scene_medians": [
+        0.23601952195167542,
+        0.2006286233663559,
+        0.17559131979942322
+      ]
+    },
+    "wheel|0.15-0.30|UNKNOWN": {
+      "median_of_scene_medians": -0.18374601937830448,
+      "n_sampled": 20,
+      "scene_medians": [
+        -0.054326195269823074,
+        -0.3131658434867859
+      ]
+    },
+    "wheel|<0.05|OBSTACLE": {
+      "median_of_scene_medians": 0.006713835289701819,
+      "n_sampled": 9047,
+      "scene_medians": [
+        0.007193042431026697,
+        0.006234628148376942,
+        0.004731765482574701,
+        0.017232580110430717
+      ]
+    },
+    "wheel|<0.05|OTHER_GROUND": {
+      "median_of_scene_medians": 0.01967095024883747,
+      "n_sampled": 17859,
+      "scene_medians": [
+        0.020071763545274734,
+        0.019203543663024902,
+        0.01985814794898033,
+        0.01948375254869461
+      ]
+    },
+    "wheel|<0.05|ROAD": {
+      "median_of_scene_medians": -0.004329261835664511,
+      "n_sampled": 484,
+      "scene_medians": [
+        -0.003984552342444658,
+        -0.0044648246839642525,
+        -0.005803626496344805,
+        -0.004193698987364769
+      ]
+    }
+  },
+  "gt_checks": {
+    "wheel_px": 109440,
+    "wheel_px_instance_nonzero": 109440,
+    "wheel_px_sem_vehicle": 109440
+  },
+  "gt_checks_rates": {
+    "wheel_px_instance_nonzero_rate": 1.0,
+    "wheel_px_sem_vehicle_rate": 1.0
+  },
+  "gt_px_by_group": {
+    "body": 1662709,
+    "building_pole": 41899760,
+    "cabin": 677830,
+    "other_ground": 3787807,
+    "road_surface": 56301375,
+    "sky_unlabelled": 0,
+    "wheel": 109425
+  },
+  "identity_with_disk_pooled": {
+    "depth_f16_equal": 80,
+    "frames": 80,
+    "instance_equal": 80,
+    "occupancy_equal": 80,
+    "part_present": 80,
+    "rgb_jpeg_equal": 80,
+    "semantic_equal": 80
+  },
+  "label": "SYNTHETIC_BENCH",
+  "predicted_classes": [
+    "ROAD",
+    "OTHER_GROUND",
+    "OBSTACLE",
+    "SKY",
+    "UNKNOWN"
+  ],
+  "scenes": [
+    "p26_tune_3101",
+    "p26_tune_3102",
+    "p26_tune_3103",
+    "p26_tune_3104"
+  ],
+  "schema": "p3g0_wheel_road_audit/1",
+  "split": "p26_tune (4 scenes, 80 frames; development data, audit purpose only)",
+  "teacher_checks": {
+    "body_cells_drivable": 32877,
+    "body_cells_occ_dynamic": 21655,
+    "body_cells_occ_free": 0,
+    "body_cells_occ_static": 11432,
+    "body_footprint_cells": 33087,
+    "ego_body_cells_drivable": 12160,
+    "ego_body_cells_occ_dynamic": 0,
+    "ego_body_cells_occ_free": 12160,
+    "ego_body_cells_occ_static": 0,
+    "ego_body_footprint_cells": 12160,
+    "ego_wheel_cells_drivable": 800,
+    "ego_wheel_cells_occ_dynamic": 0,
+    "ego_wheel_cells_occ_free": 800,
+    "ego_wheel_cells_occ_static": 0,
+    "ego_wheel_footprint_cells": 800,
+    "wheel_cells_drivable": 2139,
+    "wheel_cells_occ_dynamic": 1429,
+    "wheel_cells_occ_free": 0,
+    "wheel_cells_occ_static": 729,
+    "wheel_footprint_cells": 2158
+  },
+  "teacher_checks_rates": {
+    "body": {
+      "drivable": 0.993653096382265,
+      "footprint_cells": 33087,
+      "occ_dynamic": 0.6544866563907275,
+      "occ_free": 0.0,
+      "occ_static": 0.34551334360927255
+    },
+    "ego_body": {
+      "drivable": 1.0,
+      "footprint_cells": 12160,
+      "occ_dynamic": 0.0,
+      "occ_free": 1.0,
+      "occ_static": 0.0
+    },
+    "ego_wheel": {
+      "drivable": 1.0,
+      "footprint_cells": 800,
+      "occ_dynamic": 0.0,
+      "occ_free": 1.0,
+      "occ_static": 0.0
+    },
+    "wheel": {
+      "drivable": 0.9911955514365153,
+      "footprint_cells": 2158,
+      "occ_dynamic": 0.6621872103799815,
+      "occ_free": 0.0,
+      "occ_static": 0.33781278962001854
+    }
+  }
+}

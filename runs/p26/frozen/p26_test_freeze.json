@@ -1,0 +1,18 @@
+{
+  "candidates": {
+    "baseline": {
+      "src": "runs/baseline_p2/code/src",
+      "tree_sha256": "e7a8bcac3ef8af6a3ce5750886e6591506d182159f1b41d8651bb2a913be0b31"
+    },
+    "p25cand": {
+      "src": "runs/p26/frozen/p25_candidate/src",
+      "tree_sha256": "cfdf6ad35ee88eb476f767ad3ea16b26fe72375fc8831b0a17adabd1148897d7"
+    }
+  },
+  "config_sha256": "9ecee428938845968091c57d1d080214cae08c55753b9bd2a812527c8d9fb604",
+  "frozen_utc": "2026-11-23T10:20:15Z",
+  "manifest_sha256": "f1c4d95a082689c48d57c0dc7e045e1736556964c170118f05880d3797dda54e",
+  "reason": "P26 final: frozen P2 baseline and frozen P2.5 candidate; P26-B2 produced no new candidate (diagnosed on tune, val not used); single test evaluation",
+  "schema": "p26_freeze/0.1",
+  "split": "p26_test"
+}

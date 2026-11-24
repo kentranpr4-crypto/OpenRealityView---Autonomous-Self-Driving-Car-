@@ -1,0 +1,104 @@
+# Neural renderer configuration (WP-D: rendering/neural_renderer.py + P4 design).
+#
+# STATUS: NEURAL_UNTRAINED only. No checkpoint exists. NEURAL_PREDICTED is refused unless a
+# checkpoint with a held-out-eval sidecar (<ckpt>.eval.json) is loaded (not possible today).
+# All sizes are PROPOSED research defaults, not Tesla facts.
+#
+# Input contract (same for numpy fallback and torch U-Net):
+#   bev_features  float32 (C, H, W) on the BEV grid below, ego frame (X fwd, Y left)
+#   virtual pose  T_world_virtual (4x4) + T_world_ego (4x4) + intrinsics for the output camera
+#   visibility    optional (H, W) BEV mask
+#   prev_image    optional (288, 512, 3) uint8 previously rendered view (caller decides the pose)
+# NO oracle or teacher input (no target_rgb, no actors, no depth GT) is accepted anywhere.
+
+schema_version: "0.1.0"
+
+output:
+  width: 512
+  height: 288
+  camera_height_m_default: 7.0         # CONFIGURABLE proposed default (spec: 5..9 m)
+  fov_h_deg_default: 70.0
+
+bev_features:
+  # Must equal the features produced by train_bev (bev_stride 2 => resolution 0.5 m).
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -20.0
+  y_max: 20.0
+  resolution: 0.5
+  channels: 32
+
+ground_projection:
+  ground_z_m: 0.0                      # flat-road assumption (same as geometry/ipm.py)
+  # Internal render resolution = output * internal_scale, then upsampled to 288x512.
+  # Measured on this CPU (16 threads, shared load ~3-4): 0.5 -> p50 ~86 ms, p95 ~127 ms (over target);
+  # 0.25 -> p50 ~25 ms, p95 ~31 ms (chosen). Measurements: docs/EXPERIMENTS.md section 0.
+  internal_scale: 0.25
+
+# P25-E decision (Lead to confirm): default is numpy, NOT auto. With torch installed (CPU, P25-E), auto would
+# silently switch the served NEURAL_UNTRAINED view to the torch U-Net (different image, different latency,
+# not yet benchmarked on this machine). Opt in with backend: torch (or torch-only tests pass backend="torch").
+# auto | torch | numpy ; auto = torch if importable, else numpy
+backend: numpy
+checkpoint: null                       # no checkpoint exists. A path here must have a <path>.eval.json sidecar.
+checkpoint_sidecar_required_keys: [heldout_split, metrics, train_run_id, config_sha256, evaluated_at]
+
+novel_view_unet:                       # torch model (models/novel_view_unet.py); analytic counts in training/budget.py
+  in_bev_channels: 32
+  in_prev_image_channels: 3
+  in_visibility_channels: 1
+  pose_dim: 16                         # 12 (R,t of T_ego_virtual) + 4 normalised intrinsics
+  six_view_dim: 64                     # per-camera pooled backbone feature
+  view_code_dim: 64
+  base_width: 16                       # encoder widths 16, 32, 64, 128 (bottleneck at 1/8)
+  gru_hidden: 64                       # ConvGRU at the bottleneck (recurrent state)
+  out_channels: 3
+  output_activation: sigmoid
+  init: he_normal                      # he_normal | default (PyTorch). Default init gives a near-constant untrained output.
+  init_seed: 0                         # seeds the random init only (forked RNG); no training seed implied
+
+numpy_fallback:                        # used only when torch is NOT importable. Random weights, never trained.
+  seed: 0
+  hidden_channels: [16, 16]
+  extra_input_channels: 4              # prev RGB is 3 + visibility 1 (ground mask folded into visibility)
+  init: he_normal
+  label: "random_untrained"
+
+training:                              # torch only; requires the approval gate (docs/RUN_APPROVAL.md)
+  run_name: novel_view_unet_v0
+  seed: 0
+  stage: 2                             # stage 1 = BEV/LSS frozen; stage 2 = renderer on precomputed features
+  teacher_views_per_frame: 4           # teacher images at varied pose; training/eval ONLY
+  pose_sampling: {height_m: [5.0, 9.0], pitch_deg: [15.0, 55.0], yaw_deg: [-60.0, 60.0], follow_m: [6.0, 16.0]}
+  optimizer: {name: adamw, lr: 2.0e-4, weight_decay: 1.0e-4, betas: [0.9, 0.999]}
+  schedule: {epochs: 30, warmup_steps: 300, scheduler: cosine, min_lr_ratio: 0.05}
+  batch: {size: 2, grad_accum_steps: 2, precision: fp16}
+  recurrence: {train_steps_T: 3, prev_image_corruption: {noise_std: 0.02, dropout_p: 0.1}}
+  losses:
+    l1: {weight: 1.0, visibility_masked: true}
+    ssim: {weight: 0.5, window: 11}
+    temporal_consistency: {weight: 0.1, warp: ego_plus_view, visibility_masked: true}
+    perceptual_lpips: {weight: 0.0, note: "needs external weights -> approval item; not enabled"}
+  ablations:
+    - {id: R1, name: single_camera_vs_six, desc: "encoder input restricted to front camera"}
+    - {id: R2, name: no_time_vs_temporal, desc: "prev_image zeroed and GRU reset each step"}
+    - {id: R3, name: camera_only_vs_oracle, desc: "ORACLE_DEBUG only: teacher geometry in encoder"}
+    - {id: R4, name: feed_forward_vs_autoregressive, desc: "T=1 vs recurrent rollout of T=3..6"}
+    - {id: R5, name: static_vs_moving_traffic, desc: "evaluation split by actor dynamics"}
+    - {id: R6, name: viewpoint_diversity, desc: "train on 1 vs 4 teacher viewpoints per frame"}
+
+flow_matching:                         # OPTIONAL P4 design only
+  status: NOT_IMPLEMENTED
+  design_only: true
+  note: "latent conditional flow matching / mean-flow with image VAE; see docs/RESEARCH.md section 5"
+
+budget_inputs:
+  gpu_total_mem_gb: 4.0
+  context_overhead_gb: 0.6
+  effective_tflops_range: [0.5, 2.0]
+  bench_sample_fps_range: null
+
+approval:
+  scope: train_renderer
+  env_var: ORV_GPU_APPROVAL_TOKEN
+  approval_file: .local/gpu_approval.json

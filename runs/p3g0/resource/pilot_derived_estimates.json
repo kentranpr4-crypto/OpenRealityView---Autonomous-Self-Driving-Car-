@@ -1,0 +1,168 @@
+{
+  "adamw_states_bytes_ESTIMATE_formula": 2275504,
+  "assumptions": {
+    "cpu_to_gpu_speed_ratio": {
+      "basis": "ASSUMPTION: GPU micro-step speed-up over this CPU at 4 threads (cross-check only)",
+      "high": 10.0,
+      "low": 3.0
+    },
+    "cuda_context_overhead_GB": {
+      "basis": "ASSUMPTION; budget.py uses 0.6 (ESTIMATE). Not measured (no CUDA call).",
+      "central": 0.6,
+      "high": 0.9,
+      "low": 0.3
+    },
+    "electricity_USD_per_kWh": {
+      "basis": "ASSUMPTION: verify your tariff before use",
+      "high": 0.2,
+      "low": 0.08
+    },
+    "gpu_effective_tflops": {
+      "basis": "ESTIMATE carried from configs/p3_pilot.yaml budget_inputs / budget.py; not measured on GPU",
+      "high": 2.0,
+      "low": 0.5
+    },
+    "gpu_per_step_overhead_s": {
+      "basis": "ASSUMPTION: kernel-launch and Python overhead per micro step for a small model",
+      "high": 0.08,
+      "low": 0.02
+    },
+    "laptop_gpu_W": {
+      "basis": "ASSUMPTION: RTX 3050 Laptop board power range; verify with vendor/nvidia-smi power.limit before use",
+      "high": 75.0,
+      "low": 35.0
+    },
+    "laptop_system_extra_W": {
+      "basis": "ASSUMPTION: rest of the laptop under load",
+      "high": 40.0,
+      "low": 20.0
+    },
+    "remote_gpu_USD_per_hour": {
+      "basis": "ASSUMPTION: generic cloud GPU price range (T4/L4/A10G class); NOT a fetched quote; verify before use",
+      "high": 1.5,
+      "low": 0.2
+    },
+    "remote_host_cpu_data_factor": {
+      "basis": "ASSUMPTION: data-loading speed on an unknown remote host vs this laptop CPU",
+      "high": 2.0,
+      "low": 0.5
+    },
+    "transient_factor_on_saved": {
+      "basis": "ASSUMPTION: backward transients and allocator fragmentation on top of saved tensors",
+      "central": 1.2,
+      "high": 1.5,
+      "low": 1.0
+    }
+  },
+  "checkpoint_file_bytes_EXACT": 1757443,
+  "cost": {
+    "local_RTX3050_electricity_USD": {
+      "basis": "cap x (GPU W + extra system W) x electricity; W and price are ASSUMPTIONS",
+      "cap_hours_proposed": 0.5,
+      "cost_at_cap_range_USD": [
+        0.0022,
+        0.0115
+      ],
+      "run_minutes_high": 14.264,
+      "run_minutes_low": 2.516
+    },
+    "remote_gpu_max_spend_USD": {
+      "basis": "cap x generic price range (ASSUMPTION, verify before use). Billing granularity and transfer time not included.",
+      "cap_hours_proposed": 0.5,
+      "max_spend_at_cap_range_USD": [
+        0.1,
+        0.75
+      ]
+    }
+  },
+  "cpu_achieved_GFLOPs_MEASURED_derived": 45.75,
+  "cpu_micro_step_median_s_MEASURED": 0.5268023744974926,
+  "data_bound": false,
+  "data_per_sample_steady_s_MEASURED": 0.0934725305014581,
+  "epoch_wall_s_range_ESTIMATE": [
+    21.6,
+    85.6
+  ],
+  "eval_per_frame_s_MEASURED": {
+    "data_actors": 0.08190168800138053,
+    "forward_loss": 0.11603537249902729,
+    "frame_metrics": 0.002060008995613316
+  },
+  "forward_flops_counted_MEASURED": 8096784384,
+  "gpu_micro_step_s_range_ESTIMATE": [
+    0.032,
+    0.1282
+  ],
+  "gpu_micro_step_s_range_crosscheck_ratio_ESTIMATE": [
+    0.0527,
+    0.1756
+  ],
+  "inputs": {
+    "b1": "cpu_pilot_b1.json",
+    "b2": "cpu_pilot_b2.json",
+    "b4": "cpu_pilot_b4.json",
+    "checkpoint": "checkpoint_size.json",
+    "storage": "storage.json"
+  },
+  "label": "ESTIMATE (CPU measured inputs; GPU numbers are formulas over ASSUMPTION ranges, NOT measurements)",
+  "measured_utc": "2026-11-23T14:28:42Z",
+  "params_EXACT": 142219,
+  "run_wall_min_range_ESTIMATE": {
+    "budget_max_wall_minutes": 60.0,
+    "earliest_early_stop_7_epochs": 2.52,
+    "full_10_epochs": 14.26
+  },
+  "storage_bytes_EXACT": {
+    "train": {
+      "bytes": 195224294,
+      "files": 8918,
+      "per_scene_max": 17093966,
+      "per_scene_mean": 16127722.5,
+      "per_scene_median": 16024571,
+      "per_scene_min": 15141546,
+      "scenes": 12
+    },
+    "val": {
+      "bytes": 97417242,
+      "files": 4460,
+      "per_scene_max": 16627169,
+      "per_scene_mean": 16096669.7,
+      "per_scene_median": 16108679,
+      "per_scene_min": 15533033,
+      "scenes": 6
+    }
+  },
+  "train_micro_flops_counted_MEASURED": 24099250176,
+  "vram_GB_table": {
+    "b1": {
+      "batch_B": 1,
+      "central_GB": 1.018,
+      "cpu_rss_growth_MB_MEASURED_proxy": 1246.9,
+      "fits_3p5GB_central": true,
+      "high_GB": 1.422,
+      "low_GB": 0.649,
+      "note": "B=1 supported by the trainer.",
+      "saved_activation_MB_MEASURED": 346.7
+    },
+    "b2": {
+      "batch_B": 2,
+      "central_GB": 1.433,
+      "cpu_rss_growth_MB_MEASURED_proxy": 2409.7,
+      "fits_3p5GB_central": true,
+      "high_GB": 1.941,
+      "low_GB": 0.994,
+      "note": "B=1 is the loader's only supported batch. B=2,4 are model-level estimates from the same measured per-sample activations (linear in B).",
+      "saved_activation_MB_MEASURED": 692.2
+    },
+    "b4": {
+      "batch_B": 4,
+      "central_GB": 2.262,
+      "cpu_rss_growth_MB_MEASURED_proxy": 4552.9,
+      "fits_3p5GB_central": true,
+      "high_GB": 2.977,
+      "low_GB": 1.685,
+      "note": "B=1 is the loader's only supported batch. B=2,4 are model-level estimates from the same measured per-sample activations (linear in B).",
+      "saved_activation_MB_MEASURED": 1383.0
+    }
+  }
+}

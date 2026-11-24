@@ -1,0 +1,101 @@
+{
+  "rows": [
+    {
+      "batch": 1,
+      "threads": 4,
+      "iters": 3,
+      "config": "configs/train_bev.yaml (configured 144x256, T=4, 6 cameras, 240x160 BEV)",
+      "params": 142219,
+      "saved_bytes_fp32_train_forward": 347312008,
+      "step_seconds_median": 0.682883720000973,
+      "step_seconds_all": [
+        0.7056,
+        0.6829,
+        0.6134
+      ],
+      "eval_forward_seconds_median": 0.1677520099983667,
+      "data_load_seconds_for_batch": 0.146,
+      "rss_after_model_build_mb": 283.3,
+      "peak_rss_mb": 1107.1,
+      "peak_rss_growth_mb": 823.8,
+      "loss_total_last": 1.416884183883667,
+      "torch": "2.14.1+cpu",
+      "loadavg_before_run": [
+        5.0,
+        5.42,
+        4.86
+      ],
+      "loadavg_after_run": [
+        5.0,
+        5.42,
+        4.86
+      ],
+      "measured_utc": "2026-11-23T08:55:54Z"
+    },
+    {
+      "batch": 2,
+      "threads": 4,
+      "iters": 3,
+      "config": "configs/train_bev.yaml (configured 144x256, T=4, 6 cameras, 240x160 BEV)",
+      "params": 142219,
+      "saved_bytes_fp32_train_forward": 692725640,
+      "step_seconds_median": 1.7464953290000267,
+      "step_seconds_all": [
+        1.7465,
+        1.7102,
+        1.8731
+      ],
+      "eval_forward_seconds_median": 0.3836125650013855,
+      "data_load_seconds_for_batch": 0.319,
+      "rss_after_model_build_mb": 304.6,
+      "peak_rss_mb": 1851.6,
+      "peak_rss_growth_mb": 1547.0,
+      "loss_total_last": 1.4169795513153076,
+      "torch": "2.14.1+cpu",
+      "loadavg_before_run": [
+        5.94,
+        5.6,
+        4.93
+      ],
+      "loadavg_after_run": [
+        5.94,
+        5.6,
+        4.93
+      ],
+      "measured_utc": "2026-11-23T08:56:08Z"
+    },
+    {
+      "batch": 4,
+      "threads": 4,
+      "iters": 3,
+      "config": "configs/train_bev.yaml (configured 144x256, T=4, 6 cameras, 240x160 BEV)",
+      "params": 142219,
+      "saved_bytes_fp32_train_forward": 1383552904,
+      "step_seconds_median": 3.834013187999517,
+      "step_seconds_all": [
+        3.834,
+        3.3792,
+        4.0854
+      ],
+      "eval_forward_seconds_median": 0.7344013100009761,
+      "data_load_seconds_for_batch": 0.542,
+      "rss_after_model_build_mb": 345.8,
+      "peak_rss_mb": 3139.4,
+      "peak_rss_growth_mb": 2793.6,
+      "loss_total_last": 1.4177181720733643,
+      "torch": "2.14.1+cpu",
+      "loadavg_before_run": [
+        6.82,
+        5.83,
+        5.02
+      ],
+      "loadavg_after_run": [
+        6.82,
+        5.83,
+        5.02
+      ],
+      "measured_utc": "2026-11-23T08:56:33Z"
+    }
+  ],
+  "label": "CPU MEASUREMENT (torch 2.14.1+cpu, fp32); not a GPU measurement"
+}

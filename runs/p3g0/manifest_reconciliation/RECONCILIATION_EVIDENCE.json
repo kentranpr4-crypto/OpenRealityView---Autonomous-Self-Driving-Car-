@@ -1,0 +1,98 @@
+{
+  "entries": 100,
+  "files": [
+    {
+      "current_sha256": "d69fa790ab7c8d03ee73c4e6fdb16cd7a84192d902af32db687fd5483423272f",
+      "file": "runs/p25/baseline/eval_summary.json",
+      "file_bytes": 38527,
+      "file_mtime_utc": "2026-11-23T06:29:17Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "70988eeedf59e9180bbb4f62bfcfb3459cc14665972b86d2f7d400d2799a1fce",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 66.8
+    },
+    {
+      "current_sha256": "9886a620110062cfcafa30baec35208cc564ded489056190f1e0c949a82edbf6",
+      "file": "runs/p25/baseline/fixture_summary.json",
+      "file_bytes": 38244,
+      "file_mtime_utc": "2026-11-23T06:29:14Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "9aa2d92c5ff9ae7335a6d4176de5a18106d87f45c24a10da7f16ce0ad8415436",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 63.2
+    },
+    {
+      "current_sha256": "5fa6148af925ba4025ef6fb9a6b3f68df01b50ad43dde9eb368ce007506ff936",
+      "file": "runs/p25/baseline/tune_summary.json",
+      "file_bytes": 38499,
+      "file_mtime_utc": "2026-11-23T06:29:15Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "46f3b9c0f38836ec7d5b9b8f8c3fba5d612173ac376109201b4559f290367b84",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 64.7
+    },
+    {
+      "current_sha256": "70dee24e5f3f16a59c9414a44c63c29e9c582114113092618c0c529f7f05f95c",
+      "file": "runs/p25/compare_baseline_vs_candidate/eval_summary.json",
+      "file_bytes": 79604,
+      "file_mtime_utc": "2026-11-23T06:29:28Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "d8324d199c4e2fb0da40a9d8e9eb2eb6bc6370c6df33bb00f5dc9825ed493f4d",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 77.2
+    },
+    {
+      "current_sha256": "87241c1a8c80df58dc735de6784ed66a330e5adc32ce07a237d90cfa07d65125",
+      "file": "runs/p25/compare_baseline_vs_candidate/fixture_summary.json",
+      "file_bytes": 79137,
+      "file_mtime_utc": "2026-11-23T06:29:21Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "5280562a799ab46ca54ad7aa52e249a1d1e2b55e323192f69af6f156ce1747fa",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 70.2
+    },
+    {
+      "current_sha256": "6367ea8a20f6668f7d87c7d56d3a41ec574ccdf25e6476a8811408c6296de7c1",
+      "file": "runs/p25/compare_baseline_vs_candidate/tune_summary.json",
+      "file_bytes": 79614,
+      "file_mtime_utc": "2026-11-23T06:29:24Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "b0d53ecdd00c98dfcba8ed6995251f91066e6ed96454f805ecfcbed2faddad6b",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 73.1
+    },
+    {
+      "current_sha256": "04c98a87f83561041471f05a4b9074a0c7100240f047c27e8056779eb0b219b2",
+      "file": "runs/p25/sanity_baseline_vs_baseline/eval_summary.json",
+      "file_bytes": 80593,
+      "file_mtime_utc": "2026-11-23T06:29:32Z",
+      "manifest_mtime_utc": "2026-11-23T06:28:11Z",
+      "old_sha256_in_manifest": "65891c0d75460bed1874080fa3d00f5606d3cc56c2e24311799236bd9c4cd5d9",
+      "raw_counterpart_unchanged": true,
+      "same_as_P26_preserved_list": true,
+      "same_as_P3G0_preserved_list": true,
+      "seconds_after_manifest": 81.2
+    }
+  ],
+  "label": "SYNTHETIC_BENCH",
+  "matches": 93,
+  "mismatches": 7,
+  "note": "The pre-rewrite bytes of these 7 files do not exist anywhere in the repository (no copy, no hash elsewhere). The rewrite is recorded only by the files' mtimes (13:29:14-13:29:32 local, 1-4 minutes after the manifest at 13:28:11 local). Numeric values reproduce from the raw files (see RECONCILIATION.md).",
+  "old_manifest": "runs/baseline_p2/MANIFEST.sha256",
+  "old_manifest_mtime_utc": "2026-11-23T06:28:11Z",
+  "old_manifest_sha256": "41df9fec521f2fc0694a41c8377b3e1d2aed717e492ec07e85efe53accfc169b",
+  "schema": "p3g0_manifest_reconciliation/1",
+  "written_utc": "2026-11-23T12:55:19Z"
+}

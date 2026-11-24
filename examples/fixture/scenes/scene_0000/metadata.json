@@ -1,0 +1,11 @@
+{
+  "dataset_version": "0.1.0",
+  "generator": "openrealityview.datasets.synthetic/0.1.0 lighting=day",
+  "is_synthetic_fixture": true,
+  "scene_id": "scene_0000",
+  "schema_version": "0.1.0",
+  "seed": 1234,
+  "split": "val",
+  "town": "synthetic_arc_r300",
+  "weather": "clear"
+}

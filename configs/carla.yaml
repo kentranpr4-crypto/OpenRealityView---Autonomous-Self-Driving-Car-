@@ -1,0 +1,36 @@
+# OPTIONAL CARLA adapter configuration (src/openrealityview/datasets/carla_adapter.py).
+#
+# STATUS: UNVERIFIED in this environment. No `carla` module and no CARLA server are installed here.
+# The version strings below come from the project spec ("CARLA 1.0 release", "0.9.16") and have NOT
+# been checked against a live server. Do not install an unpinned `carla` client.
+#
+# Rule enforced by the adapter: module version == carla_version, client == carla_version, and
+# server == client. Any mismatch is refused.
+
+carla_version: "1.0"          # pinned client AND server version
+supported_versions: ["1.0", "0.9.16"]
+
+connection:
+  host: localhost
+  port: 2000
+  timeout_s: 10.0
+
+synchronous:
+  fixed_delta_seconds: 0.1    # 10 Hz, matches the synthetic fixture
+  tick_timeout_s: 5.0
+  queue_maxsize: 8
+  queue_put_timeout_s: 1.0
+  traffic_manager_sync: true
+  restore_traffic_manager_sync: false   # CARLA default is asynchronous
+
+seed: 1234
+
+cameras:                       # must match configs/cameras_6.yaml (names, size, FOV)
+  width: 640
+  height: 360
+  fov_h_deg_default: 90.0      # per-camera FOVs come from the rig config, not from here
+  sensor_type: sensor.camera.rgb
+
+collection:
+  frames: 20
+  out_dir: datasets/carla_collect   # relative to the repo root; written only when a server is verified

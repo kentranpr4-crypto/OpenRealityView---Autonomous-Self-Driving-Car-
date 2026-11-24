@@ -1,0 +1,74 @@
+# Rig calibration for the six-camera surround rig.
+#
+# STATUS: research-default geometry for SYNTHETIC fixtures. These are NOT measurements of a real vehicle.
+# Replace with a measured calibration before any real-data claim.
+#
+# Frames (see src/openrealityview/geometry/frames.py):
+#   ego: REP-103-like, X forward, Y left, Z up. Origin = ground point below the rear-axle centre.
+#   camera optical: OpenCV, X right, Y down, Z forward (optical axis).
+#   mount.yaw/pitch/roll describe the camera BODY frame (+X = viewing direction) in the ego frame,
+#   composed as R = Rz(yaw) @ Ry(pitch) @ Rx(roll) (ZYX intrinsic). Angles in DEGREES here.
+#   yaw > 0 turns left, pitch > 0 points the camera DOWN, roll > 0 lowers the right side.
+#   T_ego_cam = T_ego_body(mount) @ T_BODY_OPTICAL.
+#
+# Coverage (horizontal, yaw in ego, relative to +X forward; half-FOV on each side):
+#   front 0 deg (FOV 80)       covers -40..+40
+#   front_left +55 (FOV 90)    covers +10..+100     (overlaps front and rear_left)
+#   front_right -55 (FOV 90)   covers -100..-10
+#   rear_left +125 (FOV 90)    covers +80..+170
+#   rear_right -125 (FOV 90)   covers -170..-80
+#   rear 180 (FOV 100)         covers +130..-130 (through 180)
+# Adjacent cameras overlap, so the full 360 deg horizontal ring is covered.
+
+schema_version: "0.1.0"
+name: openrealityview_default_six_camera
+axis_convention: "ego: x_forward,y_left,z_up; camera: opencv x_right,y_down,z_forward"
+
+cameras:
+  - name: front
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 80.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [3.2, 0.0, 1.4], yaw_deg: 0.0, pitch_deg: 6.0, roll_deg: 0.0}
+
+  - name: front_left
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 90.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [3.0, 0.8, 1.25], yaw_deg: 55.0, pitch_deg: 8.0, roll_deg: 0.0}
+
+  - name: front_right
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 90.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [3.0, -0.8, 1.25], yaw_deg: -55.0, pitch_deg: 8.0, roll_deg: 0.0}
+
+  - name: rear
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 100.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [-0.6, 0.0, 1.3], yaw_deg: 180.0, pitch_deg: 8.0, roll_deg: 0.0}
+
+  - name: rear_left
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 90.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [-0.2, 0.9, 1.2], yaw_deg: 125.0, pitch_deg: 8.0, roll_deg: 0.0}
+
+  - name: rear_right
+    valid: true
+    width: 640
+    height: 360
+    fov_h_deg: 90.0
+    distortion: {k1: 0.0, k2: 0.0, p1: 0.0, p2: 0.0, k3: 0.0}
+    mount: {xyz: [-0.2, -0.9, 1.2], yaw_deg: -125.0, pitch_deg: 8.0, roll_deg: 0.0}

@@ -1,0 +1,69 @@
+{
+  "batch": 1,
+  "config_sha256": "8f6e263e3954f34638826ff0b684571da773b3065723ba5fa9f81524da4e47ad",
+  "decision_agreement_sigmoid_gt_0p5": {
+    "drivable": 0.999427080154419,
+    "dynamic": 0.9998958110809326
+  },
+  "finite_grads_bf16": true,
+  "finite_loss_bf16": true,
+  "finite_outputs_bf16": true,
+  "grad_norm_fp32": 1.073663592338562,
+  "grad_relative_l2_diff": 0.00664525917435802,
+  "image_hw": [
+    72,
+    128
+  ],
+  "label": "CPU_AUTOCAST_CHECK (torch.autocast('cpu', bfloat16)); NOT CUDA fp16; not a GPU measurement",
+  "loadavg_after": [
+    4.09,
+    3.2,
+    3.53
+  ],
+  "loss_bf16": 1.4790701866149902,
+  "loss_fp32": 1.4821009635925293,
+  "max_rel_diff_outputs_vs_fp32": {
+    "drivable": 0.03822736442089081,
+    "dynamic": 0.02917300909757614,
+    "semantic": 0.022297238931059837,
+    "uncertainty": 0.03655674681067467
+  },
+  "measured_utc": "2026-11-23T13:41:12Z",
+  "n_dispatch_ops_recorded": 185,
+  "note": "Compares one train forward+loss+backward (BN in train mode, batch statistics) at the smoke size, fp32 vs bf16 autocast, identical weights and input. Only CPU bf16 is exercised.",
+  "ops_with_bf16_outputs_in_autocast_region": [
+    "_softmax.default",
+    "_to_copy.default",
+    "_unsafe_view.default",
+    "add.Tensor",
+    "cat.default",
+    "clone.default",
+    "convolution.default",
+    "detach.default",
+    "index_add_.default",
+    "lift_fresh.default",
+    "mul.Tensor",
+    "native_batch_norm.default",
+    "new_ones.default",
+    "new_zeros.default",
+    "permute.default",
+    "relu.default",
+    "rsub.Scalar",
+    "select.int",
+    "sigmoid.default",
+    "slice.Tensor",
+    "sum.default",
+    "tanh.default",
+    "unsqueeze.default",
+    "upsample_bilinear2d.default",
+    "view.default"
+  ],
+  "ops_with_fp32_only_outputs_in_autocast_region": [
+    "binary_cross_entropy_with_logits.default",
+    "div.Tensor",
+    "grid_sampler_2d.default",
+    "mean.default"
+  ],
+  "temporal_frames": 2,
+  "torch": "2.14.1+cpu"
+}

@@ -1,0 +1,22 @@
+{
+  "covers": "every file under runs/p3g0/scenes/train and runs/p3g0/scenes/val (manifest.json and SCENE_PARAMS.json included)",
+  "created_utc": "2026-11-23T12:53:02Z",
+  "generator_tree_sha256": "c90536c67ddd3cd925c0e594fd5c4a658602afe62fefa8c15d0681893f99bc94",
+  "label": "SYNTHETIC_BENCH",
+  "lock_file": "runs/p3g0/scenes/DATA_LOCK.sha256",
+  "lock_lines": 13378,
+  "lock_sha256": "4d96c25c5ff86ab3c09bf7892cf00a2b2efef1b60e1c7d40937d0a2366796d14",
+  "manifest_file": "runs/p3g0/splits/P3_SPLIT_MANIFEST.json",
+  "manifest_sha256": "d2d1c3a2661827b2362a409e241a1afbc8c93a94b522227d78b740cf42ec23da",
+  "per_split": {
+    "p3_train": {
+      "bytes": 195224294,
+      "files": 8918
+    },
+    "p3_val": {
+      "bytes": 97417242,
+      "files": 4460
+    }
+  },
+  "schema": "p3_data_lock/1"
+}

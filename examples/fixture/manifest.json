@@ -1,0 +1,2502 @@
+{
+  "dataset_name": "fixture",
+  "dataset_version": "0.1.0",
+  "file_count": 623,
+  "files": {
+    "scenes/scene_0000/.openrealityview_generated": {
+      "bytes": 43,
+      "sha256": "e71d8b0f2ea8388b0dfa3751ddd49c378149c3e503a3e999baa9c1956ae474ad"
+    },
+    "scenes/scene_0000/calibration.json": {
+      "bytes": 5963,
+      "sha256": "28985ec408b960405469dc2d45da7898320acc38ed284ab808179bdd6decf590"
+    },
+    "scenes/scene_0000/frames/000000/rgb/front.jpg": {
+      "bytes": 48768,
+      "sha256": "279d37636478df43f6e21524929d4471d12e8660f247ec0f67530b2969b090c8"
+    },
+    "scenes/scene_0000/frames/000000/rgb/front_left.jpg": {
+      "bytes": 45329,
+      "sha256": "e0797de7319e980c9a56271127cbdb9901b838c8a925113e2e9f38372efdde7d"
+    },
+    "scenes/scene_0000/frames/000000/rgb/front_right.jpg": {
+      "bytes": 43255,
+      "sha256": "8604a675ea413c7bd3e58a242b3dce7d4de599f02a2ee29f7dd89f3b3bda42b1"
+    },
+    "scenes/scene_0000/frames/000000/rgb/rear.jpg": {
+      "bytes": 49693,
+      "sha256": "1630a4bc96bf14c72c4acbefb29c247661ade4819e54af92da06b60502774ce6"
+    },
+    "scenes/scene_0000/frames/000000/rgb/rear_left.jpg": {
+      "bytes": 45328,
+      "sha256": "d7d15742479da5842fa6770f1a9270029d0f78698f7715365401b83a8f4ab9b9"
+    },
+    "scenes/scene_0000/frames/000000/rgb/rear_right.jpg": {
+      "bytes": 40890,
+      "sha256": "265ae84801bf490d77b62ad0a313272dc0e03cb1452c45da8574f3fb0f269b87"
+    },
+    "scenes/scene_0000/frames/000000/targets/actors.json": {
+      "bytes": 49260,
+      "sha256": "79d6369c8b61dbb4027c6429ca2da139f242d210e8fbe961fda4f680130962e6"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/front.npz": {
+      "bytes": 32694,
+      "sha256": "2196e3ba1cb5e16c38cee3a2d1846516897498635a3f878bc023cf584f1d5710"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/front_left.npz": {
+      "bytes": 34412,
+      "sha256": "2cf54c5ba92e9ed39d5784d6557d39324adc9c0bb59dd2273040ed3c850dce18"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/front_right.npz": {
+      "bytes": 40232,
+      "sha256": "6a1e7ec12ce1eda75df3fa81bf0210faf2605d3e2803749cb11fb71ba8f5902c"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/rear.npz": {
+      "bytes": 32850,
+      "sha256": "ba96c201d828d70766ed0e50b0b8fd4f1ca85cdd281fbf0af3f719f43fff9395"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/rear_left.npz": {
+      "bytes": 44943,
+      "sha256": "bd8049e99e77481969737ec456a7ddcaf282a6e94b05eb49a71740647c7aa4cd"
+    },
+    "scenes/scene_0000/frames/000000/targets/depth/rear_right.npz": {
+      "bytes": 32767,
+      "sha256": "0c8532d2c59b948a2912b0bc40607677b1c5bcfc6eac6a745e388ce558756761"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/front.png": {
+      "bytes": 7462,
+      "sha256": "54b283fcb667b4f9d5cf11e1a10cdd7dc444e4178ab8459140750d3be63cb688"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/front_left.png": {
+      "bytes": 5258,
+      "sha256": "5595fef37939f0cba64439a39d69371e93e29551b4a417f2294679d3e1b1edee"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/front_right.png": {
+      "bytes": 4151,
+      "sha256": "5bf1d7fd87356a6007181515671a4c57a7bb31534f80d46aa2e7fe575c6bea58"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/rear.png": {
+      "bytes": 7170,
+      "sha256": "d62c2d24ddee3a443b0680acd16badbd93a26d67728d043be4f16aa75d6ab804"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/rear_left.png": {
+      "bytes": 5699,
+      "sha256": "4c3b5c0521b6bcbcc689a65cede784cea4a312c53d35057e4f7a251685f1c5a3"
+    },
+    "scenes/scene_0000/frames/000000/targets/instance/rear_right.png": {
+      "bytes": 3597,
+      "sha256": "7abb1ea26f6eab449be81ad4119e822dda4574266d6397b9456388df38b4952a"
+    },
+    "scenes/scene_0000/frames/000000/targets/occupancy.npz": {
+      "bytes": 1022,
+      "sha256": "c4c485525f8d84df3315d6b237143d3ea5bbf117eba05b65aeb93f9773deefd7"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/front.png": {
+      "bytes": 4653,
+      "sha256": "bdf819b2ed8724a764c5087acc3d593f183b7822e3075f3e2ed729b514daee13"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/front_left.png": {
+      "bytes": 3913,
+      "sha256": "a974316dbcdc059b88f3ad4f81a27614659b221290183d355dc5be6c528d4808"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/front_right.png": {
+      "bytes": 3395,
+      "sha256": "d38c77e191d1769a13f8bb898e9b7cbcf1c62e433e8cff41f231b9faf251164c"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/rear.png": {
+      "bytes": 4584,
+      "sha256": "4dec66bacf85d04ae02270b95f40f6672b3135387ce462001199143a817bf67d"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/rear_left.png": {
+      "bytes": 3747,
+      "sha256": "d1d3e9b22c5f80851e6d8bccbf7df6d75949f338ecc8e6761c64d8eef0b53ba4"
+    },
+    "scenes/scene_0000/frames/000000/targets/semantic/rear_right.png": {
+      "bytes": 3111,
+      "sha256": "126e2de2750f4ecf2266a7d26d7a4d0212fb4f80856f61d1042c1862afe5a3a2"
+    },
+    "scenes/scene_0000/frames/000000/targets/virtual_poses.json": {
+      "bytes": 2461,
+      "sha256": "8cd451817027ed138da09e4655e497d56d9880ad0d2b28d715a01466afae9be6"
+    },
+    "scenes/scene_0000/frames/000000/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26640,
+      "sha256": "1cca530afd987c702945aae89853a7f7c8f562464c13939b9af3921ae04698d7"
+    },
+    "scenes/scene_0000/frames/000000/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 31115,
+      "sha256": "0383f8dc27c0d6b78208f56df18f3b8680db5a78d5540ae4d84c6050686522e6"
+    },
+    "scenes/scene_0000/frames/000000/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30874,
+      "sha256": "849c2deef1602ba7e0a56b9ead6064a9b7786ce4adb1deaf1c3a37c0d0f808e5"
+    },
+    "scenes/scene_0000/frames/000000/timestamp.json": {
+      "bytes": 1056,
+      "sha256": "76a93f2baefc0d03626b4d1b4eaee18b6441984320587cdbf69b8a23319c152a"
+    },
+    "scenes/scene_0000/frames/000001/rgb/front.jpg": {
+      "bytes": 48410,
+      "sha256": "07eed15a85af8cdaa0c2ce56881fd82693e1a91780d1e9e54ceffc3506f02edf"
+    },
+    "scenes/scene_0000/frames/000001/rgb/front_left.jpg": {
+      "bytes": 43752,
+      "sha256": "aa64545336e9d795e94c466234ab0a23ab7c20842985ce302854ff596e640a79"
+    },
+    "scenes/scene_0000/frames/000001/rgb/front_right.jpg": {
+      "bytes": 43073,
+      "sha256": "50397655782ebeeb35e985edfe11b3f5fd41a9258e776810ebeb8a9abd178658"
+    },
+    "scenes/scene_0000/frames/000001/rgb/rear.jpg": {
+      "bytes": 48622,
+      "sha256": "b163de3adfae3b5945795744f89b14d3bd4fd5412d0d6bfad09f603646a9a9cc"
+    },
+    "scenes/scene_0000/frames/000001/rgb/rear_left.jpg": {
+      "bytes": 45412,
+      "sha256": "c52bbfe2dd4c5a4275d9dd45029aff6006eda7fcb8621f678db5561c2a9dc8b2"
+    },
+    "scenes/scene_0000/frames/000001/rgb/rear_right.jpg": {
+      "bytes": 40247,
+      "sha256": "8fb8c5bc283888af95815af75c0afaa61741bd6aa0406dcf34cf3560962fc50e"
+    },
+    "scenes/scene_0000/frames/000001/targets/actors.json": {
+      "bytes": 49359,
+      "sha256": "7ca273c01a9b863f8b21eec1d8195e0c3132b122cb43ce8c5742bb82b91539b7"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/front.npz": {
+      "bytes": 32253,
+      "sha256": "3796174809afeb162f63e8cf4ab5f68e50423d1f3847b867fb5455d067de5c0a"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/front_left.npz": {
+      "bytes": 30642,
+      "sha256": "1a6153c213a45b89d9f85ed5db7b1a4c11308e844eb70923db758aac17277311"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/front_right.npz": {
+      "bytes": 31204,
+      "sha256": "e8c4c290f8a8c29fa4800f36604c0af40f98485912751600a70fc57c41416d4b"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/rear.npz": {
+      "bytes": 31233,
+      "sha256": "2359beadf40ded2e8158c790c96c94a9a7a8a207385096348da1b3012b28ce83"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/rear_left.npz": {
+      "bytes": 37993,
+      "sha256": "7984bb55800ecd4db90d38ff7ac007a139e77cb880816f74dbc9e3b4355d5b46"
+    },
+    "scenes/scene_0000/frames/000001/targets/depth/rear_right.npz": {
+      "bytes": 30653,
+      "sha256": "bc95e53acede06c1644d2169ccbebfc8615a086bd1e8b2734e4ca6a6b25642ad"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/front.png": {
+      "bytes": 7449,
+      "sha256": "a01ee92e4a2f386cd6e3fed7d6f9887284c2ed0d49a2ea5dfce4d2bce5b8bbef"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/front_left.png": {
+      "bytes": 5023,
+      "sha256": "c2210bbc146aa358c9ca818ce867d50cdae735cbe232bff8f86b896949f91bc3"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/front_right.png": {
+      "bytes": 4176,
+      "sha256": "a133ed884e2f6928b6cdc58d0c5f3140a9d69969f018491768d3b6304ba9631c"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/rear.png": {
+      "bytes": 7154,
+      "sha256": "f53399fc4d14339104681d7831909235bf646c198e6ad0078864868df3831337"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/rear_left.png": {
+      "bytes": 5653,
+      "sha256": "0d191b1879b7a35c1f104a6df823a180511cd8d4a5753d4f23b717e5649e2ac3"
+    },
+    "scenes/scene_0000/frames/000001/targets/instance/rear_right.png": {
+      "bytes": 3712,
+      "sha256": "78f75329e89b35cb1697468646f9767d7749742f0420b25d0af750d0c119cc54"
+    },
+    "scenes/scene_0000/frames/000001/targets/occupancy.npz": {
+      "bytes": 1023,
+      "sha256": "2eeae495bdbc5f5edf0566388311e907acaae8f4b43d4cdfcfb431d5fae91a56"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/front.png": {
+      "bytes": 4689,
+      "sha256": "59bc4690879254a55b263d84d54a52b08dfd94e59f18eb5ac1bc9f0271fa7175"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/front_left.png": {
+      "bytes": 3430,
+      "sha256": "77babbe289f1c7abc826fcdf7b1ddfb10d534fb27726342c560f6176172d0231"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/front_right.png": {
+      "bytes": 3542,
+      "sha256": "dda25ea83e4261fcdef681cfc672c361faed74718a62a5bc688e285266df9bee"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/rear.png": {
+      "bytes": 4453,
+      "sha256": "9efe79b4f3abfbf7578d8a81ad4d9f82e7a78ccfef1fbe87447b7b82aa53d62d"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/rear_left.png": {
+      "bytes": 3764,
+      "sha256": "fe252a4f84aeb5a30f44533fe62bfce38e46723f3cc2775ae9b17dd7f52d96c0"
+    },
+    "scenes/scene_0000/frames/000001/targets/semantic/rear_right.png": {
+      "bytes": 3115,
+      "sha256": "afeec969bcc4d09e91b735d1c59923b740c6cd71409ee3ad50ff34ba87939850"
+    },
+    "scenes/scene_0000/frames/000001/targets/virtual_poses.json": {
+      "bytes": 2456,
+      "sha256": "e1da73f6598db77fb5da6c14c37dd018b4e2f05c82cb772f0352e10ad16de29f"
+    },
+    "scenes/scene_0000/frames/000001/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 28515,
+      "sha256": "dcb61e351e246780a5bc903fb8d9cd87d15a85861cb90d7acf19446b634d93d2"
+    },
+    "scenes/scene_0000/frames/000001/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 32657,
+      "sha256": "8e96d99e30ea9517fab9b00bb70b12c842e0ee25bc9e0e5bcad9bc6cfdc0af87"
+    },
+    "scenes/scene_0000/frames/000001/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31693,
+      "sha256": "17ca50382d94625ee1a4af280b1674e0f704321b85ae8c5bb73502339b9fb647"
+    },
+    "scenes/scene_0000/frames/000001/timestamp.json": {
+      "bytes": 1165,
+      "sha256": "f1543e7210b40e2813cd1839b3d860f2bc806c575e45dd234fe8933aca9a3bb8"
+    },
+    "scenes/scene_0000/frames/000002/rgb/front.jpg": {
+      "bytes": 48697,
+      "sha256": "7cbd73e148db454d5f604d331a3615e00774ca441aaed73994c2b872f5e09d8d"
+    },
+    "scenes/scene_0000/frames/000002/rgb/front_left.jpg": {
+      "bytes": 43001,
+      "sha256": "71196f18bfedaffe704904ac469f218e1b40f5e374c4b852405a99ba958bb2f6"
+    },
+    "scenes/scene_0000/frames/000002/rgb/front_right.jpg": {
+      "bytes": 41563,
+      "sha256": "837691e67e99a1305f4caea46839e54cbbcc7f4b54f347b808c30c9712d9640b"
+    },
+    "scenes/scene_0000/frames/000002/rgb/rear.jpg": {
+      "bytes": 48356,
+      "sha256": "9fc5dcd6f69da5b2d9e2d4ce936ea05b4737265311a4c927e38cce4a15e80695"
+    },
+    "scenes/scene_0000/frames/000002/rgb/rear_left.jpg": {
+      "bytes": 46160,
+      "sha256": "c9c21714f41d84a5e43dbcab78aa83f6f00b8252defbac574a0ea5539ed8edd6"
+    },
+    "scenes/scene_0000/frames/000002/rgb/rear_right.jpg": {
+      "bytes": 40237,
+      "sha256": "e61db8776902b053ac8b0fe346c03aad30ee962224ba385fe1711f644c1f9db9"
+    },
+    "scenes/scene_0000/frames/000002/targets/actors.json": {
+      "bytes": 49359,
+      "sha256": "d0bb60331225fa22a2bc456718729de3ff7e5b27875f5a9e48ad46d86efc64b3"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/front.npz": {
+      "bytes": 31135,
+      "sha256": "78725013a1f1ed5dc803c50d4730040052efa85bd27d75c0115be2f5c90b1e4f"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/front_left.npz": {
+      "bytes": 33475,
+      "sha256": "bf9132500513869a53a666a2af048ea7630ec965b7d8a70bb8f293678749f9d2"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/front_right.npz": {
+      "bytes": 29227,
+      "sha256": "fea4e775435417e9a461805a9462e66b52f7ef7673ea816f95488e86dc5e52e3"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/rear.npz": {
+      "bytes": 30519,
+      "sha256": "570f41e7c943d4d32680c1f223b01f3b0e91863c60be3a47a5a3105c53bc5301"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/rear_left.npz": {
+      "bytes": 36117,
+      "sha256": "b6273c96d2c572a0362f1bde584bfc0430e0539d1cdc844c3371bf4377003691"
+    },
+    "scenes/scene_0000/frames/000002/targets/depth/rear_right.npz": {
+      "bytes": 27545,
+      "sha256": "9a66ac225d64bf5e6a172ef87897ca3bd41c500802cac017a027ed3e3de68668"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/front.png": {
+      "bytes": 7013,
+      "sha256": "e2e2abf9eb43f915e9b5d0737840ba2e6cb9468bfd6ac642ff5a426a261b2cc7"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/front_left.png": {
+      "bytes": 5054,
+      "sha256": "ce262c18e13a4aca6d042b66d8f2238cf1d24e7066f4828d4c881b412fbf1b90"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/front_right.png": {
+      "bytes": 3677,
+      "sha256": "b9d2da0a691752ced3521f708dadbbd947a45198e59e87b9ce182b1462e7ed13"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/rear.png": {
+      "bytes": 7052,
+      "sha256": "e5c17e670c979f5a1e5845f1d9eb225aabf77ab323b90005b21b40f86fcaf8eb"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/rear_left.png": {
+      "bytes": 5666,
+      "sha256": "b0bd9e8f6dbec9a6bd7338ea7f297a2aa322aa71ad8b2908afe0da922cfc2041"
+    },
+    "scenes/scene_0000/frames/000002/targets/instance/rear_right.png": {
+      "bytes": 3655,
+      "sha256": "dc2834414db4837769aa961fe89fee1cb63b281616304a73f8b0e27a7be53447"
+    },
+    "scenes/scene_0000/frames/000002/targets/occupancy.npz": {
+      "bytes": 1029,
+      "sha256": "b318677a0ee938167abc6c8373cc7d5cdbe442702b0f4e7f8ca61037b1d99fb1"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/front.png": {
+      "bytes": 4448,
+      "sha256": "58ef6792e7663036b68f0d00949a26d2f197d772d8288611cb23a8492064ea10"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/front_left.png": {
+      "bytes": 3325,
+      "sha256": "847c01451c03d8eb2780837d7e944c5fef65d15e97f4ebb00f428a4d81613230"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/front_right.png": {
+      "bytes": 3259,
+      "sha256": "a65df5f7dc62bcb17b607c04d5804fa59594d1cd9646689489ac3b4f080685bd"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/rear.png": {
+      "bytes": 4327,
+      "sha256": "3a4c2c9cb895273fab97389c8570f7a77da4770829517e36b2048391edd57414"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/rear_left.png": {
+      "bytes": 3865,
+      "sha256": "0fb606ad60e2eccb92de29344766b5856c6fa52a45fee049d5ad1f85f33ebe01"
+    },
+    "scenes/scene_0000/frames/000002/targets/semantic/rear_right.png": {
+      "bytes": 3104,
+      "sha256": "22e73f6ec830fc722941ea6e9dbb7b49ff8f1b1e82655011a3734e7b11d7534e"
+    },
+    "scenes/scene_0000/frames/000002/targets/virtual_poses.json": {
+      "bytes": 2453,
+      "sha256": "d5d77549950bf72756f3c74656c5b5dc49359295b9c649c5b528784b90ab7908"
+    },
+    "scenes/scene_0000/frames/000002/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 28264,
+      "sha256": "73b584f877f56afccf1b85fdcc26cf71fcc7287b64e35f928faa57efe082ea71"
+    },
+    "scenes/scene_0000/frames/000002/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 34050,
+      "sha256": "acb99d5442a9cd95d04d484039c32296985313afd161dab02682b67e8ec713b2"
+    },
+    "scenes/scene_0000/frames/000002/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 29316,
+      "sha256": "5934afc4aa15321530d13fbdd515be1a8ae51beb0bb3a7f00d41fb0d52842c16"
+    },
+    "scenes/scene_0000/frames/000002/timestamp.json": {
+      "bytes": 1164,
+      "sha256": "bf347af1a6ea20b02de2e662d24a1508574c1c994383c3044ec168e71d23e43f"
+    },
+    "scenes/scene_0000/frames/000003/rgb/front.jpg": {
+      "bytes": 48686,
+      "sha256": "75a530cf313b87a88b93cef822b6dc407ef8bbad682e83fb934d342e08afb31b"
+    },
+    "scenes/scene_0000/frames/000003/rgb/front_left.jpg": {
+      "bytes": 43522,
+      "sha256": "2eea0f70201998d7d50491ebf1d64eeb649d0c803d5e50e5218d7f4c9b47de6a"
+    },
+    "scenes/scene_0000/frames/000003/rgb/front_right.jpg": {
+      "bytes": 40413,
+      "sha256": "8836a973edc4af5a6eda40c3db248f001333ca7b062d05ba414e33e607f17763"
+    },
+    "scenes/scene_0000/frames/000003/rgb/rear.jpg": {
+      "bytes": 51167,
+      "sha256": "3041b88c823cc3b57eea7b7c77bf488a31feb870fcab9bfa92b99d799cca1d42"
+    },
+    "scenes/scene_0000/frames/000003/rgb/rear_left.jpg": {
+      "bytes": 46264,
+      "sha256": "4c2e6ee27200a4b7a3c4b7e1a8c24281176a5b507a75ebf29f293142a04e90b9"
+    },
+    "scenes/scene_0000/frames/000003/rgb/rear_right.jpg": {
+      "bytes": 41990,
+      "sha256": "ae0bb660e67494188eb517595ba132d4b96cc8be8e7439e8ad66c2132f99a7f3"
+    },
+    "scenes/scene_0000/frames/000003/targets/actors.json": {
+      "bytes": 49350,
+      "sha256": "97954e5c885eb01c131b6621217694fb9ab2c294e7b14b44db530064811551c6"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/front.npz": {
+      "bytes": 31588,
+      "sha256": "b3f43b36220f11635ec1daff4a488a9c1aa7914fe5612dd98efecd38982abcf0"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/front_left.npz": {
+      "bytes": 26740,
+      "sha256": "a5382795d4394efd15f02d8f2bf08290e0f5e859e2f6cc4d3f04f4173ad33ab2"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/front_right.npz": {
+      "bytes": 31352,
+      "sha256": "17de287606721fd90983cc817c9503077c65282e8a108412d0afd1329fcd0495"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/rear.npz": {
+      "bytes": 29577,
+      "sha256": "d56a1271f0df1a683f39d0881eee15773ff705b8dd306316da154541cc712f78"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/rear_left.npz": {
+      "bytes": 36969,
+      "sha256": "372a096a8b46057ec8fd788c8319a974a7ec55982e9cc08ef142bdd7628b61ea"
+    },
+    "scenes/scene_0000/frames/000003/targets/depth/rear_right.npz": {
+      "bytes": 33306,
+      "sha256": "f4078a73c10542f541493ce8a5b5fcc3527d7ff12b225c22088fc7df6d4eed16"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/front.png": {
+      "bytes": 6899,
+      "sha256": "a02ea2f44b1b800a61ad228a09ecb6cf4e5d2b6ebcdf46c098d1dd1941951173"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/front_left.png": {
+      "bytes": 4976,
+      "sha256": "f30b33f76e3dfb65209221acb2b038aa15f15404a903044ae5af0182483fcea1"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/front_right.png": {
+      "bytes": 3773,
+      "sha256": "b1a573f05749d6fd16a941dfd66cb9d865073cb7a2c6b79fa64cd9dbcb2e4c13"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/rear.png": {
+      "bytes": 7232,
+      "sha256": "d9a2b120024cac34ea69977f93a78de8d7e17d972ade539f8789f6baea32b5e5"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/rear_left.png": {
+      "bytes": 5591,
+      "sha256": "83c7efc63d0b4e031327007260b9efca7498edcd73d2427094375458491adab2"
+    },
+    "scenes/scene_0000/frames/000003/targets/instance/rear_right.png": {
+      "bytes": 3603,
+      "sha256": "65050371d211eb62b1b589c6ae6a5d273218e011b1aef0a17a4011c555b482f2"
+    },
+    "scenes/scene_0000/frames/000003/targets/occupancy.npz": {
+      "bytes": 1024,
+      "sha256": "64c79c0144df23bb9ce653001bfee88512b3e3418d6a9ccffd7011b7699bf0e0"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/front.png": {
+      "bytes": 4346,
+      "sha256": "b5b543e5b751fe28ec943d7830440cdd49a77147c4dc14c9407b967d3740bbb1"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/front_left.png": {
+      "bytes": 3390,
+      "sha256": "d3f83d41a3b66aefe90dcbadfd4dec88b17625a54554b475c7acc18a405e35b1"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/front_right.png": {
+      "bytes": 3192,
+      "sha256": "bf7914470bc9d415efd7a6e3110efb947ba2278e81bd9326284283119f8ef1a1"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/rear.png": {
+      "bytes": 4810,
+      "sha256": "9c26e5bec682f1dd78e215a299ba2058986db4114b9d193bf4a474ecf93e04d6"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/rear_left.png": {
+      "bytes": 3942,
+      "sha256": "050090936dd1bcf7caba5fd0945d7265b03087acec9a8997066245ec59ebcf02"
+    },
+    "scenes/scene_0000/frames/000003/targets/semantic/rear_right.png": {
+      "bytes": 3228,
+      "sha256": "59b6e01964715a7e3d6e953a22a25af7576b00ca45d66316d78ae49a5781ce20"
+    },
+    "scenes/scene_0000/frames/000003/targets/virtual_poses.json": {
+      "bytes": 2459,
+      "sha256": "3b047d904b1844065640015218b1ca6ccd6be65f6e5166b376d11f978f0c9074"
+    },
+    "scenes/scene_0000/frames/000003/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 28290,
+      "sha256": "f70b55ecb0079be53a32fb36b98ac4a32d023a0831ea5b2aa9822f8874152521"
+    },
+    "scenes/scene_0000/frames/000003/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 35080,
+      "sha256": "f437af0ee9a0b06e12c9f4839325a36c3a785401e10fb71ee4f3ddb4f9018836"
+    },
+    "scenes/scene_0000/frames/000003/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31462,
+      "sha256": "9518df11813c54d73ffb678ba58ba44321f6c141c9cd41ddf791f0023b5d4ec6"
+    },
+    "scenes/scene_0000/frames/000003/timestamp.json": {
+      "bytes": 1160,
+      "sha256": "38df12778be34056bd70217f7f6134d420589d78a4d6c36d1e6315c8477d8c35"
+    },
+    "scenes/scene_0000/frames/000004/rgb/front.jpg": {
+      "bytes": 49143,
+      "sha256": "0343683a11103ba0af0e6b2488fe9cb26fcf1c8516a8417c5058a4aa460aec5e"
+    },
+    "scenes/scene_0000/frames/000004/rgb/front_left.jpg": {
+      "bytes": 43608,
+      "sha256": "ca9a4747e039cbfa0e470bf72a1a9f6bcf04890e489ae77e0de52ac84d259246"
+    },
+    "scenes/scene_0000/frames/000004/rgb/front_right.jpg": {
+      "bytes": 39972,
+      "sha256": "d27b4b3d98c6366b1af0be8d0e632642abcf2e0c4f3a93986235d9f82aa09294"
+    },
+    "scenes/scene_0000/frames/000004/rgb/rear.jpg": {
+      "bytes": 51280,
+      "sha256": "9e701274a47abce7d03a061d65503150aaa1b41125244a67cf6dec905bdfdb6e"
+    },
+    "scenes/scene_0000/frames/000004/rgb/rear_left.jpg": {
+      "bytes": 46576,
+      "sha256": "3189dc50ce454dc5eacda0e8328c6548dc71f964aa71a2fef60891d400b4250a"
+    },
+    "scenes/scene_0000/frames/000004/rgb/rear_right.jpg": {
+      "bytes": 43170,
+      "sha256": "8175b6a9fa3616ad67f43eba681d89e660cca795f5624250f1f8e71382f7c39a"
+    },
+    "scenes/scene_0000/frames/000004/targets/actors.json": {
+      "bytes": 49346,
+      "sha256": "45ee2df774b6ec7f754ed70b7906d0bdee62fdbc91f5854b6f3c6548c6147903"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/front.npz": {
+      "bytes": 31656,
+      "sha256": "208d84c7fd891df798b5929fda02fd6dd87206a9289611b25f23dc944b1b1b44"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/front_left.npz": {
+      "bytes": 34835,
+      "sha256": "0212f0ee2816532312a00d2ec15057c9d8a4da483ae407cb5c9859cbaa6b19fc"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/front_right.npz": {
+      "bytes": 31790,
+      "sha256": "c2444f67a447979a38287a5a6a9ef9dead4b82b2084002d896d76f39bc8a366b"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/rear.npz": {
+      "bytes": 29512,
+      "sha256": "7d8448f9d1de054bcff6e8e357b4dc348ac6316bc0e3548aea2c803232b39ac6"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/rear_left.npz": {
+      "bytes": 35585,
+      "sha256": "312d3c8c3140f89b5536792496ebedce0efb655fd6f5288f4f9b070f47896b77"
+    },
+    "scenes/scene_0000/frames/000004/targets/depth/rear_right.npz": {
+      "bytes": 34021,
+      "sha256": "fc2cfcede791b13daaa52f0b9647afb55b4d7d9f4c318fab326b81575b1bcc08"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/front.png": {
+      "bytes": 6847,
+      "sha256": "83af85e9adca55090f869d3c5e8c17675f96d8d5f5c6908463d35c037cdced2a"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/front_left.png": {
+      "bytes": 4859,
+      "sha256": "9604f14bcdc32136bd952a33a273ffe85688474519490e295dc896e8da33b54a"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/front_right.png": {
+      "bytes": 3891,
+      "sha256": "3450c7c8ebc3cfd8069fcf4a5c883341593421948d92daa8f86f0e0144602523"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/rear.png": {
+      "bytes": 7085,
+      "sha256": "1061dd200a65074e5f03f216dadbcaf842715a9b5b179c0ea953211c20b030ca"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/rear_left.png": {
+      "bytes": 5531,
+      "sha256": "cc95c57388ad871ebf8231d722686c4abf772ded9060e0d9e93c4230b072476c"
+    },
+    "scenes/scene_0000/frames/000004/targets/instance/rear_right.png": {
+      "bytes": 4298,
+      "sha256": "f1c9f64b67e8cab4c5c4ce88d4a935cbea804cbe2405cca6630305960dec95d3"
+    },
+    "scenes/scene_0000/frames/000004/targets/occupancy.npz": {
+      "bytes": 1022,
+      "sha256": "dec3a34a85c85753828070f9a0d6042154b6357125ca893a776cd690763d109d"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/front.png": {
+      "bytes": 4305,
+      "sha256": "34022d2bd7062d2ba1f935ecdefe5442d22f43a1d67ece8ddc32411c5ffb2a45"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/front_left.png": {
+      "bytes": 3496,
+      "sha256": "786e5079b6e8cb6b2457b488a02bc7b1e2294d7e9f25da3f109d4f16ae7973c3"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/front_right.png": {
+      "bytes": 3081,
+      "sha256": "6ae16fa04c2b3869ec43705963afc49d788aa94fe075c2dbe151e293ac65be78"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/rear.png": {
+      "bytes": 4913,
+      "sha256": "9932bdc60bb84154f8e29100f26c619c79c28359669e0754bf811347385fa633"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/rear_left.png": {
+      "bytes": 3969,
+      "sha256": "9c6c355e90fd3a3a6b28df571d53e031e596437330adc09116c0a20e08465952"
+    },
+    "scenes/scene_0000/frames/000004/targets/semantic/rear_right.png": {
+      "bytes": 3714,
+      "sha256": "996405ac936fd7aa1894b2545f00e57852a1cefa48e8ed1b8fa7f1a44072d925"
+    },
+    "scenes/scene_0000/frames/000004/targets/virtual_poses.json": {
+      "bytes": 2452,
+      "sha256": "53a33a29d86e47ad1f343504f8ca56e71da2d64fc4b40dd6c07fb6f3e13eba7d"
+    },
+    "scenes/scene_0000/frames/000004/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 28464,
+      "sha256": "b003e33ef71dfa0c3b305205abb51af4eed4175bbb0affe67594ef1f6cc27267"
+    },
+    "scenes/scene_0000/frames/000004/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 33332,
+      "sha256": "6f4e055ff6824d2dc714179d640c6eebd08fa513280110508ffc46af4a78a08c"
+    },
+    "scenes/scene_0000/frames/000004/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30635,
+      "sha256": "f0c45ded10427898a1d08317ad128b5b3465a01ff267f1011ba06dc0f0445123"
+    },
+    "scenes/scene_0000/frames/000004/timestamp.json": {
+      "bytes": 1161,
+      "sha256": "5cfbcf73de46ccd266edda929496537e80f5457f997f7d50b363630889bd7f25"
+    },
+    "scenes/scene_0000/frames/000005/rgb/front.jpg": {
+      "bytes": 50008,
+      "sha256": "a219443378a756192be53952adef1ea7d549b499ff56f134d008ef964a7325cb"
+    },
+    "scenes/scene_0000/frames/000005/rgb/front_left.jpg": {
+      "bytes": 44189,
+      "sha256": "850167d38eb56b48c7dea3b41a8c7cdb056b422992098a1b52e8b79d40dc437c"
+    },
+    "scenes/scene_0000/frames/000005/rgb/front_right.jpg": {
+      "bytes": 38524,
+      "sha256": "455d9f5bc1b0d6c18e91b0bab86e2ffa1b178767612c746f1cf716224c695dd4"
+    },
+    "scenes/scene_0000/frames/000005/rgb/rear.jpg": {
+      "bytes": 51933,
+      "sha256": "a9a57dba03c1f30f6349ef5f513c4cbba22d147fb4277a72b40e606bf5a38254"
+    },
+    "scenes/scene_0000/frames/000005/rgb/rear_left.jpg": {
+      "bytes": 46418,
+      "sha256": "a9973477ef1efa926d7cbd05241aa72fb835799f93f779ef2a486cf2b0f5f503"
+    },
+    "scenes/scene_0000/frames/000005/rgb/rear_right.jpg": {
+      "bytes": 43616,
+      "sha256": "f67f9461887234068cd3048e1ceb9700355f14fccf589e3ef0176ce90776d17c"
+    },
+    "scenes/scene_0000/frames/000005/targets/actors.json": {
+      "bytes": 49345,
+      "sha256": "0c3a0c2f8dc75927d50c69672319f5eb74da192c96dc061330ff5dc18f961e97"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/front.npz": {
+      "bytes": 30660,
+      "sha256": "a8071f9e6684f16c5fb8598a57fe455f843fac0a49f1f6c5d8582728f3b000d7"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/front_left.npz": {
+      "bytes": 37925,
+      "sha256": "5343c55c4c1224564b7b5f643135f2e2634cc540e4a64230a1d0752d7074487a"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/front_right.npz": {
+      "bytes": 33037,
+      "sha256": "0f407a2232e44df8395b8adc593b4393a3ed838db4fd1144e964fc349bcecd52"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/rear.npz": {
+      "bytes": 29412,
+      "sha256": "2433362ba526351acb92ca9d3a62f5741059c5f5c82badbf915e7f14a42238e8"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/rear_left.npz": {
+      "bytes": 37588,
+      "sha256": "25b279e214550c98a0a567c8711fca1f5b0e0d0d7e35d42f9bed76dccd09cb05"
+    },
+    "scenes/scene_0000/frames/000005/targets/depth/rear_right.npz": {
+      "bytes": 39747,
+      "sha256": "058e6b82fe44837cbdd669755123fe5be37d3b8117d4b2671544fd9355d1d2c2"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/front.png": {
+      "bytes": 6957,
+      "sha256": "6ea4f228ca2a2c82e2559b38e9119c47eeef3325e79e4a273f92576fc0a6e845"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/front_left.png": {
+      "bytes": 4915,
+      "sha256": "ecef39a92b57230b41b2cfbc3d3d44089740ed026d55858de786e1f3e8c2829e"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/front_right.png": {
+      "bytes": 3564,
+      "sha256": "086761cf9832e389767b4b9532f77dfdefd89705e94ef9693639369972b803c9"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/rear.png": {
+      "bytes": 6889,
+      "sha256": "06094771b89447316bab96f19152cb3341311910a8c32877d32fd1d00b1a07b5"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/rear_left.png": {
+      "bytes": 5478,
+      "sha256": "6cee15f8a737ad5320b28f5177cb0ed6e1c011f123c744c998e3b5278e55df53"
+    },
+    "scenes/scene_0000/frames/000005/targets/instance/rear_right.png": {
+      "bytes": 4202,
+      "sha256": "61a07876c494082a07bcc38c1da00acb5c8447a6f09c7fa022d13174f7bb669b"
+    },
+    "scenes/scene_0000/frames/000005/targets/occupancy.npz": {
+      "bytes": 1019,
+      "sha256": "a1627850c18006cac7af60c42691c4644c2086d8e898a15bd9cf4590b9a71944"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/front.png": {
+      "bytes": 4543,
+      "sha256": "cd715aa65e0a0045f84c50ce4c3face761a3e5b951e8beb4d089a31b4ae56ede"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/front_left.png": {
+      "bytes": 3580,
+      "sha256": "014ceedb32d20ff46661a79d1bc1bfc0861f66be0c6409c9bfb82545070219e5"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/front_right.png": {
+      "bytes": 2762,
+      "sha256": "d8503d9432eb78560ca2d8ad2d19bd960c092b9eb774e0ae41caa122ecb897c8"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/rear.png": {
+      "bytes": 4957,
+      "sha256": "e3a3158bfe16ad5bbadd1345cb5b8c6361b347fc89c4744037794bcc4215641e"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/rear_left.png": {
+      "bytes": 3967,
+      "sha256": "ff5a4cf2ea2b9f0d3629cd8e2c7aece81baf733d48bd1b203b19ff434dce131d"
+    },
+    "scenes/scene_0000/frames/000005/targets/semantic/rear_right.png": {
+      "bytes": 3658,
+      "sha256": "17887e34dfaa6b1cb780892f26431684d9f414571915b967a1dbb9e8cdae3126"
+    },
+    "scenes/scene_0000/frames/000005/targets/virtual_poses.json": {
+      "bytes": 2459,
+      "sha256": "b59bee5b5825f9eef14eb375db73a7f74b90a850f84e21b6ac42fb87d2670de8"
+    },
+    "scenes/scene_0000/frames/000005/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26226,
+      "sha256": "114ac1b1fed2fb29fbc024822e12f3a96657c9696e04e31cedd89785ad6a2386"
+    },
+    "scenes/scene_0000/frames/000005/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 31834,
+      "sha256": "a7c1f8c6329b9725fac8b89efc82ef98f0d04a0f039a5a326a5e9b004cbf5684"
+    },
+    "scenes/scene_0000/frames/000005/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30984,
+      "sha256": "40a578fcf41548987b15418fe2380a927e294a1b0d718ce7c8e5291cd4e10713"
+    },
+    "scenes/scene_0000/frames/000005/timestamp.json": {
+      "bytes": 1156,
+      "sha256": "6fe937d06079997b658dca49ca9d5c5dcadc8d6edd7b4be36fd25225f41df3a0"
+    },
+    "scenes/scene_0000/frames/000006/rgb/front.jpg": {
+      "bytes": 51389,
+      "sha256": "3acdb97d0cfe0facd27ad64b7d6fdb983e73d666cef9566ea5ce7dd3cac21eb4"
+    },
+    "scenes/scene_0000/frames/000006/rgb/front_left.jpg": {
+      "bytes": 44460,
+      "sha256": "9ec842a889e15897c418e67c5cba91379f977d58b8dbb0b5597da47bf033353d"
+    },
+    "scenes/scene_0000/frames/000006/rgb/front_right.jpg": {
+      "bytes": 38347,
+      "sha256": "30ad748f64d76cf004c9cc241b47d987f7702363fe675759fa9140d841af73ab"
+    },
+    "scenes/scene_0000/frames/000006/rgb/rear.jpg": {
+      "bytes": 50784,
+      "sha256": "87a8f9b18921e11ce099eba9cd5e6c5d9e54c2bbe4b8b5bcaa6cc89f4cb0035a"
+    },
+    "scenes/scene_0000/frames/000006/rgb/rear_left.jpg": {
+      "bytes": 46737,
+      "sha256": "d6e1785ec54a4cba6ccb999f7d37a8a0bfa7f16146e298e2ba047788769eedcd"
+    },
+    "scenes/scene_0000/frames/000006/rgb/rear_right.jpg": {
+      "bytes": 41635,
+      "sha256": "2c9993c029299bc7597e73ec95cbf1c2fafd876422abd8eb271824314648c2ec"
+    },
+    "scenes/scene_0000/frames/000006/targets/actors.json": {
+      "bytes": 49350,
+      "sha256": "982dbdd80c37f10ffa2c8fbdbc51c861ef13164a8c6d5de48ba157bcf278c9d2"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/front.npz": {
+      "bytes": 30232,
+      "sha256": "2fd0269d05422337feb680b3ad5f23edaf732c6836be76cdbc8ba3d5fa213ab0"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/front_left.npz": {
+      "bytes": 36997,
+      "sha256": "a9cd50078738727575e1279afd3e2a8c855fb88acfe6d425ec88ce39f76db6b9"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/front_right.npz": {
+      "bytes": 38868,
+      "sha256": "065c545e97d0e7384e486fa3e936d9e3ae0c873d4aa4558612ddb49e219c2c40"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/rear.npz": {
+      "bytes": 29643,
+      "sha256": "4bb93f7a168dae436d1c40c21cc16ffbc1451c0871489b81eed81f7b841e187a"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/rear_left.npz": {
+      "bytes": 38126,
+      "sha256": "5f4354a9df4fedd5f8e513f4a7d66fb3a1e3a02090a56a8e0068a23415754b61"
+    },
+    "scenes/scene_0000/frames/000006/targets/depth/rear_right.npz": {
+      "bytes": 27855,
+      "sha256": "eae8940a79b97b9301e5f6a75e4633cd73001f802d80a0e7fb99e73684269bbe"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/front.png": {
+      "bytes": 6838,
+      "sha256": "e8634421fbd9cb01b27e9c30334cfc7c75a267366cef3ed3303ab8e23bf0b98a"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/front_left.png": {
+      "bytes": 4894,
+      "sha256": "9b6d6aa15e29d856b0cf10d8a4d0d23637485e263d0d3ca82ec4e1e5dce75d47"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/front_right.png": {
+      "bytes": 3652,
+      "sha256": "284053811537599f24a5dd9ba917fdde9c31f0de3cd17d55f7e4d46db7da59cd"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/rear.png": {
+      "bytes": 6750,
+      "sha256": "69be4a03b70f87891d093bb00a3267110e45ba9c81867252e86f949c757231df"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/rear_left.png": {
+      "bytes": 4777,
+      "sha256": "716eb51d003c502080e65e869ce670d405c9dfc60114ac3e0c43691ebed9cdad"
+    },
+    "scenes/scene_0000/frames/000006/targets/instance/rear_right.png": {
+      "bytes": 4059,
+      "sha256": "cb2c3695eb29f0d73d8b8bf4b0ccc1adf0aa07c265ef17e67ee369245174eac2"
+    },
+    "scenes/scene_0000/frames/000006/targets/occupancy.npz": {
+      "bytes": 1027,
+      "sha256": "30b606a228590d3873332fe4d3b2fab2f6b957afc2cabad98259b56d231b2c08"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/front.png": {
+      "bytes": 4800,
+      "sha256": "cf212c2034dc6d2ed30f0c533da746220ee286250b31b1370a2bd6029a49c75b"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/front_left.png": {
+      "bytes": 3616,
+      "sha256": "9d12a3aa1ac44b0cef067f3273e3a0ff1b355074fe322b98e900d4af9f3f9a1d"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/front_right.png": {
+      "bytes": 2805,
+      "sha256": "2be960ae11a24e9ce29da003d1f7c9f40fcec22c9ea7e04f0c4e2f1327d244d5"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/rear.png": {
+      "bytes": 4716,
+      "sha256": "958c339f4f253e18e5ca171b829675c76cc0238f1d18718a00bd66dbaf27d26f"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/rear_left.png": {
+      "bytes": 3456,
+      "sha256": "f673ea278ad14bed1a9661c69d89d8dba409dd4da764b9b11b0c04e55c659a36"
+    },
+    "scenes/scene_0000/frames/000006/targets/semantic/rear_right.png": {
+      "bytes": 3409,
+      "sha256": "4e9a5dfdd13ac96f2346c4bff5d21aa2136b654847bdf793164a8893d4c33f86"
+    },
+    "scenes/scene_0000/frames/000006/targets/virtual_poses.json": {
+      "bytes": 2461,
+      "sha256": "ab6e16c6de8a51f5308189ba98938b63dcb7ceafec443cb119553b0fa3e67cf8"
+    },
+    "scenes/scene_0000/frames/000006/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 29131,
+      "sha256": "ca7b32281a7fc588063b0755c1899e3d7b67674b827178243d84c59401be2024"
+    },
+    "scenes/scene_0000/frames/000006/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 31591,
+      "sha256": "52f868e6b951cab748461ed15c480efe0e34c03b22ae35420e45793b4757ce6f"
+    },
+    "scenes/scene_0000/frames/000006/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 28963,
+      "sha256": "cefaa889b9f56ae2f1d093daf9d5f2054232605bc8363536ba7399d32323ae62"
+    },
+    "scenes/scene_0000/frames/000006/timestamp.json": {
+      "bytes": 1162,
+      "sha256": "89b4d5c33c39b0b0104aa0f98a68fdd44bde083333aacb5fa4808ef503fd1077"
+    },
+    "scenes/scene_0000/frames/000007/rgb/front.jpg": {
+      "bytes": 52277,
+      "sha256": "0296ac526c27d7fce87fa351c9529287ca5389a68d1a750f6ef7d6d6608ab0bf"
+    },
+    "scenes/scene_0000/frames/000007/rgb/front_left.jpg": {
+      "bytes": 44713,
+      "sha256": "502627100065b8cf5babfe81a6188188c92b7b6d299b9debec4512c80b29732f"
+    },
+    "scenes/scene_0000/frames/000007/rgb/front_right.jpg": {
+      "bytes": 38310,
+      "sha256": "e6c22f34f0258fc9200a538e9c5f3bae2cfeb1a2b0b2cb10faddbb28788d8243"
+    },
+    "scenes/scene_0000/frames/000007/rgb/rear.jpg": {
+      "bytes": 49633,
+      "sha256": "ea2152de62283c056558ace4f8cf550a876ef9378579d51f27fcdaca7c8b0de8"
+    },
+    "scenes/scene_0000/frames/000007/rgb/rear_left.jpg": {
+      "bytes": 46549,
+      "sha256": "8663725c57975dc34c0d5694df3bd600011fad76a148521db32f96b082e84268"
+    },
+    "scenes/scene_0000/frames/000007/rgb/rear_right.jpg": {
+      "bytes": 41311,
+      "sha256": "a28ec0d8c759ec541788eb968aa8d2431d01c0fcf435cd12a7614d091207674e"
+    },
+    "scenes/scene_0000/frames/000007/targets/actors.json": {
+      "bytes": 49344,
+      "sha256": "98b798666aa293626c4e4427c9e0d8226e51a4e6714d05efa60cf538b3cdd16f"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/front.npz": {
+      "bytes": 30136,
+      "sha256": "850566d456607cd0791ab886b3dfa095c423ed2a7955e0f258c932b7ced872a4"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/front_left.npz": {
+      "bytes": 37854,
+      "sha256": "e67d18c5588af747aab8796625e95fa9fbd9b84ef0fc534c7a71e807b80ab59b"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/front_right.npz": {
+      "bytes": 39478,
+      "sha256": "4315c31e11d2e0fe52d428d95cfaa8d04b9b851245a8a5db819a4f1a4622ba0e"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/rear.npz": {
+      "bytes": 30357,
+      "sha256": "b8cbd2f79be24d9b3b65aec33f1434aeb64ea4aeadda9479f1800d8d2eaafb4a"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/rear_left.npz": {
+      "bytes": 33936,
+      "sha256": "4711763c414cd4f66d9ba6ae9fc27ad0ddf98f13911d04ddc68a644ce4ea2eb2"
+    },
+    "scenes/scene_0000/frames/000007/targets/depth/rear_right.npz": {
+      "bytes": 34223,
+      "sha256": "6e7cca1f4d9cc17f232d4322f0f726d159f7e1e969a64919c938eb548b7fbda3"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/front.png": {
+      "bytes": 6940,
+      "sha256": "6607e4c3e65a40baf910810e7557c9f1a6ec29c2ee2f5e58c4b4f5ed56c63b9d"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/front_left.png": {
+      "bytes": 5283,
+      "sha256": "e9086aded4d1c3b3b275d009480162ebd8799525f62396b79c62adde1aefa9d9"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/front_right.png": {
+      "bytes": 4013,
+      "sha256": "75c22b847845d1e6b81613c386af1471195ee542ab1d1538136d38a9dfc88735"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/rear.png": {
+      "bytes": 6627,
+      "sha256": "d26b285bd7ca005efb83bd4f49315a624ce95d5594631f8d0caa4fba6046fc31"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/rear_left.png": {
+      "bytes": 4614,
+      "sha256": "4fac8640fd0eb9d7a6a1829fd4f683404035dcd37ba6aa2621647448333fe80f"
+    },
+    "scenes/scene_0000/frames/000007/targets/instance/rear_right.png": {
+      "bytes": 3989,
+      "sha256": "ce9592f5f189b048f1e57ba4fddfddb5bb8e1d1838555ea12ce041980790143d"
+    },
+    "scenes/scene_0000/frames/000007/targets/occupancy.npz": {
+      "bytes": 1034,
+      "sha256": "c96cfc0cb31c2d0b0b4f65d8e2adf4ff95738973788a331e565b36ccf537b988"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/front.png": {
+      "bytes": 5017,
+      "sha256": "c286582a7849ed3b26ced7dc1a1fa3f143c7844a8af73d5e0d352ed58697efb4"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/front_left.png": {
+      "bytes": 3928,
+      "sha256": "e56fec77fa031fab3d0142ddf9dcd99f0869bc637d524943f3d13e1558a97c32"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/front_right.png": {
+      "bytes": 3049,
+      "sha256": "34e7865f077c91e3266a1bb66ae3c528d575a24f4ae906da3fea7a6c9a79f405"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/rear.png": {
+      "bytes": 4555,
+      "sha256": "9a3e833a2a0217932534777696071389853a1f76dfbb2ad2e5ca096d0c85bfcf"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/rear_left.png": {
+      "bytes": 3472,
+      "sha256": "ca646ad0167d729a8e977288c96be68134f0632402a1117a925688a1020cadbd"
+    },
+    "scenes/scene_0000/frames/000007/targets/semantic/rear_right.png": {
+      "bytes": 3229,
+      "sha256": "236b7e49bbdc8da8823207f1495b2e9a133490f2fa2d1c394e3fe50fdc9bfe52"
+    },
+    "scenes/scene_0000/frames/000007/targets/virtual_poses.json": {
+      "bytes": 2453,
+      "sha256": "961b752fca6079a7e3421780e215f1d0e100fc6e320e35d808471785d4e9792e"
+    },
+    "scenes/scene_0000/frames/000007/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26210,
+      "sha256": "5c7333fe5e2946fc4e21e27c75edf0f7b29e38ca68d5df1763092068601cfac5"
+    },
+    "scenes/scene_0000/frames/000007/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 33632,
+      "sha256": "de17a4946227845feb93a8ac3e0e49b15bff8d05a0a318e46a7b440bc90e7b05"
+    },
+    "scenes/scene_0000/frames/000007/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 29900,
+      "sha256": "b46c745564d57a29305c683334ddba334c8073463deac8e8cf0650b9e7a1b851"
+    },
+    "scenes/scene_0000/frames/000007/timestamp.json": {
+      "bytes": 1158,
+      "sha256": "85bac2a958046b9af3837a6c8af087975270fb857aa94ce76dc9e5e51f046644"
+    },
+    "scenes/scene_0000/frames/000008/rgb/front.jpg": {
+      "bytes": 52413,
+      "sha256": "4043c4f79c438d549061596427ae964111298b32238d36ecc28595b55ca838ff"
+    },
+    "scenes/scene_0000/frames/000008/rgb/front_left.jpg": {
+      "bytes": 45740,
+      "sha256": "8daf7b2e9399e489ab47be62518cfdb7c4dc6f59358d7054abd64c731ff5b42d"
+    },
+    "scenes/scene_0000/frames/000008/rgb/front_right.jpg": {
+      "bytes": 37942,
+      "sha256": "a3163c54e9112ce345cbf6ef38495ac6f6119a2baa65f8e9881bcaa283e27856"
+    },
+    "scenes/scene_0000/frames/000008/rgb/rear.jpg": {
+      "bytes": 50353,
+      "sha256": "a91c1f2b08ab5e388a9e28271c3e6f71ba8e61142047ece84813fb79af02af68"
+    },
+    "scenes/scene_0000/frames/000008/rgb/rear_left.jpg": {
+      "bytes": 46310,
+      "sha256": "5fb4cd85ed8c79683ee294e9e2789ef517b1d17a2c5d2f03d7b5957348c8f12a"
+    },
+    "scenes/scene_0000/frames/000008/rgb/rear_right.jpg": {
+      "bytes": 41267,
+      "sha256": "af4ebb7641c0bfdc0480e0d62e707020bfe24d221486e589def61866136fc68d"
+    },
+    "scenes/scene_0000/frames/000008/targets/actors.json": {
+      "bytes": 49347,
+      "sha256": "a4493d11e8d4786ccf00c7edbc7dbc764c2f5bc902db990ddfd5517d2740bb43"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/front.npz": {
+      "bytes": 29821,
+      "sha256": "55abac4304265d5044a0a897e7eb8d942470f19ebc9ea0ff0df126395b060731"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/front_left.npz": {
+      "bytes": 37271,
+      "sha256": "4c44d1625b5b6982d7f73a6ec48181c01a53ff0ae4f58a77302ee018eb46e33e"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/front_right.npz": {
+      "bytes": 36042,
+      "sha256": "315ba2b62029ff50b7b462e40fd496370ccc929cd0033db132a830cad777e1c9"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/rear.npz": {
+      "bytes": 30167,
+      "sha256": "173d948300d421df59a8a462b9566d0edc9b818202e2d25b3cd548d27e899748"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/rear_left.npz": {
+      "bytes": 27961,
+      "sha256": "6d2eb7fb8196f404264e602fee9e4234f7c54675e25e0044bdef742ba4cbc70b"
+    },
+    "scenes/scene_0000/frames/000008/targets/depth/rear_right.npz": {
+      "bytes": 30656,
+      "sha256": "55a43846ccd4b8eeea216453eb328cda76f71995a099aabf4cabcc6e9fed026c"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/front.png": {
+      "bytes": 6986,
+      "sha256": "b30ce9a1a09a58302c38762a4aa7b4fd9c3dac9120f7bba85ebcb1f47902f3c8"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/front_left.png": {
+      "bytes": 5438,
+      "sha256": "cc3cd8890bd436a652c36a8155754ae77c6d63adb0ca94f95026761ecee3c26f"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/front_right.png": {
+      "bytes": 3893,
+      "sha256": "b46106d318725c89eb587962241e55b014dd92cc2f9d03e680b6c856d601ccac"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/rear.png": {
+      "bytes": 6543,
+      "sha256": "25b65f4b00be068fe6d021fe1341c6e61674eccb32989f59a0af38a0e7abbce7"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/rear_left.png": {
+      "bytes": 4580,
+      "sha256": "0318302c6b44d9f196a7bd52e43a6cf8686b852f6924d003b326603e28149702"
+    },
+    "scenes/scene_0000/frames/000008/targets/instance/rear_right.png": {
+      "bytes": 3975,
+      "sha256": "59cb6e956ea8db03661a7a0daf0fd443ba0bf1a69ba0c15b1ca25c3163e848e6"
+    },
+    "scenes/scene_0000/frames/000008/targets/occupancy.npz": {
+      "bytes": 1031,
+      "sha256": "a55a83e54df76947dfa5deb3aed38021f722b74d553df0cf9b91f6bc62c28efe"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/front.png": {
+      "bytes": 4960,
+      "sha256": "bc2bbb90fe2d1e2f4501ca705211e77a714e0085cb42a1c4246efbf05b4c4b5f"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/front_left.png": {
+      "bytes": 4096,
+      "sha256": "7de18f6d88428c750058403248eae4e50bf26279f485a0b42d5a39f7e676946a"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/front_right.png": {
+      "bytes": 2899,
+      "sha256": "fa70dfe1dc821c88e622b0908bf9afd145870a7abf50f6f31d48da2b9eb6577c"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/rear.png": {
+      "bytes": 4523,
+      "sha256": "3e3389bd9ef070d733bfa45936d3d41aaeccfc003b3c8842539dfba037df9bc2"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/rear_left.png": {
+      "bytes": 3407,
+      "sha256": "6a14a7c96f904d71f6a098e0c6c97e56ed927ddc086cffbe173d64db44741bd9"
+    },
+    "scenes/scene_0000/frames/000008/targets/semantic/rear_right.png": {
+      "bytes": 3264,
+      "sha256": "14ba1c4a976d1dc2087f3612c9b51f90d345f913344cbaadf654221d831a469e"
+    },
+    "scenes/scene_0000/frames/000008/targets/virtual_poses.json": {
+      "bytes": 2461,
+      "sha256": "3f78172f21f0dfd3a215fbc824651d202a86a9db074a9b19f21275eb47abb1d1"
+    },
+    "scenes/scene_0000/frames/000008/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26569,
+      "sha256": "4ebf5d5e1b40fa004310b6a3e8d09ed15a38d505529cce1ec51d7bf91f32c575"
+    },
+    "scenes/scene_0000/frames/000008/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 32484,
+      "sha256": "debb5f2fc9db5d308a9f100d7929ae847a39a8229ba4dc5b2a16e0f7c00a0a9d"
+    },
+    "scenes/scene_0000/frames/000008/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31450,
+      "sha256": "0254d6b17159a74af985fe646e68253db37bc76f1a96c8b2825f112bfa3e70cd"
+    },
+    "scenes/scene_0000/frames/000008/timestamp.json": {
+      "bytes": 1156,
+      "sha256": "5674d037af58db5afe9a275fb5257c87cfdf34e131011e491841133ef7e392cc"
+    },
+    "scenes/scene_0000/frames/000009/rgb/front.jpg": {
+      "bytes": 51141,
+      "sha256": "5ccd3ae318a2568d90fee0637d015d21be10852ed3d7eba36eb4c6a19c12056b"
+    },
+    "scenes/scene_0000/frames/000009/rgb/front_left.jpg": {
+      "bytes": 45943,
+      "sha256": "39ac2a0008b55424c78205b8e5e7ea91062421cd96db124e83a2b06e13479c8f"
+    },
+    "scenes/scene_0000/frames/000009/rgb/front_right.jpg": {
+      "bytes": 38468,
+      "sha256": "fd8e5a9e81bf846f939b3131528c9d6482e18f46f9c5f4ce90f6d726e44de082"
+    },
+    "scenes/scene_0000/frames/000009/rgb/rear.jpg": {
+      "bytes": 49126,
+      "sha256": "94de4e909ea0831fce8befc819a4fafd0185cd0660c161100fccc03f0327f19c"
+    },
+    "scenes/scene_0000/frames/000009/rgb/rear_left.jpg": {
+      "bytes": 44690,
+      "sha256": "6af5566ad96733166752c5aaa8f9b544c81550a43f9ce4ee556096d4d88ed8ed"
+    },
+    "scenes/scene_0000/frames/000009/rgb/rear_right.jpg": {
+      "bytes": 41736,
+      "sha256": "473432268dffa93c5cf90457e25fd8cddb2c30d2f264a52d77d1c5623d7a6312"
+    },
+    "scenes/scene_0000/frames/000009/targets/actors.json": {
+      "bytes": 49343,
+      "sha256": "85c9302ab83c1b49aa760c8f14da76afe4e5e269a085dc768145adb59c448ff1"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/front.npz": {
+      "bytes": 30124,
+      "sha256": "9953864e3ee42e1beea203dd511f69f538f5e9f60a865abde0c6a6eb993eacce"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/front_left.npz": {
+      "bytes": 31846,
+      "sha256": "5d73c455450d0f37741525501a33b993737088afff17c7f8067b3d17741e6183"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/front_right.npz": {
+      "bytes": 28415,
+      "sha256": "dbddc29ea8534beca3492f5ff026dcaea69d0e6cc12e1ad92335dbb5828076d3"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/rear.npz": {
+      "bytes": 30017,
+      "sha256": "73ecdecaefd58ffa858c5d8e6279a7e0360cada26a97994136b4fa0a73c27a65"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/rear_left.npz": {
+      "bytes": 30123,
+      "sha256": "a0c902dd2db7a2e747438b4b8da88699e196def129794962086027388f1306e4"
+    },
+    "scenes/scene_0000/frames/000009/targets/depth/rear_right.npz": {
+      "bytes": 36468,
+      "sha256": "e02801da794aacda874b238da66ef6bb753ff27eefccc65919f00554a1a996f3"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/front.png": {
+      "bytes": 7026,
+      "sha256": "107d043fd86f76e3f6da7a28e179c7a112972e1e685583827682afc278bc8283"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/front_left.png": {
+      "bytes": 5500,
+      "sha256": "efce2cadf60c23ea58e65eb25a522bc22f8f54c345d0f2fa1d281813103f3e97"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/front_right.png": {
+      "bytes": 3726,
+      "sha256": "22d4e846b124002179675915343c29508cf28bf5f2a391f905b44190cda391b1"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/rear.png": {
+      "bytes": 6420,
+      "sha256": "e91c6d469cf7cffabcb482dd4dd0d5411cbe67cb1c479f85f16a9aa80319385e"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/rear_left.png": {
+      "bytes": 4593,
+      "sha256": "c7d779b30e137ccf71f1a1b2af93e1d17c44bc68b697bd858063f5a6efa752c2"
+    },
+    "scenes/scene_0000/frames/000009/targets/instance/rear_right.png": {
+      "bytes": 4172,
+      "sha256": "1b518773abe5df836558c1628d170bd2f9dda48eef9bca6519dc1712ab32ef64"
+    },
+    "scenes/scene_0000/frames/000009/targets/occupancy.npz": {
+      "bytes": 1039,
+      "sha256": "c9c0f27773f19303d8f086ad0410f9db8a948797db215ddf4652d7680a33d7ba"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/front.png": {
+      "bytes": 4766,
+      "sha256": "d84ccf3a0d8a2cc057fd8cf44d149a4858047812c6cd8d0e1f244236c1f0fa7c"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/front_left.png": {
+      "bytes": 4149,
+      "sha256": "a483dd090744300d3d941456ae88eaa7ae317ac66fce7950cd6c6c4d958cd16d"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/front_right.png": {
+      "bytes": 2707,
+      "sha256": "1da064c21abbfa76a93ab4e37e2867abb85bb98aadbb95493180e78c86209f85"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/rear.png": {
+      "bytes": 4419,
+      "sha256": "053c7a969ef86e628da4b118ee4614374bc9e192f97ba7ce1fd4c3744bf88827"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/rear_left.png": {
+      "bytes": 3168,
+      "sha256": "7e3d8d4f267f1405a0178ff71563d65e1484c7ce8274c5da11db315f7b775409"
+    },
+    "scenes/scene_0000/frames/000009/targets/semantic/rear_right.png": {
+      "bytes": 3613,
+      "sha256": "5198d6f8edb9705083ca40a9905d3e71567e14e9dd72f3b644ba158455056307"
+    },
+    "scenes/scene_0000/frames/000009/targets/virtual_poses.json": {
+      "bytes": 2460,
+      "sha256": "9c0105e9ba1c3e2a2e6e79e14059bd0b9fc72ae770155fdff299a8a57fa996ac"
+    },
+    "scenes/scene_0000/frames/000009/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 28143,
+      "sha256": "af12c3dae090256488af4d2f611ced5ecf60249f1fceb93d0af72a6e186089fe"
+    },
+    "scenes/scene_0000/frames/000009/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 31259,
+      "sha256": "7a021031b44efeb0afd6c7cf23de1228535b6341060b040a7fdc8d0cea5ec5f1"
+    },
+    "scenes/scene_0000/frames/000009/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30776,
+      "sha256": "59e5f662aafa8a5dd90864325d8e06e10d857ff47015182d48f473ead1d9c849"
+    },
+    "scenes/scene_0000/frames/000009/timestamp.json": {
+      "bytes": 1161,
+      "sha256": "5e365bc6529e89e12f85a71d10adf13b3923162b50403d3a74d79a0014a9e28c"
+    },
+    "scenes/scene_0000/frames/000010/rgb/front.jpg": {
+      "bytes": 50801,
+      "sha256": "406e78cff0d7bde5c96899b86cdd2d4b3b8f8a7c826b4c405ba5b596cadd55a6"
+    },
+    "scenes/scene_0000/frames/000010/rgb/front_left.jpg": {
+      "bytes": 46350,
+      "sha256": "5de4e9d241b81178a6d74bce0403804223ba79092b31700ba2c929f5b9d25eb0"
+    },
+    "scenes/scene_0000/frames/000010/rgb/front_right.jpg": {
+      "bytes": 39794,
+      "sha256": "0ea9e20804fcd535ebe9364353235fa74035f740dc5511140da4659a16f534e8"
+    },
+    "scenes/scene_0000/frames/000010/rgb/rear.jpg": {
+      "bytes": 48257,
+      "sha256": "3c10f03a63a6a36ca5e7fb4d7d73f560b67a083a5d8b99b9db43a5ca33b42d95"
+    },
+    "scenes/scene_0000/frames/000010/rgb/rear_left.jpg": {
+      "bytes": 43293,
+      "sha256": "2d12c05508d62612b33294eb77681560741f0354925cf4f3545ee8e849f61c55"
+    },
+    "scenes/scene_0000/frames/000010/rgb/rear_right.jpg": {
+      "bytes": 41116,
+      "sha256": "3890b8d8f2527fe98db1cc577754d271e44cc457cf60a4a97473100b0c10febd"
+    },
+    "scenes/scene_0000/frames/000010/targets/actors.json": {
+      "bytes": 49354,
+      "sha256": "4841012416819a6eed7b861d7d13b13473bc5333ee258ddd8231fdd1ff8c40ca"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/front.npz": {
+      "bytes": 29940,
+      "sha256": "6fdbee20abe2bdd73fb8b943ba91cb2e4ab2aad14c1103c3127c0f36ddee4796"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/front_left.npz": {
+      "bytes": 27477,
+      "sha256": "ac1e0b5811db0a2f743a157f12e9b91659fef950aeb6c5a48121b1bdde141020"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/front_right.npz": {
+      "bytes": 34035,
+      "sha256": "b5ed352987c5832efc89b2cdec5dd424e4bca0deb230aa9b1b593c0782065e21"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/rear.npz": {
+      "bytes": 30421,
+      "sha256": "563efe19007fe645c5c18a989d98d1f15e4228dfda42bc846fd199e6d6c35034"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/rear_left.npz": {
+      "bytes": 28921,
+      "sha256": "a292179217c3d6433c2acf7f37266b43e7cc355819a4dd97dcc614a6922477e8"
+    },
+    "scenes/scene_0000/frames/000010/targets/depth/rear_right.npz": {
+      "bytes": 34372,
+      "sha256": "77bccb45da9636c8a1f854e1e1f3d6a40bdbfe6cc043e71253ecdd6a1400a7bb"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/front.png": {
+      "bytes": 7202,
+      "sha256": "b0a8bfc764156b060af9a025448e1c7f59b582c702e3f58924c12d3d28f3d1c6"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/front_left.png": {
+      "bytes": 6093,
+      "sha256": "d2e776dd5d05526d20b5b5a59efb4f06d429ed39f3bf85e8a6f3d65dfed3bb88"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/front_right.png": {
+      "bytes": 4792,
+      "sha256": "c40438ce5d9e1cf9642ea2dab32946ecfdf4b60521314b49068774b3d3e6537d"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/rear.png": {
+      "bytes": 6326,
+      "sha256": "793f8a15baf6a44437b7e74cc6c01cb0a1998b66ddb389badc2fd24b47db1001"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/rear_left.png": {
+      "bytes": 4675,
+      "sha256": "ec17e58cfb91e6a4185f665de0e61c383d42d35fca36ce2589e7f95e3a7bbbc9"
+    },
+    "scenes/scene_0000/frames/000010/targets/instance/rear_right.png": {
+      "bytes": 4155,
+      "sha256": "a634f59448415c8216cc4ac2f7d446130c78f480ebac0a1086118f425de800aa"
+    },
+    "scenes/scene_0000/frames/000010/targets/occupancy.npz": {
+      "bytes": 1024,
+      "sha256": "c63cec5b5c99571fb4f251e2ef720510ebb86e4bb433181bd88324462c2e3d98"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/front.png": {
+      "bytes": 4678,
+      "sha256": "8cd5744546f42bb54bf7fd00ebb27d0c63cc4c48992ca4963dba059fe336c107"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/front_left.png": {
+      "bytes": 4635,
+      "sha256": "8b269e72e3520fcabe4af99a486a5b33e727febf84ca91a04d3415e6bf70403c"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/front_right.png": {
+      "bytes": 3420,
+      "sha256": "cb3ab1eafd90be5bb63eeae04e17c3e86cd8549612a86ea3520600cfdcc01e58"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/rear.png": {
+      "bytes": 4384,
+      "sha256": "3417f6c3a4c78689ee749803a7470aeddf0bb0d058560a9e06e2504c00181ef0"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/rear_left.png": {
+      "bytes": 3016,
+      "sha256": "875e60f65e24ee3ecfd2dc3a537d9f698d88cffd69f65d9d7c59889828d57471"
+    },
+    "scenes/scene_0000/frames/000010/targets/semantic/rear_right.png": {
+      "bytes": 3689,
+      "sha256": "4d12400c74fddb0a13a5703b9b624a578192a6bc39036456d3621e26bf9bc76b"
+    },
+    "scenes/scene_0000/frames/000010/targets/virtual_poses.json": {
+      "bytes": 2455,
+      "sha256": "3b119e6e9d1357c82152eb072b3f5a9e0ff7844b2c40cd14e517c423fd913d38"
+    },
+    "scenes/scene_0000/frames/000010/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26198,
+      "sha256": "9c4d88585d17d9008e9868abb0b0de7315ff634cb9d262b424cbc80fc3f5ecba"
+    },
+    "scenes/scene_0000/frames/000010/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 33474,
+      "sha256": "d843556c0e8aad96df3137a6b8646aa89a0fa01e04741b998ad023c10a97f2d4"
+    },
+    "scenes/scene_0000/frames/000010/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31197,
+      "sha256": "2546c37951f0dde7ed01c5542fcd08bed3d9611651c9250341a683e4db4ab054"
+    },
+    "scenes/scene_0000/frames/000010/timestamp.json": {
+      "bytes": 1170,
+      "sha256": "e83a6c00393c51ebaede46503764929ca03728beeba6a2e02a8cbc0647418c3f"
+    },
+    "scenes/scene_0000/frames/000011/rgb/front.jpg": {
+      "bytes": 50718,
+      "sha256": "b66cfe0abebd5610cad7183fa65c4ce7d0351ffb645695135af20a8bc2efe818"
+    },
+    "scenes/scene_0000/frames/000011/rgb/front_left.jpg": {
+      "bytes": 46672,
+      "sha256": "4ea3bfd0f26bd99123770e20aba56b8d9dfd9ada7e7efb6238e069939704df25"
+    },
+    "scenes/scene_0000/frames/000011/rgb/front_right.jpg": {
+      "bytes": 41001,
+      "sha256": "b6cf3b088a8ec0781694730d519ca416818f5e7de399a9968950c40b01f35227"
+    },
+    "scenes/scene_0000/frames/000011/rgb/rear.jpg": {
+      "bytes": 47831,
+      "sha256": "2414795fea0edc64243fc652b64963faed119b78fe21beffe72de4ee4f5f8967"
+    },
+    "scenes/scene_0000/frames/000011/rgb/rear_left.jpg": {
+      "bytes": 42949,
+      "sha256": "4244c5260ad9182fe13ee42decaceb49f84ea6f821c39df45711a6beaf326a71"
+    },
+    "scenes/scene_0000/frames/000011/rgb/rear_right.jpg": {
+      "bytes": 38800,
+      "sha256": "f2820dc332df3fe77559f19616a6c0e09c120b5736c76f52c51a31984e9f09c5"
+    },
+    "scenes/scene_0000/frames/000011/targets/actors.json": {
+      "bytes": 49353,
+      "sha256": "1a6948ead26d7b4d769fe0f0131446089705c0421d078de2fef0a1047d7d24d0"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/front.npz": {
+      "bytes": 30185,
+      "sha256": "f908a156de0e585d0c7ced8e9468421cce5fd79882e73e8ebea16cbc2f145d80"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/front_left.npz": {
+      "bytes": 32384,
+      "sha256": "8e70ee42c2d56ef9f4e5597f7afca3164fcba40cdf4ed2069ce08ebfbd5b9199"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/front_right.npz": {
+      "bytes": 37869,
+      "sha256": "e6af62e9d48d95f6e64c2c958bfae6576f0082461c7b10448c3901af1fbc336e"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/rear.npz": {
+      "bytes": 31186,
+      "sha256": "e25d6b4e98454cde2a2678b10bd758fd756d53e81d64df216c766f1a0f47f127"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/rear_left.npz": {
+      "bytes": 34861,
+      "sha256": "185fbdd645c7a023a95c815c7057ca335132987edaddf349985cf848fbc85a7e"
+    },
+    "scenes/scene_0000/frames/000011/targets/depth/rear_right.npz": {
+      "bytes": 27337,
+      "sha256": "735e5a4d65bd94a2ead682116286148038d9ab9cac485c0f3f6310cbbd23c7fa"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/front.png": {
+      "bytes": 7307,
+      "sha256": "10c51d26d1a1577bff9bdf669008281ee6e4f5a8acd6f24d60db691ab938f597"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/front_left.png": {
+      "bytes": 6226,
+      "sha256": "4696b5b27a35cf71f9e90490018efd57a40b3fc475c3cbfd60340cfb28189a62"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/front_right.png": {
+      "bytes": 5038,
+      "sha256": "01e2dc721fe28822e199f2d8e33236bcc9eb071e710989a51862eb63842ad144"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/rear.png": {
+      "bytes": 6270,
+      "sha256": "9be7275610bbc094279af79563c19f22ee9617763f98be66c5b8b891a733da91"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/rear_left.png": {
+      "bytes": 4664,
+      "sha256": "c1b8fb11771f0774a6d33f1544c2a7d3bd012d0c4d050b296dff46601940bb4b"
+    },
+    "scenes/scene_0000/frames/000011/targets/instance/rear_right.png": {
+      "bytes": 4089,
+      "sha256": "6991ea7c6d7f0ca094b71e1ed25d53f4a41dea35e3109599bdfa028974aae05b"
+    },
+    "scenes/scene_0000/frames/000011/targets/occupancy.npz": {
+      "bytes": 1028,
+      "sha256": "a5e5edda1cf3dd744258d0591e3e535554aeec1ed7e3758b2c813255bba6cf9e"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/front.png": {
+      "bytes": 4669,
+      "sha256": "95f968d640bce4b0d6b4b18d753569e0cbe143d6a40ba452a691baad2cf51788"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/front_left.png": {
+      "bytes": 4645,
+      "sha256": "a364f9d45b543c35138c05b393b284fc489029498505554a9afc879b7b4d9bba"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/front_right.png": {
+      "bytes": 3685,
+      "sha256": "445a5e97c0b1c19798beb6a36631a4fbbc63061e24446f22945ba5ad9a4064e3"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/rear.png": {
+      "bytes": 4243,
+      "sha256": "61776a46f84139640b627f2fd51fd1d344277c327e25e44cd7da62cd1d5373eb"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/rear_left.png": {
+      "bytes": 2900,
+      "sha256": "6bf48ba358cb4a24dbd8c475e1d6492e10bf717c0da1e73a991bafb981c69cee"
+    },
+    "scenes/scene_0000/frames/000011/targets/semantic/rear_right.png": {
+      "bytes": 3507,
+      "sha256": "ace2ec5b3d7c091453ba2207044e40802d416877d8aaa9f934e6e8b050bb135b"
+    },
+    "scenes/scene_0000/frames/000011/targets/virtual_poses.json": {
+      "bytes": 2452,
+      "sha256": "36dcb911c26b0909e9064feb1fdb2cdf74010ff87faa149fba26a4e240f2ee5a"
+    },
+    "scenes/scene_0000/frames/000011/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 27020,
+      "sha256": "b2a018d46b358a9ca3816a7fcaaa054603425226cd2d81a15502b7b72092598c"
+    },
+    "scenes/scene_0000/frames/000011/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 30445,
+      "sha256": "f82d9daad9613ed82d883353aae27b40a62d43c87c39bb27413d82c9d605296d"
+    },
+    "scenes/scene_0000/frames/000011/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 32554,
+      "sha256": "999139ad390e72cda1eb784e3cadef86f8ee967f0a3761b79085556af6891a4c"
+    },
+    "scenes/scene_0000/frames/000011/timestamp.json": {
+      "bytes": 1168,
+      "sha256": "e1cec0962f9682467c6f1612eb2cb88a134e987f9f49dda00e15f39363b7cb65"
+    },
+    "scenes/scene_0000/frames/000012/rgb/front.jpg": {
+      "bytes": 50118,
+      "sha256": "af0718957599d30ded9f63280700e9b6e1aa4a816bbc40baf642810fbd9dbe2e"
+    },
+    "scenes/scene_0000/frames/000012/rgb/front_left.jpg": {
+      "bytes": 45749,
+      "sha256": "94570e6564684ac1e95f576b942df29cd9322aa28cfbf74e32026d4930278134"
+    },
+    "scenes/scene_0000/frames/000012/rgb/front_right.jpg": {
+      "bytes": 42904,
+      "sha256": "8ca297eaee0c2973cbc4a0a7e967f411c0325c630a541d735c0c1e53d2854db9"
+    },
+    "scenes/scene_0000/frames/000012/rgb/rear.jpg": {
+      "bytes": 47477,
+      "sha256": "319c2f92a119e538c856265ad78d970cb5fb4703a630154702fb401154f07dd1"
+    },
+    "scenes/scene_0000/frames/000012/rgb/rear_left.jpg": {
+      "bytes": 42947,
+      "sha256": "1623a505496d7d34e0a777e51ded6fd5ab06d3b7f871422fe35c3f00a6f8761d"
+    },
+    "scenes/scene_0000/frames/000012/rgb/rear_right.jpg": {
+      "bytes": 37092,
+      "sha256": "ebd96dad7c6ddf52460c3e6254fb9bef73431016324eb6030e3d45a07692a2bf"
+    },
+    "scenes/scene_0000/frames/000012/targets/actors.json": {
+      "bytes": 49351,
+      "sha256": "d8a6f3781ec65606d83249f27d9cc7bc5f0183f1377c38d24ac296b8d926ae03"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/front.npz": {
+      "bytes": 30569,
+      "sha256": "095b58168c4fb861195cfb6dbff929fa717fa84d34050b8e8dcd29451b6abc3a"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/front_left.npz": {
+      "bytes": 35511,
+      "sha256": "3d886b656cc9b68bc870bb38b0b97ca2e27e59b9682724729d054401f3d582bf"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/front_right.npz": {
+      "bytes": 37700,
+      "sha256": "047fbd96085d184ad605491285c8d46eedb4bf9f0e8087857f12bf756b4f3bc4"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/rear.npz": {
+      "bytes": 32826,
+      "sha256": "7896a0813baee5daa3c9f01b25847f79e166142e90947982e6390c93a12fb0d7"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/rear_left.npz": {
+      "bytes": 37091,
+      "sha256": "69080b7fdbed3602453e0588a74e1f397a9ec963278b24c9326300e89bfddaf0"
+    },
+    "scenes/scene_0000/frames/000012/targets/depth/rear_right.npz": {
+      "bytes": 30424,
+      "sha256": "06a93fac29a76a402d5da77059354a1e4acc35f11dbd328d4e5036087f5284fb"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/front.png": {
+      "bytes": 7327,
+      "sha256": "b5745ff6549864c0e7cd00c475f4c795cb042324f0cef8ad73b2b2b9aaa5bf36"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/front_left.png": {
+      "bytes": 6270,
+      "sha256": "184e13a2c9aa4473caf90ca0391203be7930071516a700db971070212b77fb8b"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/front_right.png": {
+      "bytes": 5256,
+      "sha256": "425b262590528e8763126306bd676c81785a5d5ef7d100e07b2413cc7f8b82ee"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/rear.png": {
+      "bytes": 6129,
+      "sha256": "082e21f91a168ae46936b0450232f1a4cc702f36d2d7b52bd62c810b70c64063"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/rear_left.png": {
+      "bytes": 4627,
+      "sha256": "5adc5f191be62515284ed5476c6f724eead67e20123224743cffc42af49aa0af"
+    },
+    "scenes/scene_0000/frames/000012/targets/instance/rear_right.png": {
+      "bytes": 3677,
+      "sha256": "9f96f6940ff6ab7495236206d55b3952123a1c8249861f6d1e839df91b7a80b7"
+    },
+    "scenes/scene_0000/frames/000012/targets/occupancy.npz": {
+      "bytes": 1003,
+      "sha256": "6748a3d5a136bb43adf245a1adeea067c0ca2589dd51e850a945478018695c03"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/front.png": {
+      "bytes": 4665,
+      "sha256": "e91aead15e81c4963d007f1fb80dc510bfd9bde1f94229d0fa595f1a4fa0d8e6"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/front_left.png": {
+      "bytes": 4532,
+      "sha256": "19d7378700f6d3516cbfdf11a66f609444d474243e3f083d5aefd79557d2f4ad"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/front_right.png": {
+      "bytes": 4045,
+      "sha256": "3032c871f0696fa65dfbc16f9a808477500d7ea647705c05c94d140927a4b68e"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/rear.png": {
+      "bytes": 3972,
+      "sha256": "27ea8555140218df18231771b29a71e292bcc7fa7db0cf523efaceaeed0ca4cf"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/rear_left.png": {
+      "bytes": 2880,
+      "sha256": "0493204744f25e9f3c74b2cb1f2755299e05905fcb781e8616cba63e16cd5e88"
+    },
+    "scenes/scene_0000/frames/000012/targets/semantic/rear_right.png": {
+      "bytes": 2756,
+      "sha256": "5dd97f99bbc499f95453732a55554d3d0251acc654e480ed848ee0645207789f"
+    },
+    "scenes/scene_0000/frames/000012/targets/virtual_poses.json": {
+      "bytes": 2458,
+      "sha256": "84b019245369b66395ed8fd074d4e03dafd0a4f9007a8301165c030f5fe68c5f"
+    },
+    "scenes/scene_0000/frames/000012/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26079,
+      "sha256": "d52e2c656ad308076f5b90eb9974dec67bc2034ffc45a5993e4f9b92b95946c0"
+    },
+    "scenes/scene_0000/frames/000012/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 31399,
+      "sha256": "0c2ddb523bdde73b187ed9892af20dfe87b69b805ea31d6233732130affdfab4"
+    },
+    "scenes/scene_0000/frames/000012/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31494,
+      "sha256": "50fdd57dcdaf460e9fd6315c6788a7e8dc44c661d6dfd0f12971c449e1787844"
+    },
+    "scenes/scene_0000/frames/000012/timestamp.json": {
+      "bytes": 1171,
+      "sha256": "ce7fb73b49ae5746658cc5ddd67aad01d8e61a0c61c41ab8e364611a010e1205"
+    },
+    "scenes/scene_0000/frames/000013/rgb/front.jpg": {
+      "bytes": 49959,
+      "sha256": "0e09c902ca12d66a761f8013acf6f249ebb8e4f03ebd1205997768d7d45698cf"
+    },
+    "scenes/scene_0000/frames/000013/rgb/front_left.jpg": {
+      "bytes": 44445,
+      "sha256": "7e22ccda8ab718ec82e04878037537c5ce675986d8b200e160f53d2ad94548e2"
+    },
+    "scenes/scene_0000/frames/000013/rgb/front_right.jpg": {
+      "bytes": 43887,
+      "sha256": "39fb95ae915e526e452e156db43b6e23be7fc301f5992c8ecf8a96f4fa508564"
+    },
+    "scenes/scene_0000/frames/000013/rgb/rear.jpg": {
+      "bytes": 46700,
+      "sha256": "8afb9f61de027a425a76ff7ecf78f0dfb8203479f6d271ba87580bf87ba8c784"
+    },
+    "scenes/scene_0000/frames/000013/rgb/rear_left.jpg": {
+      "bytes": 43519,
+      "sha256": "3f9881ff42621b16755096105f8d2b9699990dccda95f43cfc293637b17199c6"
+    },
+    "scenes/scene_0000/frames/000013/rgb/rear_right.jpg": {
+      "bytes": 35790,
+      "sha256": "c0e0d37cf4e117823155543615855f3a3953f7c36eed91cdac01e020cfae073e"
+    },
+    "scenes/scene_0000/frames/000013/targets/actors.json": {
+      "bytes": 49345,
+      "sha256": "c252dcec181dc9c98839f15276627b92bf13096829985999a371dd9ce2d7100a"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/front.npz": {
+      "bytes": 30669,
+      "sha256": "cbad30601d24838f6c9ab261ae0b05a122aa9968828863ac2de9c808951df662"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/front_left.npz": {
+      "bytes": 43881,
+      "sha256": "978e6d10de685435386dfbfddc8741c5f5f3419ab14906827068b57aa34c3c59"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/front_right.npz": {
+      "bytes": 36590,
+      "sha256": "f0a4e5c9f06f6e1ba61ec9ff93d3af69f3d06216093e2e0412777f7302bca679"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/rear.npz": {
+      "bytes": 31719,
+      "sha256": "56518e5adf1fc7833f35ef330649dd9469664afe040d3e475c90076ac2574769"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/rear_left.npz": {
+      "bytes": 38943,
+      "sha256": "a07a90733e25a4ecb389814aa29f6269f08bd442da00daa5dc1c23e3d7c5dce4"
+    },
+    "scenes/scene_0000/frames/000013/targets/depth/rear_right.npz": {
+      "bytes": 32435,
+      "sha256": "1c5220278aa07fc9eef7867eeb0ea05297c76133ff97dec67333a54a54921af4"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/front.png": {
+      "bytes": 7485,
+      "sha256": "0c54249eda3ada051e69b0c2f040ef2e0a8e1e6d3e45a2bc8b20d5dd5bbca164"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/front_left.png": {
+      "bytes": 6370,
+      "sha256": "bca1f27b827e3665eb4cc72c5c1d51e72a6445a148f151699664465ad3a0b530"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/front_right.png": {
+      "bytes": 4595,
+      "sha256": "4c251eb63cf5e97db61439d77794de36b5a6ebcb68703fa9eb0c28957ee02784"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/rear.png": {
+      "bytes": 6156,
+      "sha256": "cfb724eb23d9bc42d4c1f730a70e892a6eb50373955db687d0d4f6510022f1a0"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/rear_left.png": {
+      "bytes": 5181,
+      "sha256": "6f46b5a65fd43da053c4670118f893abe4b222de5326778537e302075427c309"
+    },
+    "scenes/scene_0000/frames/000013/targets/instance/rear_right.png": {
+      "bytes": 3495,
+      "sha256": "cfa9b7029fd61808852eb50c3e4b83f03ce60450f67cad9d4eb653f5ecb240ed"
+    },
+    "scenes/scene_0000/frames/000013/targets/occupancy.npz": {
+      "bytes": 1004,
+      "sha256": "6a5b9ef10d4574df2fb3198b8bff27abba0198cbf63b2c889e1ac0e7498c24b6"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/front.png": {
+      "bytes": 4676,
+      "sha256": "1855b6af9b6c2b4347d6b0e371012696ce8ff691f6c76f80a952d748dd7b89dc"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/front_left.png": {
+      "bytes": 4317,
+      "sha256": "0f87da1dc5a9a519d8c1ad4ef0addce2ec87cf9a760317398dea5017907304bd"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/front_right.png": {
+      "bytes": 3807,
+      "sha256": "84fb1ebaaa0f4997844a07ec1eaca78fc19adbba930050d782dd05634534d248"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/rear.png": {
+      "bytes": 3866,
+      "sha256": "3c9e2333536e218bdd969e0d08a0812e253bdbe116e7f6efc70f6792b10ac29e"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/rear_left.png": {
+      "bytes": 3207,
+      "sha256": "6d70e45ecc5217f9bc1bd1b7119169b087abe5ed1781a6d311dc48481fb0c82e"
+    },
+    "scenes/scene_0000/frames/000013/targets/semantic/rear_right.png": {
+      "bytes": 2487,
+      "sha256": "9168066f69749e75b17f5886348e97cf0a9c1318d2d6a472183051d45460825d"
+    },
+    "scenes/scene_0000/frames/000013/targets/virtual_poses.json": {
+      "bytes": 2455,
+      "sha256": "5a94e2e8777d9b6f2233b2fd82140bc218718404a4a25094e473de409be2eaff"
+    },
+    "scenes/scene_0000/frames/000013/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 25201,
+      "sha256": "2b644c6748a543b43ece657b22ae5cfcd9743e2c166432624a07594abd6d678b"
+    },
+    "scenes/scene_0000/frames/000013/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 32709,
+      "sha256": "8a450d43b1751e566a2242118277ecff10a1032f2cf11ba4553e6ec5aaa0f879"
+    },
+    "scenes/scene_0000/frames/000013/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30857,
+      "sha256": "e14fa50c18d4d724f952fd895640a799b1083886403c6d089664280586e538e8"
+    },
+    "scenes/scene_0000/frames/000013/timestamp.json": {
+      "bytes": 1168,
+      "sha256": "1090934641bdd34d11dc8c7225ef00a4f627637f6cdf1de3a66cf1042a4a3e75"
+    },
+    "scenes/scene_0000/frames/000014/rgb/front.jpg": {
+      "bytes": 49954,
+      "sha256": "ce832117c0942c56a565b2d2fa289c36bba1673f6799780f0b48758f62e2e9d4"
+    },
+    "scenes/scene_0000/frames/000014/rgb/front_left.jpg": {
+      "bytes": 45166,
+      "sha256": "9971315c256db8259c1c5cc04e94346e7167485192e60a658c23a3113a4351dc"
+    },
+    "scenes/scene_0000/frames/000014/rgb/front_right.jpg": {
+      "bytes": 43889,
+      "sha256": "8392fface9f5434ab07a7f2b3db01342295020954b110b84da6422a8bd904e2e"
+    },
+    "scenes/scene_0000/frames/000014/rgb/rear.jpg": {
+      "bytes": 48036,
+      "sha256": "f0151da4854c227a1125b62cecb2253e2f230c803d444753a93f095c2d8cd422"
+    },
+    "scenes/scene_0000/frames/000014/rgb/rear_left.jpg": {
+      "bytes": 45804,
+      "sha256": "8c4a01de532b306d7d2dd75c0fa156261b715b25260f4d3055a463ac9da3fc21"
+    },
+    "scenes/scene_0000/frames/000014/rgb/rear_right.jpg": {
+      "bytes": 37188,
+      "sha256": "e90cc01d5135e4fed99ed311a78301063f75ee22c0f60aa9eefad4a40ab66734"
+    },
+    "scenes/scene_0000/frames/000014/targets/actors.json": {
+      "bytes": 49347,
+      "sha256": "53c8e49029c9003ee4ba00504c49253634c68597ac1c465fe7f2c6f529a33ace"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/front.npz": {
+      "bytes": 30871,
+      "sha256": "f52a61cea6ca885d0a861c769814280549da3195e1fdf11daea84dd3777037aa"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/front_left.npz": {
+      "bytes": 46119,
+      "sha256": "dc8116a0d823670243ef8fdb3695c618143d9886198106c74222eead29492ed0"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/front_right.npz": {
+      "bytes": 30528,
+      "sha256": "8823953d27589bdc6cb4ff01272212eeec7fae6582086b3a6cbb2bbb948e0580"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/rear.npz": {
+      "bytes": 31839,
+      "sha256": "19c6c30317d74b799faaee018a2ab1cd6870affe7bf4a3c08b4be2222c46488b"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/rear_left.npz": {
+      "bytes": 35469,
+      "sha256": "026a2c79ad28702d6c222141662c49b1becd0066108ef4e225717d89f801d54f"
+    },
+    "scenes/scene_0000/frames/000014/targets/depth/rear_right.npz": {
+      "bytes": 34897,
+      "sha256": "e9e42f90913b893d3d3bdf26c422c1689966e04013ce3216deb9b46701520add"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/front.png": {
+      "bytes": 7202,
+      "sha256": "6ca35bc10c1f5d127c49494c50983226a74b8ceeac011e08fb6f3be0d7a3d8d0"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/front_left.png": {
+      "bytes": 5374,
+      "sha256": "e8cf907f8e193f2f6b54921808bd3051089f90651d6c88029e0704e53070cdff"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/front_right.png": {
+      "bytes": 3880,
+      "sha256": "b537005565994794f6f8a7c2b0d8eb6074029721f4a3d09c41150639ae99bb7c"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/rear.png": {
+      "bytes": 5964,
+      "sha256": "25c9b440e0c0b78a7112ca4988d9f63695619a2556789f771cb239853308a119"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/rear_left.png": {
+      "bytes": 5988,
+      "sha256": "326915fa67920e4f738cd53828c1082773876426a5ca8110f21f4418bf79a1e1"
+    },
+    "scenes/scene_0000/frames/000014/targets/instance/rear_right.png": {
+      "bytes": 4737,
+      "sha256": "7aa437f6d70918e286ecad0993df7dd9f416f3dd9fd0c82d95692939e67214b5"
+    },
+    "scenes/scene_0000/frames/000014/targets/occupancy.npz": {
+      "bytes": 995,
+      "sha256": "14147672940866ce0a70d0563633faede563650baef6bddd2de2c400e4a64141"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/front.png": {
+      "bytes": 4672,
+      "sha256": "a52d478ad72d00d1c862c3e1ec09ff007b3b0c7e91cde482cb9e1b7a993bc88f"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/front_left.png": {
+      "bytes": 3664,
+      "sha256": "bc7eb92cb953a8bdee7d649785d26bdfd167d0ea31a693a4f4c2a10ed4de501a"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/front_right.png": {
+      "bytes": 3370,
+      "sha256": "d6455a9436eda41fe4353d6443a7832578630107749c1273f150d8cfad7fcd4b"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/rear.png": {
+      "bytes": 3973,
+      "sha256": "1cdd11c8427f82312c39362912c701266243f4f1b9647fab7411bb475856e602"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/rear_left.png": {
+      "bytes": 3916,
+      "sha256": "3b7c30e0bf1b637f287686e94ea25f37d2283690ab42561159b27b375524b3ac"
+    },
+    "scenes/scene_0000/frames/000014/targets/semantic/rear_right.png": {
+      "bytes": 3468,
+      "sha256": "cb012b58eec9112e6be13d4a0da78095886e30e1b4dee6f2b35e6dcd6c3da6e0"
+    },
+    "scenes/scene_0000/frames/000014/targets/virtual_poses.json": {
+      "bytes": 2455,
+      "sha256": "f1259c5086ebf26918d88b4fdf82ecb68b7799f5c96a1c601859c161a7db5239"
+    },
+    "scenes/scene_0000/frames/000014/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 25535,
+      "sha256": "19fd78265e80f866978402acf98468d9a774c0df94354017b68a7efc312f5bf0"
+    },
+    "scenes/scene_0000/frames/000014/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 34510,
+      "sha256": "0a383d05f696519acde2ece2cfd837244f6411b8b36eafecca00057a533409e2"
+    },
+    "scenes/scene_0000/frames/000014/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31360,
+      "sha256": "6dca406ee8df2697f70b2677c285e77958b3b638eced957e7acbd12a23a5056e"
+    },
+    "scenes/scene_0000/frames/000014/timestamp.json": {
+      "bytes": 1170,
+      "sha256": "4a2e1f0e5e18581deaa09106f28f1c43f5468299c6fe25e196429752eba04b00"
+    },
+    "scenes/scene_0000/frames/000015/rgb/front.jpg": {
+      "bytes": 48880,
+      "sha256": "0e09336a5f8f56e15d010d0f95b8c669305ac12d34644e59c2249a4491394e17"
+    },
+    "scenes/scene_0000/frames/000015/rgb/front_left.jpg": {
+      "bytes": 46082,
+      "sha256": "36799066b8ecd3fea5ba7308af91b37cac3f46b5d84e613110dae3952df25f4e"
+    },
+    "scenes/scene_0000/frames/000015/rgb/front_right.jpg": {
+      "bytes": 44559,
+      "sha256": "aa23a2a0bf61a6cd24452d58f8d369bc03017f19778fdaa31e72792db31bbcaa"
+    },
+    "scenes/scene_0000/frames/000015/rgb/rear.jpg": {
+      "bytes": 49818,
+      "sha256": "40883ab7449eb39625c6f304f928d5903cfad6024b036437b5a518757c8ae9fa"
+    },
+    "scenes/scene_0000/frames/000015/rgb/rear_left.jpg": {
+      "bytes": 46573,
+      "sha256": "b7005f6398c064de902939f6b8c835bcb58b14c4fb9b582e0491c584cbe7b232"
+    },
+    "scenes/scene_0000/frames/000015/rgb/rear_right.jpg": {
+      "bytes": 38000,
+      "sha256": "d836071205a81cbd662c2f9791b23f6895dfbfaca885867873aeee76d7f0a4b3"
+    },
+    "scenes/scene_0000/frames/000015/targets/actors.json": {
+      "bytes": 49350,
+      "sha256": "83440dc7308b44ccdc596ce87513c82200f23bcdb3fed285d7d43a3de23501c7"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/front.npz": {
+      "bytes": 31546,
+      "sha256": "266a51440541ab1731d221ddfd0c68dfbae7286f5f182da78c283d1239e6c78a"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/front_left.npz": {
+      "bytes": 45406,
+      "sha256": "047a322478e57d6aa8b39935a629a95b0423d7d70826f1b5edfe94e5eb09c8be"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/front_right.npz": {
+      "bytes": 30859,
+      "sha256": "f0023adc77b16e877c330148bc5efe36617c07444b1fc707d6ed4f6b3fa1c928"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/rear.npz": {
+      "bytes": 30732,
+      "sha256": "c40cdbfd85d5530754a550bfa5a1373523ea4a77cd36e8ba822309b1d466ebf1"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/rear_left.npz": {
+      "bytes": 34158,
+      "sha256": "0fccd994153b880fae78c3a20dc773aa476846cf43753c994c566b7f40d209b0"
+    },
+    "scenes/scene_0000/frames/000015/targets/depth/rear_right.npz": {
+      "bytes": 37667,
+      "sha256": "c307932376c3c90de6bba0dd507e4c7d07d1e77675d216ef3788165074ddb7c6"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/front.png": {
+      "bytes": 6967,
+      "sha256": "c1f5fbbe443d7aa7f7b874afd300eeca262027927ae0e19cfdcfda049eec65b5"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/front_left.png": {
+      "bytes": 5397,
+      "sha256": "93ea31b314b18bd7cefa00701e6fd64889019ad86d3ff7c1d8d6a86f754980ae"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/front_right.png": {
+      "bytes": 3910,
+      "sha256": "1a37ae6c9101b259a5799d5236d439e93f4348a6588f2405630ad899831c98b3"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/rear.png": {
+      "bytes": 6240,
+      "sha256": "77b941fb215332b8601a12a25aa885ba876a4c8e88455c3c877e22415a59b3e0"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/rear_left.png": {
+      "bytes": 6407,
+      "sha256": "d0280a8762ff31f70fddbe6b945eadaba004f355ea212a0628b39633f1e73736"
+    },
+    "scenes/scene_0000/frames/000015/targets/instance/rear_right.png": {
+      "bytes": 4578,
+      "sha256": "21ed13123dd0134a7748eacaab3768ed74e52a1a73f213b9e6676c60dee30aa2"
+    },
+    "scenes/scene_0000/frames/000015/targets/occupancy.npz": {
+      "bytes": 1013,
+      "sha256": "0d87b47e5a669871820f7d9f53377b3242f2d46221b945320739e95e4fb9fb17"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/front.png": {
+      "bytes": 4534,
+      "sha256": "ad62000f6ae1603767c4fa5450ac0d8e92a7fa524b39038586201479a4f12837"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/front_left.png": {
+      "bytes": 3773,
+      "sha256": "175d55f55415458a2f3854358eaeb6391d441fe8e38f2511fca5b09457e20063"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/front_right.png": {
+      "bytes": 3268,
+      "sha256": "2bb0250f152f37e385df6df95537cd00b78dde0d332fe67164019a470274dc17"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/rear.png": {
+      "bytes": 4449,
+      "sha256": "441ee0c060c87ceddfa3e9c573d9fb5d111a90b7ffe2b323ed449227416ac11f"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/rear_left.png": {
+      "bytes": 4334,
+      "sha256": "902fd40b7d90bce60604ff0b71394cf4be48e40e27edaffa7d8009362ba59839"
+    },
+    "scenes/scene_0000/frames/000015/targets/semantic/rear_right.png": {
+      "bytes": 3684,
+      "sha256": "2dfb613c67c1970295b65e549d1dcd339671a5ff5813725b051923051685eea7"
+    },
+    "scenes/scene_0000/frames/000015/targets/virtual_poses.json": {
+      "bytes": 2453,
+      "sha256": "3768ca637c15a9c512b97da7d7a97c986b777df432230afd35fb406df21203f5"
+    },
+    "scenes/scene_0000/frames/000015/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26341,
+      "sha256": "1c0fa7085f4b545f941e5514a7943c2ead5c0db37a44613e17fa1e5231ea2a0d"
+    },
+    "scenes/scene_0000/frames/000015/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 34711,
+      "sha256": "c85129463f6beabeae98533bff6cb4d95e2ff9f84ac27a7f0310ae64a8cdb234"
+    },
+    "scenes/scene_0000/frames/000015/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30339,
+      "sha256": "6570a406fc6ed7941a0ac27f61699c997f6af07c7c039f4cbe064b5e38ecdee4"
+    },
+    "scenes/scene_0000/frames/000015/timestamp.json": {
+      "bytes": 1168,
+      "sha256": "c5adaf267c1fa7eeb9d0c5cb86f9362382c28cf922e665cc33f0f4be5b2e3b2a"
+    },
+    "scenes/scene_0000/frames/000016/rgb/front.jpg": {
+      "bytes": 49319,
+      "sha256": "b8c041526e80a8a2f9a267bdcfe201a4b9b09edc06a4cbb8374864abafc165c3"
+    },
+    "scenes/scene_0000/frames/000016/rgb/front_left.jpg": {
+      "bytes": 45034,
+      "sha256": "62df254b712d8de76cc9c52e2e0238c17176883e64c3712742ba72f713408296"
+    },
+    "scenes/scene_0000/frames/000016/rgb/front_right.jpg": {
+      "bytes": 42637,
+      "sha256": "65339afd3dd1d8918985b20198600e693f3ff719e69da679c7e757f29a5de1b4"
+    },
+    "scenes/scene_0000/frames/000016/rgb/rear.jpg": {
+      "bytes": 49929,
+      "sha256": "60e0776f094aa976a53496da2e9a3f7eeb57dae642fdaa729ca77f6b24dec8d1"
+    },
+    "scenes/scene_0000/frames/000016/rgb/rear_left.jpg": {
+      "bytes": 47936,
+      "sha256": "2bd51ba677a5644ed48f53c68001ad9e725130cbc738bd219f72990486748231"
+    },
+    "scenes/scene_0000/frames/000016/rgb/rear_right.jpg": {
+      "bytes": 39311,
+      "sha256": "4d731fcab6a0eec308bf913c243f1b5debd4555bbdd0d9b2829fe52f3f3a4bde"
+    },
+    "scenes/scene_0000/frames/000016/targets/actors.json": {
+      "bytes": 49343,
+      "sha256": "b85d80a9361ab4dd52e77481de4c3b93825a6fbe5bd3b212d951ccaea176fd28"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/front.npz": {
+      "bytes": 32358,
+      "sha256": "e4da1f27fd08431044e91bc1f848e658c8525a7485093ce792f87841babc4670"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/front_left.npz": {
+      "bytes": 32105,
+      "sha256": "1be454126216cc76bd1432a0558747b16bfad839b8b6f93bcf2848d5014dd12a"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/front_right.npz": {
+      "bytes": 28921,
+      "sha256": "549f18e457092f79d49d5ba0b7d97233bddacf7e76322d793a80f3319a7714ca"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/rear.npz": {
+      "bytes": 29080,
+      "sha256": "bca1c05110a42d0486ebb7a8d9769ea787e171f31255ed7a73f7a040c7e9daf6"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/rear_left.npz": {
+      "bytes": 39502,
+      "sha256": "1b66bc7dbed88bd1e4376f8a5074f9b1f8e5cf7795cdc9ad059399ddad88bef4"
+    },
+    "scenes/scene_0000/frames/000016/targets/depth/rear_right.npz": {
+      "bytes": 36525,
+      "sha256": "19a10cef9a58606ced3a7db0f520d0521c91761a2e21b8e4ec17801f84061316"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/front.png": {
+      "bytes": 7045,
+      "sha256": "c8aee0fce2574a3ce6af199488c0a22edf8a77b5aa235a6c91e822422eb841fb"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/front_left.png": {
+      "bytes": 5452,
+      "sha256": "82f62cc4dafceee0532a24cb0cbb20577ed20ab681b4a5d9c964ff6c7d8f4a32"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/front_right.png": {
+      "bytes": 3962,
+      "sha256": "912c021a5a12895ff7186a0e994d3c5900fbe6372f17ffe782f8aabadfc9199d"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/rear.png": {
+      "bytes": 6738,
+      "sha256": "620111c297e03bac172d0211d2feb7557b6286193594e6294d2f165d43ce09ce"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/rear_left.png": {
+      "bytes": 6749,
+      "sha256": "480bf27c859f9c216e8addeae8d620ac7da3c8c1113528b3da7184bd5ec92c94"
+    },
+    "scenes/scene_0000/frames/000016/targets/instance/rear_right.png": {
+      "bytes": 4485,
+      "sha256": "ce0be750f153c14be0627105e1aac20acd77c01d6c9cd05eb80a3613e7f26073"
+    },
+    "scenes/scene_0000/frames/000016/targets/occupancy.npz": {
+      "bytes": 990,
+      "sha256": "68c3302f9102105d6958ae58f7ebe92e807fc792c1b6ac3808934f421302921f"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/front.png": {
+      "bytes": 4658,
+      "sha256": "bc9814a26986c3410757f909b565b7329f3f8ed208018384ac15b9b991a23b3f"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/front_left.png": {
+      "bytes": 3873,
+      "sha256": "c21495592574e5584f951f90ee12ffa374a73a9de79384d8cf18ce49bda7733a"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/front_right.png": {
+      "bytes": 3100,
+      "sha256": "20d59c1cb3aa32712c1367c9e364b9991c26edf5c551d1acdc4630e887a58845"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/rear.png": {
+      "bytes": 4610,
+      "sha256": "2c77113e197fb9c4bf4e1f3ac87381a4e519cd6bac1bbd9d5caf95cc90e78ef5"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/rear_left.png": {
+      "bytes": 4633,
+      "sha256": "1cddbc2f2961aa31b283001f390905bcd05844938add50e5402b374c03b442e5"
+    },
+    "scenes/scene_0000/frames/000016/targets/semantic/rear_right.png": {
+      "bytes": 3845,
+      "sha256": "2ad71d038a049039d932e65bfea331b84ead7b8716cb6269109c42a7aa049143"
+    },
+    "scenes/scene_0000/frames/000016/targets/virtual_poses.json": {
+      "bytes": 2456,
+      "sha256": "3003d2321bb3bbad4916667818bed45920abffcfb26e59b039a3213fc41a359a"
+    },
+    "scenes/scene_0000/frames/000016/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 29320,
+      "sha256": "4ecdce25134211e6eaec7122eecabd5312459e41af4c4ab26c587838390d9eec"
+    },
+    "scenes/scene_0000/frames/000016/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 33794,
+      "sha256": "02e3511b1633d05d76ea7f5af69d5dc0573bf620dc0db08d78ece7fd3e05f8ec"
+    },
+    "scenes/scene_0000/frames/000016/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 29091,
+      "sha256": "f16db8cbf4c5f9c79beba54202f31444f4c06b25c2b57534415fa3f78a4526dd"
+    },
+    "scenes/scene_0000/frames/000016/timestamp.json": {
+      "bytes": 1164,
+      "sha256": "3401db58d5dd4d5e3264a1d3e1f8cbd570277f574dedeb81a58cc0e9807090f3"
+    },
+    "scenes/scene_0000/frames/000017/rgb/front.jpg": {
+      "bytes": 50140,
+      "sha256": "2a9822671a4ced78293b2cd8bbf68f0b6072a205cad4580692a85a84d6cb5148"
+    },
+    "scenes/scene_0000/frames/000017/rgb/front_left.jpg": {
+      "bytes": 43865,
+      "sha256": "68b7abfdc65dedfc6e3f1db837442c07d9ee2d8187fad895cde48086a5a9124a"
+    },
+    "scenes/scene_0000/frames/000017/rgb/front_right.jpg": {
+      "bytes": 41021,
+      "sha256": "29b4520ff7860400906ff3e9c7206980c0b06759d6093ec16f916332fa753d76"
+    },
+    "scenes/scene_0000/frames/000017/rgb/rear.jpg": {
+      "bytes": 49296,
+      "sha256": "d2391f9b79cc434dc27ebe876ca1d3820b4972c29ec68ac58c1754310bbbcebe"
+    },
+    "scenes/scene_0000/frames/000017/rgb/rear_left.jpg": {
+      "bytes": 49484,
+      "sha256": "b036ccaff0e349770065666c9307f6318cba85735c958a0f2ae4d39c01270de5"
+    },
+    "scenes/scene_0000/frames/000017/rgb/rear_right.jpg": {
+      "bytes": 39224,
+      "sha256": "2ee966dc9de76a7cb5ed30d23547b464a641940968e2c56a86a01a7d7332312d"
+    },
+    "scenes/scene_0000/frames/000017/targets/actors.json": {
+      "bytes": 49345,
+      "sha256": "5da379794a28e45b20491548a5c455a5524254e909286dcc04d3171382f42a9e"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/front.npz": {
+      "bytes": 32630,
+      "sha256": "c8073cda72136ea4a3896b0e6bf860ead9ba18ba483c3b6c9ab0900573946315"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/front_left.npz": {
+      "bytes": 34786,
+      "sha256": "f3c7c58df4c39bb706c8309080e6ce793acf83defb1aea9e5203e331ecb6c07f"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/front_right.npz": {
+      "bytes": 26212,
+      "sha256": "41abca66862ac7c76ab783e780bc0e62ca80cb2878a35de5790564eefea57524"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/rear.npz": {
+      "bytes": 29485,
+      "sha256": "f5b83873bf09a593196ea9fef55c2ef05e75086233d7fee4b3bdaaf9a91e773b"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/rear_left.npz": {
+      "bytes": 40157,
+      "sha256": "7857dbead5d6d3af3c373c2877b58379055f9ffffd4845a1babb308a7b5df2fa"
+    },
+    "scenes/scene_0000/frames/000017/targets/depth/rear_right.npz": {
+      "bytes": 38516,
+      "sha256": "840b1940f2c9f024ead047f9a6775830a92095f040c2ce6aa36c1d531de337cf"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/front.png": {
+      "bytes": 7137,
+      "sha256": "206a03c1f52a4086f981260532210a89e133ddcce55664d8fa5ec88cab2b60d9"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/front_left.png": {
+      "bytes": 5261,
+      "sha256": "7ac574073fd671740ef4462a5356b0bc1984aa9966a149da157d9654cc7d453f"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/front_right.png": {
+      "bytes": 3495,
+      "sha256": "b1bd4b739aca83255fadc9bc690a4eecb6da70abdbabd64f237435da2b58b758"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/rear.png": {
+      "bytes": 6659,
+      "sha256": "09376f3426ac80c406c199aede0491ff439e0662dd1e3eec4222269806901d43"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/rear_left.png": {
+      "bytes": 6731,
+      "sha256": "63da343c4b9f6c6582b40c15328be2f266001667251938ea5c39a8c01517d861"
+    },
+    "scenes/scene_0000/frames/000017/targets/instance/rear_right.png": {
+      "bytes": 4544,
+      "sha256": "b4e790f63fe2934432ebbb46b7e3fa6252878b1a3a56a188f8927a4d42fe8940"
+    },
+    "scenes/scene_0000/frames/000017/targets/occupancy.npz": {
+      "bytes": 1022,
+      "sha256": "1fc52b3ace390249f90c4eef6528be052ab5ff8376877576014ffb4c05a10548"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/front.png": {
+      "bytes": 4901,
+      "sha256": "334046e6dc35812dd43acb6a6b247a28cdca62f730ea04b3aa3979f7a4571d03"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/front_left.png": {
+      "bytes": 3779,
+      "sha256": "856db8382d2038f47f3efc9dfd0946c3b250d8fbbca95b6f0e4a8335a622d78b"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/front_right.png": {
+      "bytes": 2863,
+      "sha256": "0f43473d217d654953a86fd1b827fed9339a52c3b33801143700d4fd45d5ccb5"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/rear.png": {
+      "bytes": 4446,
+      "sha256": "1ee9f6d35bf8d57c630d0e1ae82a96c9d60c78348068afd7d5d87289731f9753"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/rear_left.png": {
+      "bytes": 4679,
+      "sha256": "a29b74854d04c1d7e788830de92a2ca3424e897260f77a310acb525d12c8165a"
+    },
+    "scenes/scene_0000/frames/000017/targets/semantic/rear_right.png": {
+      "bytes": 3685,
+      "sha256": "43df83e2c0eec4d85c6c62c0a53502c1244a69fd10a5c4a979de758b22d6731d"
+    },
+    "scenes/scene_0000/frames/000017/targets/virtual_poses.json": {
+      "bytes": 2453,
+      "sha256": "1d611d3760f2ed34ed51f9239f52f8e8b76e95d74109cd5fc55dcbb4e988865d"
+    },
+    "scenes/scene_0000/frames/000017/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 27253,
+      "sha256": "030947e7152459c313cf4070a59b31a584765b64bed7aecb21717260fe9881c3"
+    },
+    "scenes/scene_0000/frames/000017/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 35616,
+      "sha256": "ef3849112af12fe49f501766ead0278c77d059f7ca13e8536a5f80ca55cb1ddf"
+    },
+    "scenes/scene_0000/frames/000017/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31543,
+      "sha256": "5db39c9b49c7f5d0f90257f955f431470ef071f13ffc1d791d88490074922f46"
+    },
+    "scenes/scene_0000/frames/000017/timestamp.json": {
+      "bytes": 1170,
+      "sha256": "590e84dc98f749b931209f22321ca4db49ab05147c991f298e1d3b9c76a56150"
+    },
+    "scenes/scene_0000/frames/000018/rgb/front.jpg": {
+      "bytes": 52052,
+      "sha256": "86ad1dfd4992a1516f0032baca1cb539b50408b4a50d49373299f2ec1d785104"
+    },
+    "scenes/scene_0000/frames/000018/rgb/front_left.jpg": {
+      "bytes": 43640,
+      "sha256": "e44d6ca859914ad1356f6c09d651f90d8fa28a18cd441e9186b29c4acbaa8fbe"
+    },
+    "scenes/scene_0000/frames/000018/rgb/front_right.jpg": {
+      "bytes": 41712,
+      "sha256": "0fae4811ec6e03ba30a69054cf6e725333b87c42bbe537529793a77cab1a4267"
+    },
+    "scenes/scene_0000/frames/000018/rgb/rear.jpg": {
+      "bytes": 48740,
+      "sha256": "15e7e22d13a634c6c34166f9926b61284772481b7c5f52ce584cbcadfd9c93f4"
+    },
+    "scenes/scene_0000/frames/000018/rgb/rear_left.jpg": {
+      "bytes": 49955,
+      "sha256": "eedb802453986af4d550189e10ba9375440fd84952c5f2ff8c7a2aa02288669f"
+    },
+    "scenes/scene_0000/frames/000018/rgb/rear_right.jpg": {
+      "bytes": 40629,
+      "sha256": "482c58717e58bef8b57c2e76c5d5f42a33a5145c2248d288b1a6bfc28e620e07"
+    },
+    "scenes/scene_0000/frames/000018/targets/actors.json": {
+      "bytes": 49351,
+      "sha256": "33cdeb6b25bcc37c6f1547ff48d3a7d9208df90f41c7916cc66159a2d54cd9f7"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/front.npz": {
+      "bytes": 31257,
+      "sha256": "0dc06e87b707aa1fead669b943d7104b0fe2058262e8390a6ba7fbb495ec4e9e"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/front_left.npz": {
+      "bytes": 37626,
+      "sha256": "c4e0d5ee49f604ae8d50a17caa4ce87c8ea43218aee97ae894bfb5df3fbca661"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/front_right.npz": {
+      "bytes": 24857,
+      "sha256": "823ea2f36bec5c5670171239000ebfde05b7fcc352eb6ef16acbe358599c9035"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/rear.npz": {
+      "bytes": 29231,
+      "sha256": "0583f8b4a5a4e468b7bbfcae277120e37e495292f0df36f6946cf84610531710"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/rear_left.npz": {
+      "bytes": 42909,
+      "sha256": "f95b200338771081b2b73c655590bda53600a6fe9585be9b3ad6a1be0f13660c"
+    },
+    "scenes/scene_0000/frames/000018/targets/depth/rear_right.npz": {
+      "bytes": 45503,
+      "sha256": "5a4178881648603ec22db4fbb13a718d070e7cd54ed853fc18da87885d024c41"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/front.png": {
+      "bytes": 7398,
+      "sha256": "c8e2ac94532fae82c194c12761ca320e02418cf594a212c10ccd8c4775eb25ad"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/front_left.png": {
+      "bytes": 4744,
+      "sha256": "0bd10711c3c28c8a0f77703d9de1acf0ffd75e65dbf2dfa0486206ffa24817cb"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/front_right.png": {
+      "bytes": 3526,
+      "sha256": "cadf29a108daf40b92355a2bf96685d2e51f66930e3668bd9365414a31fc75a3"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/rear.png": {
+      "bytes": 6616,
+      "sha256": "740977d7ac7f393d2412493b83eca4938e4b56dafb7f92c2d049df9001a72fbb"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/rear_left.png": {
+      "bytes": 6634,
+      "sha256": "38da0796dc0798bc906f6b695476977872027e9c6da0962f1d3f9266b77f702b"
+    },
+    "scenes/scene_0000/frames/000018/targets/instance/rear_right.png": {
+      "bytes": 4896,
+      "sha256": "b2fbc9f64ab59f096fc599fe77c7e0ad0626218bf6e867f9ff1148e0f476a5c8"
+    },
+    "scenes/scene_0000/frames/000018/targets/occupancy.npz": {
+      "bytes": 1001,
+      "sha256": "1f5ac074b46cd5fd42da0e7b0255f75cfc7ea606b1d071d4db8c25af32b23f57"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/front.png": {
+      "bytes": 5409,
+      "sha256": "40169265cf26d9b82f6079d60dd318d07b98179d52eb7cef89c85db89ca110e1"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/front_left.png": {
+      "bytes": 3655,
+      "sha256": "e40f40916a5696fe94d1231a897fb2aa4800b77e30331ffdc87a2e7624f1d319"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/front_right.png": {
+      "bytes": 3038,
+      "sha256": "03c5583229e78d71afd279d88951e55678ee9551d63566d0d0e9b5ac880fa785"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/rear.png": {
+      "bytes": 4187,
+      "sha256": "5eae759b9bf5c172ba5a27f3437b1b172469f172e196b0350a9369b2df53e48e"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/rear_left.png": {
+      "bytes": 4713,
+      "sha256": "cd047d06c525894bd53da7a8eaba47f571a9633f78985ea8790e28512a5c393e"
+    },
+    "scenes/scene_0000/frames/000018/targets/semantic/rear_right.png": {
+      "bytes": 3683,
+      "sha256": "4e704b15d68e6e2ffc99402b4123f74a4d6252822e6467e6562be425462dcd75"
+    },
+    "scenes/scene_0000/frames/000018/targets/virtual_poses.json": {
+      "bytes": 2463,
+      "sha256": "a79499ea9c660d22a5d506c4d4fca9c3fbfdcbfa4feb6b696ff9a83f6fb227ca"
+    },
+    "scenes/scene_0000/frames/000018/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 29254,
+      "sha256": "5f0afce95694221766ccd1b0e6efd67341989b06bd01f8954184a15cebf368cd"
+    },
+    "scenes/scene_0000/frames/000018/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 32936,
+      "sha256": "5e093402c38b65d6c06cf0c92a420b770edba6ad7d8251e8f75da362b605deb8"
+    },
+    "scenes/scene_0000/frames/000018/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 30935,
+      "sha256": "180d0680e8c62b37a35ac8bd7b907345ce4fba631baa67831d5e436b72d8ba45"
+    },
+    "scenes/scene_0000/frames/000018/timestamp.json": {
+      "bytes": 1164,
+      "sha256": "7e58a8fb1bc996adb3d1afacffa63f8d8b2f780b71909ed517ad4598a87cd843"
+    },
+    "scenes/scene_0000/frames/000019/rgb/front.jpg": {
+      "bytes": 52110,
+      "sha256": "8b3fb65ecd4f207e8253080d9d37085e45ff387ec7935557976e40c7b447bdb6"
+    },
+    "scenes/scene_0000/frames/000019/rgb/front_left.jpg": {
+      "bytes": 43730,
+      "sha256": "904ef6d147d417c357677b5b91bc5671f400c4cce69d5da4728f7b4f20caba10"
+    },
+    "scenes/scene_0000/frames/000019/rgb/front_right.jpg": {
+      "bytes": 41441,
+      "sha256": "8ca8145aadc2c2622c418249ef7b450a6f7170f2633af0cedf432f46a579fcf7"
+    },
+    "scenes/scene_0000/frames/000019/rgb/rear.jpg": {
+      "bytes": 48701,
+      "sha256": "318f1c66d8b1fc360f811c512d6cff1581d7a144b9b99cb333764cea181e9522"
+    },
+    "scenes/scene_0000/frames/000019/rgb/rear_left.jpg": {
+      "bytes": 50147,
+      "sha256": "b7fd948ef56341a7f95de01ac6d9e565571ed543198602bcdb4f9a7899466c4f"
+    },
+    "scenes/scene_0000/frames/000019/rgb/rear_right.jpg": {
+      "bytes": 40479,
+      "sha256": "33e4f324832b3cde3eaefaf555266a648a2029028fe0a95d9f0bd671f027b4f2"
+    },
+    "scenes/scene_0000/frames/000019/targets/actors.json": {
+      "bytes": 49350,
+      "sha256": "6e7a6de299994f3eee073e2205121d96d1419a42d44c0fdff989e5580083b4ff"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/front.npz": {
+      "bytes": 30924,
+      "sha256": "22acde27282dc61e982b21e5c851ceb012da490c742fb36bbba87fefc217ff00"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/front_left.npz": {
+      "bytes": 31730,
+      "sha256": "577a16ac0a98ed0c21fdc4b2fe0ca1b499637460989ac1a8820b5e29d63409f5"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/front_right.npz": {
+      "bytes": 33892,
+      "sha256": "d0c5fd8fd9d570f8ceb9183d05d71ad3aaa135026c1dd8746f9b89fc848c45f3"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/rear.npz": {
+      "bytes": 30096,
+      "sha256": "7bb3c28d42c6d214d4ad393b8f63def6b7c3a4c207bbe1be6b6cfb29fc95158e"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/rear_left.npz": {
+      "bytes": 39876,
+      "sha256": "8bb6f34ceb7e1f67df2ab1b036e7f6afb24f75619d7f042e7c7b30ab5e420b12"
+    },
+    "scenes/scene_0000/frames/000019/targets/depth/rear_right.npz": {
+      "bytes": 42841,
+      "sha256": "065d5c93fab5a80bc8c5ee54c9fb576e957fd380d3147e90de3580547d2aaf8a"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/front.png": {
+      "bytes": 7449,
+      "sha256": "50c2c7d79e8c975a19ef021c4e44563bb94c5a97408da16267499a8b69de0296"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/front_left.png": {
+      "bytes": 4447,
+      "sha256": "ae22fe2e1bf086b08c131042786d68838f677a47c905f7de9bd02c4cd31dc2c8"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/front_right.png": {
+      "bytes": 2985,
+      "sha256": "5b7b59d46ef5c8062f70d3acad942fd318fd97e4df16a48d09b85c4c4fb3d3c6"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/rear.png": {
+      "bytes": 6622,
+      "sha256": "90847718392eecdb17e4ef6bea6675c603237d901a85597e15adc1acd5018a08"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/rear_left.png": {
+      "bytes": 6560,
+      "sha256": "2fd91a39274196cdf2793811a22235a236d3da98382a2826654d479606ce9512"
+    },
+    "scenes/scene_0000/frames/000019/targets/instance/rear_right.png": {
+      "bytes": 4883,
+      "sha256": "a0177588e6cf233e33d13dcdb4d93adee5bc325357e0249a7ef675cdfd8875c5"
+    },
+    "scenes/scene_0000/frames/000019/targets/occupancy.npz": {
+      "bytes": 1023,
+      "sha256": "2636919d33caf114b84ee8d368bcb44fc1f62260ed42f7e6e0e503a4e400751e"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/front.png": {
+      "bytes": 5367,
+      "sha256": "8385525463afe1f1e37a949132ab6bbb073da66ee00d9b55519bd74638f50b71"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/front_left.png": {
+      "bytes": 3536,
+      "sha256": "1c39613f6620d71f93e22751ac5b191cea8a0060f80c0d2369392a29b184f58f"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/front_right.png": {
+      "bytes": 2774,
+      "sha256": "69314ddc9f08bf447f203983f957a0ba7b71fa33ce16db2a6b9a25bf04ae4326"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/rear.png": {
+      "bytes": 4206,
+      "sha256": "ab7be4322b3f905be4b9f194ee41e42e27a537aca49cdba087d905f28ff27cc3"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/rear_left.png": {
+      "bytes": 4745,
+      "sha256": "d91b25b101a47fe21cb43ab91803142d8d7b918ea3fad70fb4658a9e8f50956d"
+    },
+    "scenes/scene_0000/frames/000019/targets/semantic/rear_right.png": {
+      "bytes": 3613,
+      "sha256": "492e52004a4047a7e9d57b0ad5c3532faafe4b14cd392865f1c48682c4e67840"
+    },
+    "scenes/scene_0000/frames/000019/targets/virtual_poses.json": {
+      "bytes": 2457,
+      "sha256": "7f04c10ba705c9a4a8647d4cd780541851e80ac57dd3be1c8a824c12ffa5933d"
+    },
+    "scenes/scene_0000/frames/000019/targets/virtual_rgb/tv00.jpg": {
+      "bytes": 26292,
+      "sha256": "be01cf7eb3ec10abd2eb49ce0f429e542bfc7834c19fe4d335af8233418a1220"
+    },
+    "scenes/scene_0000/frames/000019/targets/virtual_rgb/tv01.jpg": {
+      "bytes": 33614,
+      "sha256": "1b352cb932350efce8b0c74553910ea150ebd12d9cc1d82aa877e65bb66f669b"
+    },
+    "scenes/scene_0000/frames/000019/targets/virtual_rgb/tv02.jpg": {
+      "bytes": 31728,
+      "sha256": "5f76b16228d032b052cf339e5c5ef74ee356ac1dff41299e589c3f9fd68f02ce"
+    },
+    "scenes/scene_0000/frames/000019/timestamp.json": {
+      "bytes": 1168,
+      "sha256": "2a82a9a4851589cda0be0868bb5f850b5101705a31f113d829950d3a6e543528"
+    },
+    "scenes/scene_0000/metadata.json": {
+      "bytes": 282,
+      "sha256": "9892f29c53f6ccfd42d1daa9be41d7a9c381489b8643ed6fb937cabee33447f2"
+    }
+  },
+  "hash_algorithm": "sha256",
+  "schema_version": "0.1.0",
+  "total_bytes": 13487615
+}

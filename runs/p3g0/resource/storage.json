@@ -1,0 +1,66 @@
+{
+  "checkpoint_smoke_last_pt_bytes_EXACT": 1755735,
+  "holdout": {
+    "basis": "6 x mean per-scene bytes of train+val (same generator; ESTIMATE)",
+    "dir_present": false,
+    "projected_6_scene_bytes_ESTIMATE": 97547178.7
+  },
+  "label": "EXACT (file sizes, os.walk) and ESTIMATE (run output, linear extrapolation from the smoke run)",
+  "measured_utc": "2026-11-23T13:41:30Z",
+  "per_scene_bytes": {
+    "train/p3_train_4101": 17093966,
+    "train/p3_train_4102": 15156659,
+    "train/p3_train_4103": 16179073,
+    "train/p3_train_4104": 15986251,
+    "train/p3_train_4105": 15914416,
+    "train/p3_train_4106": 15811013,
+    "train/p3_train_4107": 15915698,
+    "train/p3_train_4108": 17087600,
+    "train/p3_train_4109": 16996447,
+    "train/p3_train_4110": 15141546,
+    "train/p3_train_4111": 16062892,
+    "train/p3_train_4112": 16187109,
+    "val/p3_val_4201": 16527002,
+    "val/p3_val_4202": 16627169,
+    "val/p3_val_4203": 15834128,
+    "val/p3_val_4204": 15533033,
+    "val/p3_val_4205": 15675456,
+    "val/p3_val_4206": 16383230
+  },
+  "pilot_run_output_ESTIMATE": {
+    "aggregate_total_10_epochs_bytes": 46000,
+    "checkpoints_last_plus_best_bytes": 3511470,
+    "eval_rows_per_epoch_bytes": 318240.0,
+    "eval_rows_total_10_epochs_bytes": 3182400.0,
+    "grad_report_and_manifest_bytes_ESTIMATE": 8000,
+    "total_ESTIMATE_bytes": 7303855.0,
+    "train_log_bytes_510_steps": 237745.0
+  },
+  "scenes": {
+    "train": {
+      "bytes": 195224294,
+      "files": 8918,
+      "per_scene_max": 17093966,
+      "per_scene_mean": 16127722.5,
+      "per_scene_median": 16024571,
+      "per_scene_min": 15141546,
+      "scenes": 12
+    },
+    "val": {
+      "bytes": 97417242,
+      "files": 4460,
+      "per_scene_max": 16627169,
+      "per_scene_mean": 16096669.7,
+      "per_scene_median": 16108679,
+      "per_scene_min": 15533033,
+      "scenes": 6
+    }
+  },
+  "smoke_eval_rows_bytes_per_frame": 3120.0,
+  "smoke_run_dir": {
+    "bytes": 3576639,
+    "files": 13,
+    "path": "runs/p3g0/cpu_smoke/run_20261123T133324Z"
+  },
+  "smoke_train_log_bytes_per_line": 466.2
+}

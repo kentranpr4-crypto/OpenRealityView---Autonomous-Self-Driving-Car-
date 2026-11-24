@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openrealityview"
+version = "0.1.0"
+description = "Independent academic analogue of camera-only surround-view world modelling and virtual-camera visualization (not a Tesla replica)."
+readme = "CLAUDE_CODE_REALITY_VIEW_PROMPT.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python-headless>=4.8",
+    "pydantic>=2.5",
+    "pyyaml>=6.0",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+# Local HTTP/WebSocket server for the browser demo (not needed by the geometry core).
+server = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "websockets>=12.0",
+    "httpx>=0.27",
+]
+# Test runner.
+dev = [
+    "pytest>=8.0",
+]
+# Optional PyTorch for learned components. NOT installed by default; GPU use requires explicit approval.
+torch = [
+    "torch>=2.2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--strict-markers"
+markers = [
+    "slow: slow tests (deselect with -m 'not slow')",
+]

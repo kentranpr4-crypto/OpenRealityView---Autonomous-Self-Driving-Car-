@@ -1,0 +1,176 @@
+{
+  "root": "runs/p3g0/scenes/train",
+  "verdict": "FAIL",
+  "scenes": [
+    {
+      "scene": "p3_train_4101",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_straight",
+      "vehicle_px_below_sill": 17327,
+      "vehicle_px_total": 420433,
+      "vehicle_px_below_sill_fraction": 0.04121227401274401
+    },
+    {
+      "scene": "p3_train_4102",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 23665,
+      "vehicle_px_total": 607057,
+      "vehicle_px_below_sill_fraction": 0.038983159736235645
+    },
+    {
+      "scene": "p3_train_4103",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 39691,
+      "vehicle_px_total": 1357233,
+      "vehicle_px_below_sill_fraction": 0.02924405757891239
+    },
+    {
+      "scene": "p3_train_4104",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 26583,
+      "vehicle_px_total": 777145,
+      "vehicle_px_below_sill_fraction": 0.034205971858533475
+    },
+    {
+      "scene": "p3_train_4105",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r600",
+      "vehicle_px_below_sill": 22103,
+      "vehicle_px_total": 530143,
+      "vehicle_px_below_sill_fraction": 0.041692524469812864
+    },
+    {
+      "scene": "p3_train_4106",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_straight",
+      "vehicle_px_below_sill": 18553,
+      "vehicle_px_total": 471622,
+      "vehicle_px_below_sill_fraction": 0.03933870769387348
+    },
+    {
+      "scene": "p3_train_4107",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 20462,
+      "vehicle_px_total": 808162,
+      "vehicle_px_below_sill_fraction": 0.025319181055283472
+    },
+    {
+      "scene": "p3_train_4108",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 22020,
+      "vehicle_px_total": 666457,
+      "vehicle_px_below_sill_fraction": 0.033040391203033356
+    },
+    {
+      "scene": "p3_train_4109",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_straight",
+      "vehicle_px_below_sill": 35633,
+      "vehicle_px_total": 793625,
+      "vehicle_px_below_sill_fraction": 0.04489903921877461
+    },
+    {
+      "scene": "p3_train_4110",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_straight",
+      "vehicle_px_below_sill": 19736,
+      "vehicle_px_total": 568413,
+      "vehicle_px_below_sill_fraction": 0.03472123262486959
+    },
+    {
+      "scene": "p3_train_4111",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r600",
+      "vehicle_px_below_sill": 23077,
+      "vehicle_px_total": 625766,
+      "vehicle_px_below_sill_fraction": 0.03687800232035617
+    },
+    {
+      "scene": "p3_train_4112",
+      "frames": 20,
+      "cameras": 6,
+      "town": "synthetic_arc_r150",
+      "vehicle_px_below_sill": 28773,
+      "vehicle_px_total": 952390,
+      "vehicle_px_below_sill_fraction": 0.030211362992051575
+    }
+  ],
+  "checks": {
+    "dimension_plausible": {
+      "samples": 1680,
+      "violations": 100,
+      "worst": 1.0
+    },
+    "ego_left_is_road_plus": {
+      "samples": 240,
+      "violations": 0,
+      "worst": null
+    },
+    "extrinsics_match_rig_yaml": {
+      "samples": 72,
+      "violations": 0,
+      "worst": 0.4963214842113972
+    },
+    "extrinsics_orthonormal_rh": {
+      "samples": 72,
+      "violations": 0,
+      "worst": 4.440892098500626e-16
+    },
+    "ground_depth_matches_ray_plane": {
+      "samples": 180488249,
+      "violations": 0,
+      "worst": 0.22546566945720464
+    },
+    "ground_depth_on_road_plane": {
+      "samples": 180344707,
+      "violations": 0,
+      "worst": 0.07056878302895697
+    },
+    "oracle_bbox_bottom_on_road": {
+      "samples": 34600,
+      "violations": 0,
+      "worst": 0.0
+    },
+    "segmentation_inside_projection": {
+      "samples": 8530194,
+      "violations": 0,
+      "worst": null
+    },
+    "sky_no_depth": {
+      "samples": 18396362,
+      "violations": 0,
+      "worst": null
+    },
+    "tyre_contact_pixels_present": {
+      "samples": 12,
+      "violations": 0,
+      "worst": null
+    },
+    "vehicle_px_inside_oracle_box": {
+      "samples": 8578446,
+      "violations": 0,
+      "worst": 0.2517246799360541
+    },
+    "vehicle_semantics_match_ids": {
+      "samples": 17158240,
+      "violations": 0,
+      "worst": null
+    }
+  }
+}

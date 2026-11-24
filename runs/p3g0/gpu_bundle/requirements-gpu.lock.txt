@@ -1,0 +1,32 @@
+# requirements-gpu.lock.txt: PINNED versions for the P3 GPU pilot venv (separate from the repo .venv; never install into .venv).
+# Source of every pin: the repo .venv, read-only, importlib.metadata, 2026-11-23 (CPU build of torch).
+#
+# !!! NOT INSTALLABLE AS-IS. The torch line needs a CUDA build whose local version tag and index are TO_VERIFY. !!!
+# Filling the TO_VERIFY items is an approval item (docs/P3_GPU_APPROVAL.md section 4): it is a download of a large wheel.
+# Do not run pip with this file until the CUDA index and the torch wheel are verified on the target host.
+#
+# Installation sketch (on the TARGET host, in a NEW venv, Python 3.10.12):
+#   python3.10 -m venv ~/.venvs/orv-p3-gpu
+#   ~/.venvs/orv-p3-gpu/bin/pip install -r requirements-gpu.lock.txt      # after the TO_VERIFY lines are resolved
+#
+# TO_VERIFY 1: the CUDA index that carries torch 2.14.1 for the target driver. Example shape only, NOT a verified URL:
+# --index-url https://download.pytorch.org/whl/cuXXX
+# TO_VERIFY 2: the torch line below must name a CUDA local version (torch==2.14.1+cuXXX). Its wheel size is UNVERIFIED.
+torch==2.14.1  # TO_VERIFY: CUDA build local version (+cuXXX) for the target driver 595.99.02 (driver CUDA capability UNVERIFIED)
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+pydantic==2.14.4
+pydantic-core==2.50.5
+PyYAML==6.0.4
+pillow==12.3.0
+filelock==4.1.0
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+mpmath==1.3.0
+networkx==3.4.2
+sympy==1.14.0
+typing_extensions==4.16.0
+annotated-types==0.8.0
+annotated-doc==0.0.6
+typing-inspection==0.4.5

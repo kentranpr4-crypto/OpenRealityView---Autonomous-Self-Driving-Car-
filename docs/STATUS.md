@@ -1,0 +1,132 @@
+# STATUS: 2026-11-23 (measured on this workstation; CPU only)
+
+Phase status: **P0_PASS, P1_PASS (synthetic; CARLA UNVERIFIED), P2_PASS (baseline with documented limits), P2.5 PASS_WITH_LIMITATIONS (`docs/P25_GATE.md`), P2.6 PASS_WITH_LIMITATIONS (A PASS, B PASS / improvement UNSUPPORTED, C PASS, D PASS_WITH_LIMITATIONS, E PASS feasibility only; `docs/P26_GATE.md`), P3-G0 preflight DONE on CPU (GO for the approval request, NO-GO for GPU execution; `docs/P3_G0_REPORT.md`), P3/P4 GPU training AWAITING_GPU_APPROVAL (not started), P5 NOT_RUN.**
+Data: `examples/fixture` (one scene, a procedural **SYNTHETIC_FIXTURE**, 20 frames, 6 x 640x360, 15 MB) plus the P25 benchmark scenes (procedural, 3 tune and 6 eval scenes, `runs/p25/scenes/`). All of it is synthetic. Nothing here is real-world perception evidence.
+
+Machine: Ubuntu, Python 3.10.12, 16 CPU threads, 15.3 GB RAM, RTX 3050 Laptop 4 GB (**not used**; `CUDA_VISIBLE_DEVICES=''` for every command). Node v20.20.2 / npm 11.15. **torch 2.14.1+cpu is installed in `.venv`** (CPU wheel; P25-E; setuptools in `.venv` was upgraded 59.6.0 → 84.2.1 by that install, `docs/logs/p25_e_post_install_pip_list.log`). No CARLA module or server. Load average (1-min) was about 3.4-6.4 in the pre-fix eval run and 2.9-3.5 in the post-fix eval run (`docs/P25_METRICS.json`, `splits.eval` and `splits.eval_postfix`); timings are advisory, not a controlled benchmark.
+
+## P3-G0 update (2026-11-23, Lead-verified; details `docs/P3_G0_REPORT.md`)
+* **No GPU was used. No model was trained to a result.** Every training number is CPU_SMOKE_PLUMBING_ONLY.
+* **Tests:** final `make smoke` **859 passed, 0 failed, 0 skipped**, dataset PASS (`docs/logs/p3g0_lead_final_smoke2.log`). At the start of this package: 545 passed (`docs/logs/p3g0_lead_pre_smoke.log`).
+* **Data:**
+  * New split manifest `runs/p3g0/splits/P3_SPLIT_MANIFEST.json` (sha256 `d2d1c3a2…`), written before generation.
+  * p3_train: 12 scenes, 240 frames. p3_val: 6 scenes, 120 frames. Both are locked (`runs/p3g0/scenes/DATA_LOCK.sha256`, 13,378 files, verifies).
+  * **New untouched holdout family** (100 m road radius, seeds 4301-4306): NOT generated.
+  * p26_test is NOT_PRISTINE.
+  * Optional GT fields `body_clearance_m` and body/wheel part geometry are added (opt-in; old data still validates).
+  * The seven P2.5 manifest discrepancies are reconciled by an addendum. No old file was edited.
+* **Wheel vs road (tune-only audit):** both a perception error and a label-definition issue (`docs/P3G0_WHEEL_ROAD_AUDIT.md`).
+* **Model:**
+  * The LSS audit is written (`docs/P3_LSS_AUDIT.md`). The ego-warp direction was verified (error ≤ 0.002 m).
+  * The default forward is bit-identical to P2.6, with 142,219 params.
+  * Optional additions: depth aux output, uncertainty, and CUDA-deterministic variants.
+* **Trainer** (`training/p3_trainer.py`):
+  * The CPU smoke exits 0: 12 steps, loss 1.949 → 1.693, val IoU 0.0 (nothing learned; plumbing only).
+  * Registered one-sample loss criterion: PASS (ratio 0.104; memorization, not generalization).
+  * Resume is bit-identical on CPU. Checkpoints load only with a verified sidecar and `weights_only=True`; data bytes are verified against DATA_LOCK at start (independent-review fixes F1/F2).
+  * The GPU path refuses without approval (exit 3).
+* **Eval protocol:** `docs/P3_TRAINING_PROTOCOL.md`. No BEATS verdict is possible until the camera-geometry reference is run on P3 frames.
+* **GPU plan (ESTIMATES):**
+  * VRAM: batch 1 0.65-1.42 GB; batch 2 0.99-1.94 GB; batch 4 1.69-2.98 GB.
+  * Pilot time: 2.5-14.3 min. Cap 0.5 GPU-h.
+  * fp32. fp16 is untestable here.
+  * Bundle: `runs/p3g0/gpu_bundle/`, not launched.
+* **SLP:**
+  * The 5 rollback-test failures are diagnosed as stale test expectations and fixed in the test only (ALL PASS + 5 WARN).
+  * The hook diff is exact and NOT applied.
+  * Dashboard: 62 unit tests and 49 browser tests pass; loopback-only, read-only.
+  * Settings are unchanged.
+
+## P2.6 update (2026-11-23, Lead-verified; details `docs/P26_REPORT.md`)
+* **Generator fixed at source:** vehicles had no wheels and the oracle box floated 0.3 m above the road. Vehicles now have 4 wheels at z=0, and the bbox bottom is 0 (`docs/P26_SIM_FIDELITY.md`). The fixture (`examples/fixture`) and the P2.5 scenes are **LEGACY / HISTORICAL** (old generator). New data is in `runs/p26/scenes` (split manifest sha256 `f1c4d95a…`).
+* **Tests:** final `make smoke` **545 passed, 0 failed, 0 skipped**, dataset PASS (`docs/logs/p26_lead_final_smoke.log`).
+* **Untouched test (10 new scenes, evaluated once; baseline == P2.5 candidate exactly):**
+  * vehicle AbsRel 0.393 [0.308, 0.523]; ground 0.0079; obstacle 0.245
+  * vehicle signed bias +0.248 [0.204, 0.312]
+  * dyn precision 0.394 [0.149, 0.537], recall@16 0.487 [0.233, 0.652], MOTA@16 -0.30 [-1.32, 0.05]
+  * drivable IoU 0.852
+  * On val, dyn precision and recall are 0.000. Dynamic detection is scene-dependent and unreliable.
+  * **No perception improvement: UNSUPPORTED.**
+* **Fidelity ablation:** the generator fix lowers the vehicle far bias (signed median 0.407 → 0.338, diff -0.069 [-0.097, -0.033]). The rest is a perception limitation: the pipeline labels tyres as ground and uses the body sill as contact.
+* **Flaky backpressure test: FIXED** (test-timing, not a server bug; deterministic end condition, same assertions). Stress: legacy 98/240 and 6/45 (Lead) failures; fixed 0/200 and 0/45.
+* **Controlled latency** (pinned cores 0-3, 1 thread, warmup 30, 10 × 200 frames, ABAB; shared host, load about 5, powersave):
+  * baseline p50 145.8 ms [133.8, 147.4]
+  * candidate p50 151.7 ms [142.9, 160.7]
+  * paired p50 +8.1 [-0.9, 22.5] ms; p95 +20.0 [14.1, 23.5] ms
+  * Source: `runs/p26/reliability/latency_final.json`.
+* **ML readiness (CPU only):** training loader with input/target separation; 31 leak tests and 6 smoke tests; pre-registered overfit check PASS. No GPU was used. Training still refuses (make exit 2).
+* **Hook:** PermissionRequest logger prototype, 52 tests. NOT wired; settings unchanged; proposal in `docs/SLP_HOOK_PROPOSAL.md`.
+
+## Tests
+| Command | Result |
+|---|---|
+| `make smoke` (imports, full pytest, dataset validator), final tree (Lead) | First full run: **1 failed, 399 passed** (known flaky timing test, see Pending; `docs/logs/p25_lead_final_smoke.log`). Full rerun: **400 passed, 0 skipped**, 1 warning; check_dataset `RESULT: PASS`; exit 0 per Lead (`docs/logs/p25_lead_final_smoke2.log`). Earlier P25-R run: 398 passed (`docs/logs/p25_r_smoke_final.log`) |
+| Earlier smoke (before P25) | `307 passed, 5 skipped` (torch-gated; `docs/logs/p25_pre_smoke.log`). Superseded: torch is now installed, and the 5 tests pass (`docs/logs/p25_e_five_formerly_skipped.log`) |
+| Warning | Starlette TestClient deprecation (httpx) only |
+| `make train-bev` / `make train-renderer` | refused. The modules exit 3 (`AWAITING_GPU_APPROVAL`); `make` itself exits 2 and prints `Error 3` (`docs/logs/p25_e_gate_exit_codes.log`). Lead re-checked the refusal output (`docs/logs/p25_lead_gate_bev.log`, `docs/logs/p25_lead_gate_rend.log`) |
+| `make train-bev-dry-run` / `make train-renderer-dry-run` | exit 0 (budget printed; ESTIMATES, not measurements) |
+| `make collect` | exit 3: "`carla` Python module is not installed" (correct, helpful) |
+| `cd frontend && npm run build` | PASS (tsc clean; bundle 555 kB, 141 kB gzip) (P2, not re-run in P25) |
+| Torch model tests | 34 tests in `tests/test_torch_models.py` (collected by P25-R, `docs/logs/p25_r_torch_count.log`). They run the models on CPU. They do **not** train anything |
+| Leak-test self-check (Lead): planted `import oracle_loader` and planted `.actors` access in perception/ | both FAILED the test as intended; clean tree passes (P2 record) |
+
+## Measured numbers: held-out eval (P25 benchmark, SYNTHETIC_BENCH)
+Source: `runs/p25/compare_eval_postfix/eval_summary.json` (primary: post-fix candidate, tree 062f70f3; 6 scenes, 120 frames, paired two-stage bootstrap, 2000 resamples, seed 2026). The pre-fix run `runs/p25/compare_eval_final/eval_summary.json` has the same accuracy numbers. Full table: `docs/P25_METRICS.json` (`splits.eval_postfix`).
+
+* **Dynamic tracking (held out):** precision **0.125 [0.000, 0.438]**, recall at 16 m **0.044 [0.000, 0.131]**, MOTA at 16 m **-0.263** [-0.571, -0.025], IDF1 at 16 m 0.065 [0.000, 0.188]. These are the reference numbers. Negative MOTA means the tracker does worse than no tracks on these scenes.
+* **Camera-only depth (held out, pooled AbsRel):** ground 0.0080, obstacle 0.268, vehicle 0.436. Vehicle depth is biased far: median signed relative error +0.418 [0.379, 0.440].
+* **BEV IoU (held out, observed cells):** drivable 0.851 [0.824, 0.881]; static 0.019 [0.016, 0.022]; dynamic 0.007 [0.001, 0.013].
+* **Candidate (current defaults) vs P2 baseline:** every accuracy metric has zero paired difference, CI [0, 0]. No accuracy improvement.
+* **Latency (ADVISORY, load-dependent; paired within each run):** post-fix run (primary): process() p50 109.2 → 122.9 ms (+13.7 [10.8, 15.9]); p95 121.5 → 133.6 ms (+12.1 [-1.4, 23.9]); FPS 9.07 → 8.10 (-0.97 [-1.14, -0.79]). Pre-fix run at higher load: p50 135.5 → 165.5 ms (+30.1 [16.9, 47.8]); p95 170.6 → 265.5 ms (+94.9 [40.5, 152.6]); FPS 7.38 → 5.67 (-1.71 [-2.18, -1.20]). The baseline's own p50 was 109.2 to 135.5 ms across runs, so absolute levels depend on load. The provenance pass alone measured p50 11.6 ms (`docs/logs/p25_b2_prov_timing.log`); the full paired difference is not isolated. Advisory only.
+
+## Dynamic tracking: fixture numbers are DEV-ONLY
+The fixture (`examples/fixture/scenes/scene_0000`) was seen during P2 development: the dynamic thresholds were iterated on its oracle metrics. It is **not** held-out evidence. Its numbers are kept for continuity only:
+* Protocol (i), `evaluate.py` and the benchmark harness, frames 0-19: precision **0.70** [0.40, 1.00], recall **0.35** [0.15, 0.55] (TP 7 / FP 3; 7 velocity sign pairs, agreement 1.0). Source: `runs/p25/compare_fixture_final/fixture_summary.json`, `docs/logs/p25_ac_a2_eval.log`.
+* Protocol (ii), the in-test computation in `tests/test_perception.py`, frames 0-15: precision **0.625** (TP 5, FP 3), recall 0.312 (5/16) (`docs/logs/p25_ac_a2_test_perception_prints.log`). Both protocols are fixture/dev-only; the held-out reference is precision 0.125 (eval).
+* Ghost test (fixture): static > 0.5 on past footprints of moving vehicles, median 0.000 (n=30); parked footprint max-cell median 0.952 (`docs/logs/p25_ac_a2_test_perception_prints.log`).
+
+## Measured numbers: fixture scene_0000 (dev-only; `docs/logs/p25_ac_a2_eval.log`)
+- Camera-only depth, AbsRel vs oracle (evaluation only, <= 50 m): ground median **0.0041**, obstacle median **0.252** (vehicles about 0.42, biased far).
+- BEV IoU on observed cells: drivable **0.840**, static **0.026** (the static layer holds visible faces, not box footprints), dynamic **0.010**.
+- Coverage: visible fraction **0.801**, unknown **0.115** (of the 60x40 m grid).
+- Fixture regeneration: 20 frames in 38.8 s (CPU; `docs/logs/p25_ac_a2_fixture_regen.log`). Live `--source synthetic` precompute is about 1.7 s/frame.
+- Server view render 512x288: CAMERA_GEOMETRY p50 **51 ms** / p95 84 ms; NEURAL_UNTRAINED p50 **22 ms** / p95 25 ms (P2 record). A later single-run bench (`runs/p25/a_verify/bench_stdout_after_numpy_default.json`) gives NEURAL_UNTRAINED p50 18.8 ms / p95 22.1 ms with the NumPy default. CLAIMED: the log `docs/logs/p25_ac_a2_bench_after_numpy_default.log` is empty, and the JSON does not record the backend.
+- WebSocket frame events: **10.0/s** (playback target 10 Hz), 0 drops (P2 record).
+- Virtual camera at 4 poses: views all different. CAMERA_GEOMETRY view coverage is about 0.27-0.50 (large hatched holes) (P2 record).
+- Browser FPS: **UNVERIFIED on GPU hardware.** Peer E measured 24 rAF FPS in headless Chrome with SwiftShader software WebGL. The >= 20 FPS target is not established on real hardware.
+
+## Perception assumptions (explicit)
+* **Perfect odometry (inference assumption).** The ego pose and ego velocity come from the dataset's localization state (`datasets/schema.py` lines 247-250, `T_world_ego` and `velocity_ego_mps`), and `perception/pipeline.py` line 137 reads `frame.ego.T_world_ego`. Nothing estimates odometry from the images. "Camera-only" in this project covers depth, BEV and tracking, not odometry. Pose noise robustness is NOT_RUN.
+* Flat-road assumption, vertical obstacles, online colour model (P2 design; see DECISIONS).
+* **Masks (P25-B):** BEV cells are split into four exclusive masks: observed / occluded / generated / unknown. Self-checks are 0 (`cov.mask_violation_cells = 0`, `vir.mask_violation_pixels = 0`, `docs/logs/p25_b_b6_masks.log`).
+* **Depth provenance (`depth_inferred`): FIXED (P25-B2).** Before the fix, the pre-fix eval flagged 21,891,416 pixels where depth is NaN (42 % of flagged pixels; `runs/p25/compare_eval_final/eval_summary.json`). The fix in `src/openrealityview/perception/pipeline.py` line 181 gives `depth.inferred_on_nan_px` = 0 on the post-fix eval (`runs/p25/compare_eval_postfix/eval_summary.json`). The regression test fails before and passes after (`docs/logs/p25_b2_test_before_fix.log`, `docs/logs/p25_b2_test_after_fix.log`). See `docs/P25_REPORT.md` section 6.
+* **Vehicle far bias** (P2.5 record; legacy generator): it came partly from generator geometry (floating vehicles), which is **fixed at source in P2.6**. The residual bias (+0.24 median on the new data) is a perception limitation (sill contact; see the P2.6 update).
+* **Ablation (labelled, OFF by default, tune-defined; not pre-registered):** `static_outside_vel_range=True` improves eval `bev.static.iou_pooled` by +0.0058 [0.0045, 0.0073] and worsens the primary `tmp.static_flip_rate` by +0.00075 [0.00053, 0.00097]. Measured on the pre-fix code only (not re-run after the fix). The absolute gain is small. It stays OFF.
+* Night lighting is not generated (NOT_RUN). The appearance model is untested at night, in rain (one cosmetic rain scene only), or on real data.
+
+## Acceptance criteria
+| AC | Status | Evidence |
+|---|---|---|
+| AC01 make smoke on CPU | PASS | P2.6 final: 545 passed, 0 failed, 0 skipped (`docs/logs/p26_lead_final_smoke.log`). The flaky backpressure test is fixed (P2.6-D). P2.5 history: `docs/logs/p25_lead_final_smoke.log` |
+| AC02 demo-synthetic playable 20-frame 6-cam + movable virtual cam | PASS (server/API verified by Lead); browser interaction verified only by Peer (headless Chrome) | live synthetic server: status/scene/camera/view/oracle/WS all 200; 20 frames; labels present (P2 record) |
+| AC03 same frame id across 6 cams, consistent calibration | PASS (synthetic + replay); CARLA path UNVERIFIED (mock tests only) | test_sync.py, validator, WS events 50/50 synchronized (P2 record) |
+| AC04 reprojection < 1 px, handedness, z-buffer occlusion | PASS | round trip about 1e-13 px; tests in test_projection/test_coordinates/test_render (P2 record) |
+| AC05 camera-only inference, tests fail on oracle use | PASS | test_no_oracle_leak.py (AST scan, runtime open guard, targets/ removed gives identical output, sys.modules), Lead planted-leak check |
+| AC06 moving car without stationary ghosts | PASS (on fixture, dev-only) | ghost median 0.000 vs parked 0.952 (`docs/logs/p25_ac_a2_test_perception_prints.log`) |
+| AC07 >= 3 distinct poses, changed projections | PASS | 4 poses, distinct images; known-point projection tests (P2 record) |
+| AC08 STATUS.md truthful | PASS (re-checked by P25-R and P25-R2; the Lead's DIFFERS list is in `docs/P25_REPORT.md` section 10) | n/a |
+| AC09 GPU configs and budgets prepared, no training run | PASS | `docs/RUN_APPROVAL.md`; dry runs (ESTIMATES); training refused (`docs/logs/p25_e_gate_exit_codes.log`) |
+| AC10 no git push / unrelated changes | PASS (Lead) | not a git repo; no push; `~/.claude/settings*.json` not checked by P25-R |
+
+## Pending / stubs (honest)
+- **NEURAL_UNTRAINED** has random weights and its output is meaningless. The torch models (`models/lss_bev.py`, `models/novel_view_unet.py`), torch losses and the training loops run on CPU in tests only. The training loop body is NOT_IMPLEMENTED behind the gate. **No model has been trained.**
+- **CARLA**: the adapter and `collect_carla.py` are tested with a mocked `carla` only. The module is not installed. There is no collection loop, and the version pins ("1.0", "0.9.16") were not checked against real releases.
+- Perception relies on a flat-road assumption, vertical obstacles, and perfect odometry (above). Vehicle depth is biased far. Dynamic recall is low and scene-dependent (P2.5 eval 0.044 at 16 m; P2.6 val 0.000, test 0.487 at 16 m). Nothing beyond 16 m is confirmed static. Untested on night, real data, and pose noise.
+- **Depth provenance contract** is fixed (above). Verified on the held-out eval run only.
+- **Former flaky test (FIXED in P2.6):** `tests/test_server.py::test_backpressure_slow_consumer_drops_and_stays_bounded`. It was a timing dependence (a fixed 1.5 s window). The test is now deterministic with the same assertions (`runs/p26/reliability/README.md`).
+- Warp drift (nearest-neighbour carried state) is quantified (centroid error 2.08-3.37 m at k=39 on the synthetic cases) and **not fixed**. A partial bilinear prototype helped the turn case and hurt the straight case; it is not adopted.
+- The geometry view is a point splat with large holes. There is no mesh or BEV ground overlay server-side (the Three.js UI does draw the BEV ground plane).
+- P5 evaluation (held-out splits, PSNR/SSIM of neural view, LPIPS) is NOT_RUN. All results cells in EXPERIMENTS.md are NOT_RUN.
+- Pose-noise robustness (P25-B) is NOT_RUN.
+- RESEARCH.md: sources 2 (eletric-vehicles, 403) and 11 (nuScenes) could not be fetched, so claims about Tesla UVE and the ~1B diffusion pathway are UNVERIFIED.
+- Dashboard (`~/.claude/slp/dashboard`): 62 unit tests and a 49/49 browser suite, Lead-verified. Not re-run by P25-R2; no log file in `docs/logs/`. Real-data run, own browser and screen sizes, live coexistence on 8765 and 8780, and accessibility are open. Hook/settings proposal (activity logger) NOT applied; needs approval.

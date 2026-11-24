@@ -1,0 +1,46 @@
+# Demo / fixture defaults. Values are RESEARCH DEFAULTS, not Tesla facts.
+# The synthetic fixture is an illustration only and is NOT real perception evidence.
+
+schema_version: "0.1.0"
+
+rig_config: configs/cameras_6.yaml
+bev_config: configs/bev.yaml
+
+fixture:
+  label: SYNTHETIC_FIXTURE
+  frames: 20              # consecutive frames for the animated demo
+  sample_rate_hz: 10.0    # capture rate of the six cameras (10 Hz target)
+  seed: 1234
+
+virtual_camera:
+  width: 512
+  height: 288
+  fov_h_deg: 60.0
+  # Chase-camera defaults (see geometry/projection.py chase_camera_pose).
+  default_yaw_deg: 0.0        # 0 = behind ego, +90 = ego left
+  default_pitch_deg: 35.0     # tilt below horizontal, positive = looking down
+  default_height_m: 7.0       # research range 5-9 m above ego origin (configurable)
+  default_follow_distance_m: 12.0
+  limits:
+    height_m: [5.0, 9.0]
+    pitch_deg: [10.0, 80.0]
+    follow_distance_m: [6.0, 25.0]
+
+# Demo server (src/openrealityview/server, scripts/run_demo.py). Owned by the server peer.
+# Bind address is NOT configured here on purpose: run_demo.py binds 127.0.0.1 by default.
+server:
+  source: synthetic          # synthetic | replay (run_demo.py --source overrides)
+  data_dir: null             # scene directory for replay, e.g. examples/fixture/scenes/scene_0000
+  playback_fps: 10.0         # frame events per second at speed 1.0 (matches 10 Hz capture)
+  max_points: 40000          # default points.bin subsample budget (query ?max_points= overrides)
+  jpeg_quality: 90
+  default_view_mode: CAMERA_GEOMETRY   # CAMERA_GEOMETRY | NEURAL_UNTRAINED
+  cache_frames: 32           # bounded LRU sizes (InferenceFrame, PerceptionOutput, view/jpg/png, oracle summaries)
+  cache_outputs: 32
+  cache_views: 64
+  cache_jpegs: 128
+  cache_oracle: 16
+  stream_frame_queue: 2      # latest-wins lane sizes per WebSocket connection
+  stream_binary_queue: 2
+  stream_control_queue: 32
+  pipeline: {}               # passed as config=... to CameraGeometryPipeline
