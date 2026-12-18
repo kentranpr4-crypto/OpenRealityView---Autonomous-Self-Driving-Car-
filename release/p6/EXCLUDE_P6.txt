@@ -1,0 +1,7 @@
+# EXCLUDE_P6.txt: extra patterns removed from the included trees (fnmatch on the archive path; checked per member).
+# The shared P3 list (release/EXCLUDE.txt) is applied as well.
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/**
+**/*.egg-info/**
+**/.DS_Store

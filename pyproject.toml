@@ -33,6 +33,30 @@ torch = [
     "torch>=2.2",
 ]
 
+# P6 MetaDrive simulator (world-model data slice). Install with --no-deps for metadrive-simulator, because it
+# declares `opencv-python`, which conflicts with `opencv-python-headless` (both own the `cv2` package):
+#   pip install --no-deps metadrive-simulator==0.4.3
+#   pip install <the other entries below> (do NOT install opencv-python)
+# Measured install record: runs/p6/logs/pip_freeze_before.txt / pip_freeze_after.txt.
+sim = [
+    "metadrive-simulator==0.4.3",
+    "panda3d==1.10.13",
+    "panda3d-gltf==0.13",
+    "gymnasium>=0.28",
+    "shapely",
+    "scipy",
+    "psutil",
+    "tqdm",
+    "requests",
+    "progressbar",
+    "matplotlib",
+    "pygame",
+    "lxml",
+    "filelock",
+    "Pygments",
+    "seaborn",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

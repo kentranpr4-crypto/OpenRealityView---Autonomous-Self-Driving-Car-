@@ -1,0 +1,215 @@
+# P6 world-model configuration (model code + training glue; launching is done by scripts/p6_train.py).
+#
+# Top-level sections are the DEFAULT profile. `profiles.<name>` deep-merges over them (load_config(path, name)).
+# Shapes: 6 cameras (REQUIRED_CAMERA_NAMES order), K = grid[0]*grid[1] tokens per camera, S = 6*K tokens per frame.
+# Encoder features are CACHED (frozen encoder, scripts/p6_cache_features.py) at cache_grid = 2x4; a profile may pool
+# them to a coarser model grid at LOAD time (worldmodel.tokens.pool_tokens). The GPU budget (<= 24 GPU-h) assumes this.
+
+seed: 0
+
+encoder:
+  name: dinov2          # dinov2 | vjepa2 | scratch_cnn | stub   (dinov2/vjepa2 are NOT run in the CPU slice)
+  enc_dim: 384          # D_enc: DINOv2-small hidden size; must match the cached features
+  n_cams: 6
+  grid: [2, 4]          # MODEL token grid (per camera) -> K = 8 (default profile)
+  cache_grid: [2, 4]    # grid the encoder/feature cache is written at (fixed 2x4 cache format). Pooled to `grid`.
+
+world_model:
+  d: 128                # latent / predictor width
+  n_layers: 4           # predictor transformer layers
+  n_heads: 4
+  history: 2            # frames of latent history fed to the predictor
+  nav_dim: 11           # 5 ego-frame route waypoints (x, y) + speed. P6-A owns the real value (datasets/p6_schema.py).
+  action_dim: 2         # [steering, throttle_brake] in [-1, 1]
+  mlp_ratio: 4
+  dropout: 0.0
+  # target_mode:
+  #   frozen  fixed projection of frozen features, target = same (DINO-WM-style control; no anti-collapse needed)
+  #   sigreg  trainable projector, target = projector(next features), + lambda * SIGReg (LeJEPA)
+  #   ema     trainable projector, target = EMA copy (momentum below), no SIGReg
+  #   none    trainable projector, no anti-collapse term (negative control; expected to collapse)
+  target_mode: sigreg
+  stopgrad_target: false   # sigreg only. false = LeJEPA-style (gradient through target too)
+  ema_momentum: 0.996      # ema only: target <- m*target + (1-m)*online after each optimiser step
+  # sigreg only. ENGINEERING_DECISION (P6-B2, runs/p6/sweep/sigreg_protocol_sweep*.json; CPU stub overfit, test protocol):
+  # 0.01 = largest lambda that passes the seed-0 pred-drop gate (88.5%) with z_mean_std 0.96. Over 6 init seeds the
+  # pred drop is 78% mean (4/6 >= 80%) and the effective rank falls to ~41% of init (7.7 of 18.7). The seed-averaged
+  # alternative is 0.015 (81.6% mean, 4/6 >= 80%, erank ~48% of init) but it fails the seed-0 gate (70%). Open decision.
+  lambda_sigreg: 0.01
+  sigreg_slices: 256       # random unit directions per SIGReg call (resampled every call)
+  sigreg_max_samples: 512  # SIGReg uses a random subsample of <= this many latent rows: value/gradient scale is then
+                           # independent of batch size (the reference x N factor made lambda batch-size dependent)
+
+heads:
+  n_queries: 4             # learned attention-pooling queries for cost heads
+  hidden: 128
+  nav_hidden: 32
+
+probe:
+  grid_hw: [60, 40]        # BEV probe at 1 m cells; visualisation upsamples x4 to 240 x 160
+  dq: 32                   # probe cross-attention width
+  detach_input: true       # probe loss never shapes the latent
+  factor: 4                # 240x160 -> 60x40 target downsampling (max over class, mean>0.5 for drivable)
+
+train:
+  H_train: 3               # rollout horizon during training (window T = history + H_train)
+  batch_size: 16
+  lr: 3.0e-4
+  weight_decay: 0.01
+  grad_clip: 1.0
+  steps: 1000              # default optimiser steps (scripts/p6_train.py --max-steps overrides)
+  eval_every: 100          # val losses every N steps (and at the end)
+  checkpoint_every: 500    # periodic checkpoint every N steps (the final checkpoint is always written)
+  val_max_windows: 256     # cap on validation windows per evaluation (deterministic subset)
+  w_pred: 1.0              # teacher-forced one-step latent loss
+  w_rollout: 1.0           # H-step rollout latent loss
+  w_cost: 1.0              # collision / offroad / progress heads
+  w_probe: 1.0             # occupancy probe (3-class CE + drivable BCE)
+  cost_pos_weight_collision: 4.0   # used only when cost_pos_weight_mode is "fixed"
+  cost_pos_weight_offroad: 4.0
+  cost_pos_weight_mode: auto       # auto: neg/pos of the TRAIN split (per label), capped below; fixed: the values above
+  cost_pos_weight_cap: 50.0
+  drv_pos_weight: 1.0
+  progress_huber_delta: 1.0
+  drop_first_frame: true           # frame 0 of every scene is not reproducible on llvmpipe; never in a window
+  # Horizon cost labels (slice 3): collision / offroad label of predicted state q = 1 if a terminal event happens within
+  # the next k control steps (the step producing q counts as the first). k = 1 reproduces the slice-2 label, which has
+  # ZERO positives in training windows on runs/p6/data/p6v2 (terminal flags are on the last row of each episode).
+  cost_label_horizon_k: 5          # control steps (5 x 0.2 s = 1 s). Recorded in run_manifest.json.
+  collapse_warmup_frac: 0.1        # H3 gates apply after this fraction of the steps (z_mean_std >= 0.5)
+  collapse_min_z_mean_std: 0.5
+  collapse_min_erank_frac: 0.25    # effective rank >= 25% of its step-0 value
+  early_stop_patience: 0           # evaluations without val-total improvement before stopping; 0 = off (equal budget)
+  early_stop_min_delta: 0.0
+
+planner:
+  horizon: 10              # H (control steps; dt = 0.2 s DESIGN_ASSUMPTION -> 2 s lookahead)
+  population: 256
+  elites: 32
+  iterations: 6            # ENGINEERING_DECISION (P6-B2): 6 (was 4); CEM on a 20-dim quadratic is coarse at 4
+  action_low: -1.0
+  action_high: 1.0
+  init_std: 0.5
+  min_std: 0.05
+  smooth_weight: 0.0       # CEM-side penalty on sum ||a_{k+1}-a_k||^2 (applied to any cost_fn)
+  seed: 0
+  top_k: 5
+  gamma: 0.95              # discount over imagined steps
+  w_collision: 1.0
+  w_offroad: 1.0
+  w_progress: 0.5
+  w_smooth: 0.0            # WorldModelCost-side smoothness (use one of the two smoothing knobs)
+  disable_safety: false    # ablation "without safety cost head": drops collision and offroad terms
+
+bc:
+  hidden: 256
+  chunk: 1                 # action chunk length (1 = single action)
+  n_queries: 4
+  nav_hidden: 32
+  lr: 1.0e-3
+
+profiles:
+  cpu_smoke:
+    encoder:
+      name: stub
+      enc_dim: 32
+    world_model:
+      d: 32
+      n_layers: 2
+      n_heads: 2
+    heads:
+      hidden: 32
+      nav_hidden: 8
+    probe:
+      dq: 16
+    train:
+      batch_size: 4
+      lr: 1.0e-3
+    planner:
+      population: 32
+      elites: 4
+      iterations: 2
+      horizon: 5
+    bc:
+      hidden: 64
+      nav_hidden: 8
+
+  # Closed-loop CPU evaluation profile (P6-B2 / a3). Stub features, tokens pooled 2x4 -> 2x2 (K = 4) at load time,
+  # predictor 2 layers, history 1, CEM population 128, 6 CEM iterations, horizon 10.
+  # MEASURED (this CPU, 16 threads visible, P6-C eval partly running; runs/p6/smoke/time_act_threads{4,10}.json):
+  #   WM planner.act() from images, median 365 ms (4 torch threads) / 405 ms (10 threads); encoder 1.5 ms; BC act 2.7 ms.
+  #   ~90% of act() is the predictor inside the CEM rollouts (60 cost evaluations x 10 steps). Plan budgets accordingly.
+  cpu_eval:
+    encoder:
+      name: stub
+      enc_dim: 32
+      grid: [2, 2]         # model grid (K = 4); cache_grid stays [2, 4]
+    world_model:
+      d: 64
+      n_layers: 2
+      n_heads: 4
+      history: 1
+    heads:
+      hidden: 64
+      nav_hidden: 16
+    probe:
+      dq: 16
+    train:
+      batch_size: 8
+      lr: 1.0e-3
+      steps: 300
+      eval_every: 50
+      checkpoint_every: 150
+    planner:
+      population: 128
+      elites: 16
+      iterations: 6
+      horizon: 10
+    bc:
+      hidden: 128
+      nav_hidden: 16
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # GPU profiles: the training stages of release/p6/run_plan.yaml (train_wm_main, train_bc_main, train_wm_frozen,
+  # train_wm_none). UNTUNED: lambda_sigreg must be retuned on real DINOv2 features (the 0.01 above comes from the CPU stub
+  # overfit protocol only). Every GPU profile pins the architecture explicitly, so a change to the top-level defaults
+  # cannot silently change a GPU run. The profiles deep-merge over the TOP-LEVEL defaults, not over each other: the
+  # ablations differ from gpu_main only in world_model.target_mode.
+  # tests/test_p6_wm_config.py builds every profile named in release/p6/run_plan.yaml (stub encoder, no weights).
+  gpu_main:
+    encoder:
+      name: dinov2             # frozen DINOv2-small features cached by scripts/p6_cache_features.py --encoder dinov2
+      enc_dim: 384             # DINOv2-small hidden size (checked against the cache manifest by p6_train.py)
+      n_cams: 6
+      grid: [2, 4]             # K = 8 tokens per camera (S = 48 tokens per frame)
+      cache_grid: [2, 4]       # the fixed cache format; no load-time pooling
+    world_model:
+      d: 128                   # UNTUNED
+      n_layers: 4              # UNTUNED
+      n_heads: 4
+      history: 2
+      target_mode: sigreg      # trainable projector + lambda * SIGReg (LeJEPA-style)
+      lambda_sigreg: 0.01      # UNTUNED on real features (open decision, see the note above)
+      stopgrad_target: false
+    # Equal budget (P6-F): gpu_main and every abl_* profile set the SAME optimiser steps, so the ablations are compared at
+    # equal steps. 20000 is UNTUNED / ESTIMATE (not measured on any GPU): it must be re-chosen after a timed run. The
+    # run plan's --max-minutes caps are wall-clock hard stops; equal steps hold only when a run's manifest reports
+    # stop_reason == "max_steps" (not "max_minutes").
+    train:
+      steps: 20000             # UNTUNED / ESTIMATE; identical in gpu_main, abl_frozen and abl_none (tests/test_p6_wm_config.py)
+
+  abl_frozen:
+    # Ablation: DINO-WM-style fixed projection of the frozen features; the target is the same fixed projection, so no
+    # anti-collapse term is needed. Same architecture and budget as gpu_main.
+    world_model:
+      target_mode: frozen      # UNTUNED (ablation)
+    train:
+      steps: 20000             # UNTUNED / ESTIMATE; must equal gpu_main's train.steps (equal-budget ablation)
+
+  abl_none:
+    # Negative control: trainable projector, NO anti-collapse term. Expected to collapse (z_effective_rank falls).
+    # Same architecture and budget as gpu_main.
+    world_model:
+      target_mode: none        # UNTUNED (negative control)
+    train:
+      steps: 20000             # UNTUNED / ESTIMATE; must equal gpu_main's train.steps (equal-budget ablation)

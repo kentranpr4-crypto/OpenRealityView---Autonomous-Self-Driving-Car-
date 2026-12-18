@@ -1,0 +1,236 @@
+# P6 bundle run plan (DRAFT). Read by openrealityview.closed_loop.stages (plan / run).
+#
+# STATUS: DRAFT_ESTIMATES. Every cap_min below is an ESTIMATE (basis in estimate_basis) unless a measured number is
+# named. Every estimate_basis starts with ESTIMATE:, UNMEASURED: or MEASURED: (checked by load_plan). The Lead reconciles
+# this file with docs/P6_SPEC.md. Editing this file changes its sha256 and needs a NEW approval (the pool and the
+# approval both bind run_plan.yaml's sha256).
+#
+# BILLING: a rented GPU instance is charged for WALL TIME while it is up, not only while the GPU computes. Every stage
+# below is therefore billed (it runs on the rented box) and reserves its cap in the pool. Time outside stages (instance
+# boot, upload, download, idle) is NOT in this sum: budget it separately (see docs/P6_REMOTE_GPU_RUNBOOK.md).
+#
+# Placeholders in argv: {python} (release venv once it exists, else the base python), {root} (bundle root),
+# {run_dir} (this run's output dir), {data} (dataset dir, paths.data or the --data-dir override).
+#
+# Scopes (one approval file each, see openrealityview.closed_loop.gpu_gate): p6_setup, p6_collect, p6_cache,
+# p6_train, p6_eval. The config column is the file whose sha256 that scope's approval is bound to (the first enabled
+# stage of the scope decides it).
+#
+# RENDER BACKEND. Every requires_egl_hardware stage passes `--render-backend hardware` (load_plan refuses it otherwise).
+# The simulator then does not force llvmpipe. Until the simulator has that option, the render_bench and eval stages
+# refuse to start (the CLI and the bench exit 23 / 2; nothing silently runs on software GL).
+#
+# RATE GATE. render_bench measures the six-camera control-step rate and the reset time on the box and writes
+# render_bench.json. A stage with a rate_gate is refused (exit 8, nothing started) when, at that rate,
+#   minutes = episodes x (reset_s + max_steps x (1 / steps_per_s + policy_ms_per_step_est / 1000)) / 60
+# exceeds its cap_min. Worst case: every episode runs max_steps. policy_ms_per_step_est is an ESTIMATE.
+
+schema: p6-run-plan/0.1
+status: DRAFT_ESTIMATES
+
+# Total cap for this bundle. The effective cap is min(cap_gpu_h, the approval's max_gpu_hours). It can never be raised
+# by a config or a flag. The full project budget is 24 GPU-h; this slice reserves 20 h for the bundle.
+cap_gpu_h: 20.0
+
+# Hardware-EGL gate. When false, a stage marked requires_egl_hardware refuses to start unless egl_selftest.json reports
+# a hardware renderer. Measured on the workstation (no GPU): software llvmpipe, 3.6 to 10 s per six-camera control
+# step, resets 15 to 108 s. Setting this true means accepting software rendering: do it only with a new approval.
+allow_software_render: false
+
+paths:
+  data: data/p6            # relative to the bundle root (uploaded dataset, or collected by the collect_* stages)
+
+notes:
+  - "Profiles gpu_main, abl_frozen and abl_none are in configs/p6_worldmodel.yaml (UNTUNED; lambda_sigreg must be retuned on real features). tests/test_p6_wm_config.py builds every profile named here with a stub encoder."
+  - "Eval stages load their planner and encoder from the checkpoint's own saved config (worldmodel/checkpoint.load_policy), so no separate planner profile (gpu_eval) is needed. The --wm-profile flag is not used on the checkpoint path."
+  - "scripts/p6_cache_features.py and scripts/p6_train.py are REQUIRED bundle inputs (release/p6/INCLUDE_P6.txt). Gate scope p6_cache is bound to configs/p6_worldmodel.yaml."
+  - "Equal budget (P6-F, Lead decision): gpu_main, abl_frozen and abl_none set the SAME train.steps (20000, UNTUNED / ESTIMATE, not measured). The three WM training stages (train_wm_main, train_wm_frozen, train_wm_none) share one --max-minutes cap (60). The caps are wall-clock hard stops: an ablation is compared at equal steps only if its manifest reports stop_reason max_steps. tests/test_p6_wm_config.py enforces identical steps and caps."
+  - "collect_* stages are disabled. The collector now accepts --render-backend (P6-F) and refuses a renderer mismatch. Enabling them is still a separate decision that needs a hardware-rendered rate measurement from render_bench first. The alternative is an uploaded dataset via --data-dir."
+
+stages:
+  # ------------------------------------------------------------------ setup (scope p6_setup)
+  - id: verify_bundle
+    scope: p6_setup
+    config: run_plan.yaml
+    cap_min: 1
+    argv: ["bash", "verify_p6_bundle.sh"]
+    estimate_basis: "ESTIMATE: sha256 of the shipped files, a few MB; < 1 min"
+
+  - id: gpu_preflight
+    scope: p6_setup
+    config: run_plan.yaml
+    cap_min: 2
+    argv: ["bash", "verify_gpu.sh", "--out", "{run_dir}/preflight.json", "--logs", "{run_dir}/logs/preflight"]
+    estimate_basis: "ESTIMATE: read-only nvidia-smi queries; seconds"
+
+  - id: env_setup
+    scope: p6_setup
+    config: run_plan.yaml
+    cap_min: 25
+    argv: ["bash", "setup_env.sh", "--device", "cuda", "--preflight", "{run_dir}/preflight.json",
+           "--run-dir", "{run_dir}/setup"]
+    estimate_basis: "ESTIMATE: pip install of requirements.lock plus torch==2.14.1 CUDA wheel (about 2.5 to 3 GB); 10 to 25 min depending on the network. Index availability UNVERIFIED."
+
+  - id: sim_setup
+    scope: p6_setup
+    config: run_plan.yaml
+    cap_min: 10
+    argv: ["bash", "setup_p6_sim.sh", "--python", "{python}"]
+    estimate_basis: "ESTIMATE: metadrive-simulator (--no-deps) and panda3d wheels; 5 to 10 min"
+
+  - id: egl_selftest
+    scope: p6_setup
+    config: run_plan.yaml
+    cap_min: 5
+    argv: ["{python}", "egl_selftest.py", "--out", "{run_dir}/egl_selftest.json", "--render-backend", "hardware"]
+    estimate_basis: "ESTIMATE: Panda3D headless GL init and one frame; < 2 min. Fails fast (exit 23) on a software renderer under the hardware request, or when the simulator has no render_backend option"
+
+  # ------------------------------------------------------------------ measured render rate (scope p6_eval)
+  - id: render_bench
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 5
+    requires_egl_hardware: true
+    measures_render_rate: true   # writes {run_dir}/render_bench.json; the rate_gate stages below read it
+    argv: ["{python}", "render_bench.py", "--out", "{run_dir}/render_bench.json", "--render-backend", "hardware",
+           "--episodes", "2", "--max-steps", "100", "--max-wall-s", "200"]
+    estimate_basis: "ESTIMATE: 5 min cap for engine start, 2 resets and up to 200 six-camera control steps on held-out maps (the 200 s wall guard is inside the stage). The rate it writes is MEASURED; the cap is not"
+
+  - id: data_verify
+    scope: p6_setup
+    config: configs/p6_metadrive.yaml
+    cap_min: 10
+    argv: ["{python}", "scripts/check_p6_dataset.py", "{data}"]
+    estimate_basis: "ESTIMATE: CPU validation of the uploaded dataset (per-frame checks); 5 to 10 min for about 50k frames. Measured data sizes not yet known"
+
+  # ------------------------------------------------------------------ optional data collection (scope p6_collect)
+  - id: collect_train
+    enabled: false           # enable instead of an uploaded dataset (data mode 'collect'); needs hardware EGL
+    scope: p6_collect
+    config: configs/p6_metadrive.yaml
+    cap_min: 300
+    requires_egl_hardware: true
+    rate_gate: {episodes: 500, max_steps: 200, policy_ms_per_step_est: 5}
+    argv: ["{python}", "scripts/p6_collect_metadrive.py", "--config", "configs/p6_metadrive.yaml", "--split", "train",
+           "--episodes", "500", "--out", "{data}", "--render-backend", "hardware"]
+    estimate_basis: "UNMEASURED: 500 scenes, at most env.max_steps = 200 control steps each (episodes can end early), at the rate render_bench measures. The collector accepts --render-backend (P6-F) and refuses a renderer that does not match it (exit 23). Under software GL (3.6 to 10 s per step, measured on the workstation) it is about 100 to 280 GPU-h and must NOT run"
+
+  - id: collect_val
+    enabled: false
+    scope: p6_collect
+    config: configs/p6_metadrive.yaml
+    cap_min: 30
+    requires_egl_hardware: true
+    rate_gate: {episodes: 50, max_steps: 200, policy_ms_per_step_est: 5}
+    argv: ["{python}", "scripts/p6_collect_metadrive.py", "--config", "configs/p6_metadrive.yaml", "--split", "val",
+           "--episodes", "50", "--out", "{data}", "--render-backend", "hardware"]
+    estimate_basis: "UNMEASURED: 50 scenes, same rate gate as collect_train"
+
+  - id: collect_test_heldout
+    enabled: false
+    scope: p6_collect
+    config: configs/p6_metadrive.yaml
+    cap_min: 30
+    requires_egl_hardware: true
+    rate_gate: {episodes: 100, max_steps: 200, policy_ms_per_step_est: 5}
+    argv: ["{python}", "scripts/p6_collect_metadrive.py", "--config", "configs/p6_metadrive.yaml", "--split",
+           "test_heldout", "--episodes", "100", "--out", "{data}", "--render-backend", "hardware"]
+    estimate_basis: "UNMEASURED: 100 held-out scenes (traffic density 0.2); not used for training; same rate gate as collect_train"
+
+  # ------------------------------------------------------------------ feature caching (scope p6_cache)
+  - id: cache_dinov2
+    scope: p6_cache
+    config: configs/p6_worldmodel.yaml
+    cap_min: 30
+    argv: ["{python}", "scripts/p6_cache_features.py", "--config", "configs/p6_worldmodel.yaml", "--data", "{data}", "--encoder", "dinov2",
+           "--out", "{run_dir}/cache_dinov2", "--device", "cuda", "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: DINOv2-small ViT-S/14 at 224x392 (448 tokens), about 10 GFLOPs per image; about 300k images for 500 scenes x about 100 frames x 6 cams; 1.5k to 3k img/s fp16 on an RTX 4090-class GPU, with JPEG decode on CPU (the bottleneck). 10 to 20 min. Assumed, not measured"
+
+  # ------------------------------------------------------------------ training (scope p6_train)
+  - id: train_wm_main
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 60
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_main",
+           "--device", "cuda", "--max-minutes", "60", "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: WM (d=128, 4 layers) on cached tokens (6 x 8 tokens per frame). Steps = 20000 (gpu_main, UNTUNED, equal to the ablations); the 60 min cap is a wall-clock stop, not a measured time"
+
+  - id: train_bc_main
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 30
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "bc", "--out", "{run_dir}/train_bc_main",
+           "--device", "cuda", "--max-minutes", "30", "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: BC MLP head on cached tokens. Uses profile gpu_main, so Steps = 20000 as well; the 30 min cap is a wall-clock stop and may bind (UNMEASURED). BC is the closed-loop baseline, not a WM ablation, so it is outside the equal-cap rule"
+
+  - id: train_wm_frozen
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 60
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "abl_frozen",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_frozen",
+           "--device", "cuda", "--max-minutes", "60", "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: ablation target_mode=frozen (DINO-WM style). Steps = 20000 (abl_frozen, UNTUNED), the same as train_wm_main; cap raised to 60 min (= train_wm_main's cap, P6-F) so that the cap does not bind before the steps. The cap is a wall-clock stop: equal steps are only confirmed when the manifest reports stop_reason max_steps"
+
+  - id: train_wm_none
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 60
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "abl_none",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_none",
+           "--device", "cuda", "--max-minutes", "60", "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: negative control target_mode=none (expected to collapse). Steps = 20000 (abl_none, UNTUNED), the same as train_wm_main; cap 60 min (same as train_wm_main, P6-F); same stop_reason caveat as train_wm_frozen"
+
+  # ------------------------------------------------------------------ closed-loop evaluation (scope p6_eval)
+  - id: eval_expert_ref
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 10
+    argv: ["{python}", "scripts/p6_closed_loop_eval.py", "--config", "configs/p6_eval.yaml", "--policy", "expert",
+           "--split", "test_heldout", "--episodes", "20", "--max-steps", "200", "--out", "{run_dir}/eval_expert_ref",
+           "--device", "cpu", "--no-render", "--resume"]
+    estimate_basis: "ESTIMATE: privileged reference, physics only (about 10 ms per step measured) plus expert; < 10 min"
+
+  - id: eval_random_ref
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 5
+    argv: ["{python}", "scripts/p6_closed_loop_eval.py", "--config", "configs/p6_eval.yaml", "--policy", "random",
+           "--split", "test_heldout", "--episodes", "20", "--max-steps", "200", "--out", "{run_dir}/eval_random_ref",
+           "--device", "cpu", "--no-render", "--resume"]
+    estimate_basis: "ESTIMATE: physics only; < 5 min"
+
+  - id: eval_constant_ref
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 5
+    argv: ["{python}", "scripts/p6_closed_loop_eval.py", "--config", "configs/p6_eval.yaml", "--policy", "constant",
+           "--split", "test_heldout", "--episodes", "20", "--max-steps", "200", "--out", "{run_dir}/eval_constant_ref",
+           "--device", "cpu", "--no-render", "--resume"]
+    estimate_basis: "ESTIMATE: physics only; < 5 min"
+
+  - id: eval_bc_test
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 120
+    requires_egl_hardware: true
+    rate_gate: {episodes: 100, max_steps: 200, policy_ms_per_step_est: 30}
+    argv: ["{python}", "scripts/p6_closed_loop_eval.py", "--config", "configs/p6_eval.yaml", "--policy", "bc",
+           "--checkpoint", "{run_dir}/train_bc_main/checkpoints/last.pt", "--split", "test_heldout",
+           "--episodes", "100", "--max-steps", "200", "--out", "{run_dir}/eval_bc_test", "--device", "cuda", "--render",
+           "--render-backend", "hardware", "--resume", "--i-have-gpu-approval"]
+    estimate_basis: "UNMEASURED: rate gate. 100 episodes x 200 steps at the measured render rate, plus 30 ms per step for the BC policy (ESTIMATE); reset from render_bench. 120 min cap is an ESTIMATE, the stage is refused if the measured rate does not fit it"
+
+  - id: eval_wm_test
+    scope: p6_eval
+    config: configs/p6_eval.yaml
+    cap_min: 180
+    requires_egl_hardware: true
+    rate_gate: {episodes: 100, max_steps: 200, policy_ms_per_step_est: 150}
+    argv: ["{python}", "scripts/p6_closed_loop_eval.py", "--config", "configs/p6_eval.yaml", "--policy", "wm",
+           "--checkpoint", "{run_dir}/train_wm_main/checkpoints/last.pt", "--split", "test_heldout",
+           "--episodes", "100", "--max-steps", "200", "--out", "{run_dir}/eval_wm_test", "--device", "cuda", "--render",
+           "--render-backend", "hardware", "--resume", "--i-have-gpu-approval"]
+    estimate_basis: "UNMEASURED: rate gate. As eval_bc_test, plus a CEM planner per step (population 256, 6 iterations, horizon 10, from the checkpoint's saved config): 150 ms per step is a guess (ESTIMATE, upper end of 50 to 150 ms). 180 min cap is an ESTIMATE"

@@ -5,6 +5,21 @@ Data: `examples/fixture` (one scene, a procedural **SYNTHETIC_FIXTURE**, 20 fram
 
 Machine: Ubuntu, Python 3.10.12, 16 CPU threads, 15.3 GB RAM, RTX 3050 Laptop 4 GB (**not used**; `CUDA_VISIBLE_DEVICES=''` for every command). Node v20.20.2 / npm 11.15. **torch 2.14.1+cpu is installed in `.venv`** (CPU wheel; P25-E; setuptools in `.venv` was upgraded 59.6.0 → 84.2.1 by that install, `docs/logs/p25_e_post_install_pip_list.log`). No CARLA module or server. Load average (1-min) was about 3.4-6.4 in the pre-fix eval run and 2.9-3.5 in the post-fix eval run (`docs/P25_METRICS.json`, `splits.eval` and `splits.eval_postfix`); timings are advisory, not a controlled benchmark.
 
+## P6 slice 2 update (2026-12-18; details and next steps `docs/P6_NEXT.md`)
+* **Data:** `runs/p6/data/p6v2`, 230 MetaDrive scenes (200 train, 20 val, 10 test_heldout), rendered on the Intel iGPU (Mesa, all 230 scenes checked). Both validators PASS; 32 leak tests pass; the planted-leak self-check fails the leak tests as intended.
+* **Encoder:** DINOv2-small (user decision D2). The CPU feature cache is INCOMPLETE (resumable with `--resume`).
+* **Reality View:** the "World model (P6)" tab serves an offline trace (`scripts/run_demo.py --wm-trace`). Only a NEURAL_UNTRAINED smoke trace exists.
+* **Not run:** any training on real features, closed-loop eval of trained models, any GPU.
+
+## P6 slice 1 update (2026-12-18, Lead-verified; spec `docs/P6_SPEC.md`)
+* **Status: P6 slice 1 CPU_READY, not GPU-run.** JEPA world model + MetaDrive closed loop. No GPU, cloud or paid resource was used. No model was trained to a result. Every learned number is CPU_SMOKE_PLUMBING_ONLY.
+* **Install:** MetaDrive 0.4.3 in `.venv` with `--no-deps` (its `opencv-python` dependency conflicts with `opencv-python-headless`). 29 packages added, 0 changed (`runs/p6/logs/pip_freeze_{before,after}.txt`). numpy, opencv-headless, torch and pydantic unchanged.
+* **Data:** `runs/p6/data/tiny` (SIMULATOR_METADRIVE, 4 scenes, 96 frames, 3 splits). It passes `check_dataset.py --no-targets` and `check_p6_dataset.py`. Size 43 KiB per frame. The projection of known 3D points through the written calibration lands within 0.58 px max on rendered targets.
+* **Rendering (software GL, llvmpipe, six cameras 256x144):** 2.6-3.1 s per control step steady. The first step after spawn takes 182-202 s. Resets take about 50 s. Peak RSS is 5.3 GB per process. Physics alone takes 10-36 ms per step. NVIDIA EGL is UNMEASURED. The Intel iGPU was measured at about 0.03 s per frame; slice 2 adopted it (user decision D1 = B, OpenGL only, no CUDA).
+* **Closed-loop smoke:** physics-only expert/random runs on 3 val seeds and rendered untrained BC/WM runs on 1 held-out seed each (`runs/p6/smoke/plumbing_val`, `runs/p6/a2/eval_{bc,wm}`) wrote per-episode JSON and bootstrap summaries.
+* **Tests:** existing suite (P6 files ignored) **1100 passed, 12 failed**, the same 12 tests that failed before P6 began (pre-existing: 9 `tests/release/test_rel_launcher.py`, 3 `tests/test_p3g0_gpu_bundle.py`). P6 tests (`-m "not slow"`): **465 passed, 2 skipped**, 10 slow deselected.
+* **GPU bundle:** `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz` (sha256 `68f5cef1…`). Built, NOT launched. Its dry-run sums to 10.58 GPU-h against a 20 GPU-h cap. The spec's full plan is 18.3 GPU-h (ESTIMATE, section 7) and needs the run plan extended before approval.
+
 ## P3-G0 update (2026-11-23, Lead-verified; details `docs/P3_G0_REPORT.md`)
 * **No GPU was used. No model was trained to a result.** Every training number is CPU_SMOKE_PLUMBING_ONLY.
 * **Tests:** final `make smoke` **859 passed, 0 failed, 0 skipped**, dataset PASS (`docs/logs/p3g0_lead_final_smoke2.log`). At the start of this package: 545 passed (`docs/logs/p3g0_lead_pre_smoke.log`).
