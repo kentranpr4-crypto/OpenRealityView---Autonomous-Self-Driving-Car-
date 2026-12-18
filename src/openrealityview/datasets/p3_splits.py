@@ -53,7 +53,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Mapping, Optional, Union
 
 __all__ = [
     "P3SplitError",
@@ -151,14 +151,22 @@ def split_scene_dirs(
     purpose: str,
     token: Optional[str] = None,
     root: Optional[Union[str, Path]] = None,
+    dataset_dir_map: Optional[Mapping[str, str]] = None,
 ) -> List[Path]:
-    """Scene directories of a split, after the policy check. See the module docstring."""
+    """Scene directories of a split, after the policy check. See the module docstring.
+
+    ``dataset_dir_map`` (optional, P3-G2 release layout) translates the manifest's ``dataset_dir`` string into another
+    path relative to ``root``: e.g. ``{"runs/p3g0/scenes/train": "data/train"}``. The manifest itself is never edited
+    (it stays byte-identical). A ``dataset_dir`` without a map entry is used unchanged (the default, as before).
+    """
     assert_split_allowed(manifest, split_name, purpose, token)
     entry = _entry(manifest, split_name)
     base = Path(root) if root is not None else _REPO_ROOT_DEFAULT
     ddir = entry.get("dataset_dir")
     if not ddir:
         raise P3SplitError(f"split {split_name!r} has no dataset_dir")
+    if dataset_dir_map:
+        ddir = dataset_dir_map.get(ddir, ddir)
     return [base / ddir / "scenes" / sc["scene_id"] for sc in entry.get("scenes", [])]
 
 

@@ -18,7 +18,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -56,13 +56,16 @@ class DataPolicyError(ValueError):
 
 
 def open_split(manifest: dict, split: str, purpose: str, *, max_scenes: Optional[int] = None,
-               root: Optional[Union[str, Path]] = None) -> List[Path]:
+               root: Optional[Union[str, Path]] = None,
+               dataset_dir_map: Optional[Mapping[str, str]] = None) -> List[Path]:
     """Scene directories of ``split`` for ``purpose``. Policy check first (raises for holdout / p26_test / wrong purpose).
 
     Scenes are sorted by directory name; ``max_scenes`` keeps the first N (documented, deterministic).
+    ``dataset_dir_map`` translates manifest dataset dirs to release-relative dirs (see ``split_scene_dirs``).
     """
     assert_split_allowed(manifest, split, purpose)
-    dirs = sorted(split_scene_dirs(manifest, split, purpose, root=root), key=lambda p: p.name)
+    dirs = sorted(split_scene_dirs(manifest, split, purpose, root=root, dataset_dir_map=dataset_dir_map),
+                  key=lambda p: p.name)
     if max_scenes is not None:
         dirs = dirs[: int(max_scenes)]
     missing = [str(d) for d in dirs if not (d / "metadata.json").is_file()]

@@ -75,6 +75,7 @@ def test_frozen_generator_hash_matches_manifest(man):
     assert h.code_tree_sha256(FROZEN_SRC) == man["frozen_generator"]["tree_sha256"]
 
 
+@pytest.mark.requires_p3_data
 def test_manifest_precedes_every_generated_file(man):
     """Acceptance 3: the manifest was written (UTC) before the first generated file existed."""
     created = man["created_utc"]
@@ -180,6 +181,7 @@ def test_holdout_directory_is_absent_and_its_scenes_do_not_exist(man):
     assert len(dirs) == len(man["splits"]["p3_holdout"]["scenes"]) and not any(d.exists() for d in dirs)
 
 
+@pytest.mark.requires_p3_data
 def test_generated_train_val_contain_no_holdout_seed_or_id(man):
     hold_seeds = set(man["splits"]["p3_holdout"]["seeds"])
     hold_ids = {sc["scene_id"] for sc in man["splits"]["p3_holdout"]["scenes"]}
@@ -191,6 +193,7 @@ def test_generated_train_val_contain_no_holdout_seed_or_id(man):
 
 # ---- (c) generated train/val data match the data lock; (e) older manifests verify ----------
 
+@pytest.mark.requires_p3_data
 def test_generated_data_matches_data_lock():
     assert LOCK.is_file(), "DATA_LOCK missing"
     lines = [ln for ln in LOCK.read_text(encoding="utf-8").splitlines() if ln.strip()]

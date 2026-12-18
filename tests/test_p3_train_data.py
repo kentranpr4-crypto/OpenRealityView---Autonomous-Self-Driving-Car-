@@ -32,6 +32,7 @@ def test_holdout_and_p26_test_are_refused_for_every_training_purpose(manifest):
             PD.open_split(manifest, split, purpose)
 
 
+@pytest.mark.requires_p3_data
 def test_train_and_val_are_allowed_for_their_purposes(manifest):
     tr = PD.open_split(manifest, "p3_train", "train")
     va = PD.open_split(manifest, "p3_val", "val")
@@ -47,6 +48,7 @@ def test_train_split_refuses_val_purpose_and_vice_versa(manifest):
         PD.open_split(manifest, "p3_val", "train")
 
 
+@pytest.mark.requires_p3_data
 def test_max_scenes_keeps_first_in_name_order(manifest):
     two = PD.open_split(manifest, "p3_train", "train", max_scenes=2)
     assert [d.name for d in two] == ["p3_train_4101", "p3_train_4102"]
@@ -76,6 +78,7 @@ def test_build_items_is_ordered_and_capped():
         PD.build_items(2, [[1]])
 
 
+@pytest.mark.requires_p3_data
 def test_dataset_hash_uses_lock_digests_and_is_stable(manifest):
     dirs = PD.open_split(manifest, "p3_train", "train", max_scenes=1)
     h1 = PD.dataset_hash(dirs)

@@ -182,6 +182,7 @@ def test_gpu_preflight_pure_decisions():
 
 # ------------------------------------------------------------------ one real CPU run (2 steps) and its manifest
 
+@pytest.mark.requires_p3_data
 def test_cpu_smoke_run_writes_labelled_outputs_and_a_complete_manifest(tmp_path):
     import types
 
@@ -207,6 +208,7 @@ def test_cpu_smoke_run_writes_labelled_outputs_and_a_complete_manifest(tmp_path)
     assert (out / "checkpoints" / "last.pt").is_file() and (out / "train_log.jsonl").is_file()
 
 
+@pytest.mark.requires_p3_data
 def test_resume_with_changed_config_is_refused_3_through_the_cli(tmp_path):
     import types
 

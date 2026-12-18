@@ -6,6 +6,7 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 /outputs/
+/dist/
 /datasets/
 *.ckpt
 *.pt
@@ -245,3 +246,10 @@ docs/release/INCLUDE_MANIFEST.tsv
 !/runs/p3g0/wheel_road_audit/scene_p26_tune_3102.json
 !/runs/p3g0/wheel_road_audit/scene_p26_tune_3103.json
 !/runs/p3g0/wheel_road_audit/scene_p26_tune_3104.json
+# P3-G2 release inputs (small, needed by `make gpu-package`; see docs/P3_G2_RELEASE_REPORT.md)
+!/runs/p3g2/data/PROVENANCE.json
+!/runs/p3g2/geometric_reference/README.md
+!/runs/p3g2/geometric_reference/REFERENCE_METRICS.json
+!/runs/p3g2/geometric_reference/per_frame.json
+!/runs/p3g2/geometric_reference/masks.npz
+!/runs/p3g2/audit/AUDIT_RESULTS.json

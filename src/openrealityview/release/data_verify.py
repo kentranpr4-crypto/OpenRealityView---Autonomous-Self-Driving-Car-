@@ -1,0 +1,1025 @@
+"""P3-G2 release data verification (read-only, CPU, no network).
+
+Verifies a P3 data release (or a staging root that mirrors the release layout with symlinks) against its pins:
+
+    python -m openrealityview.release.data_verify --root <release-root> --config <config.yaml> --out <report.json> [--quick]
+
+Paths in the config (``p3`` section) are resolved against ``--root``: ``manifest``, ``manifest_sha256``, ``scenes_root``,
+``data_lock``, ``data_lock_record``, ``dataset_dir_map`` (optional: ``provenance``, ``expected_scene_counts``,
+``expected_frames_per_scene``). The grid (``grid``) and the input/label lists (``data``) come from the same config.
+
+Checks (each recorded PASS/FAIL with detail in the JSON report):
+  C1 pins           manifest sha256 == config pin == sidecar; lock sha256 == lock record; generator tree pin.
+  C2 lock / files   every DATA_LOCK entry exists with the pinned sha256; no missing, corrupt, or unlisted file or dir.
+  C3 scene sets     exact scene set per split == manifest (12 train / 6 val); identities (ids, seeds, radius, weather,
+                    town) agree; frame ids contiguous; no holdout / previous-group directory or scene anywhere.
+  C4 overlap        no scene id or seed in two splits; no two scenes with identical content; no RGB file bytes shared
+                    by two scenes.
+  C5 camera sync    every frame has the required six cameras with its own frame id; capture-time skew <= 5 ms
+                    (datasets/replay.py DEFAULT_SKEW_TOLERANCE_S); sim time strictly increasing.
+  C6 calibration    six required cameras, valid flags, positive finite focal lengths, principal point inside the
+                    image, rotation orthonormal with det +1, sane mounting height and forward/backward direction.
+  C7 tensors        RGB size/mode, depth float16 (H, W), semantic/part/instance label ranges and modes, occupancy
+                    grid shape/extent/classes vs config, virtual views, actor and pose records.
+  C8 separation     config inference inputs disjoint from supervision-only and oracle-forbidden inputs; no target
+                    key in training.baseline.MODEL_INPUT_KEYS; no oracle key in timestamp.json.
+  C9 provenance     manifests/PROVENANCE.json label, pins, scene lists, and holdout "not generated / not shipped".
+
+Exit codes: 0 all checks PASS; 1 at least one check FAIL; 2 usage or config error (report still written when possible).
+``--quick`` keeps the full byte check of the lock and the full sync check, but decodes images and label files only
+for the first and last frame of each scene (presence of every file is still checked for every frame).
+
+The package imports only numpy, pyyaml, pillow and the standard library at module import time; the repository's
+``datasets.schema`` and ``training.baseline`` are imported lazily for C8 (no torch).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple
+
+import numpy as np
+import yaml
+from PIL import Image
+
+__all__ = ["SCHEMA", "PROVENANCE_LABEL", "verify_release", "main", "sha256_file", "check_se3"]
+
+SCHEMA = "p3_release_data_verify/1"
+PROVENANCE_LABEL = "PROCEDURAL_SYNTHETIC_OPENREALITYVIEW"
+REQUIRED_CAMERAS = ("front", "front_left", "front_right", "rear", "rear_left", "rear_right")
+OPTIONAL_CAMERAS = ("side_left", "side_right")
+P3_SPLITS = ("p3_train", "p3_val")
+DEFAULT_EXPECTED_SCENE_COUNTS = {"p3_train": 12, "p3_val": 6}
+DEFAULT_FRAMES_PER_SCENE = 20
+#: datasets/replay.py DEFAULT_SKEW_TOLERANCE_S (also the documented default in docs/DATASET_SCHEMA.md section 3.2).
+SKEW_TOLERANCE_S = 0.005
+#: datasets/synthetic.py SEMANTIC_CLASSES: 0 unlabeled/sky .. 8 curb.
+SEMANTIC_IDS = frozenset(range(9))
+VEHICLE_SEMANTIC_ID = 6
+#: datasets/oracle_schema.py PART_NONE, PART_BODY, PART_CABIN, PART_WHEEL.
+PART_IDS = frozenset({0, 1, 2, 3})
+#: training/data.py OCCUPANCY_CLASSES and the drivable channel.
+OCC_CLASS_IDS = frozenset({0, 1, 2})
+OCC_DRIVABLE_IDS = frozenset({0, 1})
+ROT_TOL = 1e-6
+#: Path or file-name tokens that must never appear in the release (data, manifests, outputs, config, approval).
+FORBIDDEN_NAME_TOKENS = ("holdout", "p26_test", "p26_tune", "p26_val", "p26_abl", "p25_tune", "p25_eval", "token")
+#: Top-level directories excluded from the NAME scan only (the data checks are never relaxed).
+#: - src, tests, docs, .git: code and documentation may name the holdout by design.
+#: - .venv-release: the release virtualenv created by setup_env.sh. It vendors third-party packages whose files are
+#:   legitimately named e.g. ``pip/_vendor/pygments/token.py``; scanning it made every real run exit 23 at stage C.
+#: - outputs: run directories written by the launcher and the trainer (logs, checkpoints, reports); their names are
+#:   generated by this release, and any secret they hold is caught by the results-archive secret scan instead.
+#: NOT excluded (still scanned): data/, manifests/, config/, approval/ and every other top-level entry. No approval
+#: file name contains a forbidden token (gpu_approval.json, APPROVAL_TEMPLATE.json), so approval/ needs no exclusion.
+NAME_SCAN_EXCLUDE = ("src", "tests", "docs", ".git", ".venv-release", "outputs")
+ORACLE_KEY_TOKENS = ("actor", "virtual", "target", "depth", "semantic", "instance", "occupancy", "teacher", "lidar",
+                     "part", "label")
+TARGET_TOKENS = ORACLE_KEY_TOKENS + ("gt", "drivable", "dynamic", "mask", "observable", "uncertainty")
+TIMESTAMP_KEYS = frozenset({"schema_version", "frame_id", "sim_time_s", "ego", "cameras"})
+MAX_ERRORS_PER_CHECK = 50
+
+
+# --------------------------------------------------------------------------------------------- small helpers
+
+def sha256_file(path: Path) -> str:
+    """Streaming sha256 (1 MiB chunks)."""
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_se3(T: Any) -> Optional[str]:
+    """None if ``T`` is a finite proper rigid 4x4 transform, else a short reason."""
+    try:
+        A = np.asarray(T, dtype=float)
+    except (TypeError, ValueError):
+        return "not a numeric matrix"
+    if A.shape != (4, 4):
+        return f"shape {A.shape} != (4, 4)"
+    if not np.all(np.isfinite(A)):
+        return "non-finite entries"
+    if np.max(np.abs(A[3] - np.array([0.0, 0.0, 0.0, 1.0]))) > 1e-9:
+        return "bottom row is not [0, 0, 0, 1]"
+    R = A[:3, :3]
+    dev = float(np.max(np.abs(R.T @ R - np.eye(3))))
+    if dev > ROT_TOL:
+        return f"rotation not orthonormal (max deviation {dev:.2e})"
+    det = float(np.linalg.det(R))
+    if abs(det - 1.0) > ROT_TOL:
+        return f"det(R) = {det:.9f} != +1"
+    return None
+
+
+def _is_finite_number(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x))
+
+
+def _walk(base: Path) -> Iterator[Tuple[str, List[str], List[str]]]:
+    """os.walk that follows directory symlinks (staging roots use them) and never descends into a cycle."""
+    for dirpath, dirnames, filenames in os.walk(base, followlinks=True):
+        ancestors = set()
+        p = Path(dirpath)
+        for a in [p, *p.parents]:
+            try:
+                ancestors.add(os.path.realpath(a))
+            except OSError:
+                pass
+        dirnames[:] = [d for d in dirnames if os.path.realpath(os.path.join(dirpath, d)) not in ancestors]
+        yield dirpath, dirnames, filenames
+
+
+class _Report:
+    """Collects check results. Each check returns (ok, detail, measured, errors)."""
+
+    def __init__(self) -> None:
+        self.checks: List[Dict[str, Any]] = []
+
+    def run(self, cid: str, title: str, fn: Callable[[], Tuple[bool, str, Dict[str, Any], List[str]]]) -> bool:
+        t0 = time.perf_counter()
+        try:
+            ok, detail, measured, errors = fn()
+        except Exception as exc:  # a crash is a FAIL with the exception, never a silent pass
+            tb = traceback.format_exc(limit=3).strip().splitlines()[-1]
+            ok, detail, measured, errors = False, f"exception: {type(exc).__name__}: {exc}", {}, [tb]
+        dt = time.perf_counter() - t0
+        self.checks.append({
+            "id": cid,
+            "title": title,
+            "status": "PASS" if ok else "FAIL",
+            "detail": detail,
+            "measured": measured,
+            "n_errors": len(errors),
+            "errors": errors[:MAX_ERRORS_PER_CHECK],
+            "seconds": round(dt, 3),
+        })
+        return ok
+
+
+class _Ctx:
+    """Shared state between checks (paths, parsed manifest, lock digests, per-scene records)."""
+
+    def __init__(self, root: Path, cfg: Dict[str, Any], quick: bool) -> None:
+        self.root = root
+        self.cfg = cfg
+        self.quick = quick
+        p3 = cfg["p3"]
+        self.p3 = p3
+        self.manifest_path = root / p3["manifest"]
+        self.pin = str(p3["manifest_sha256"]).lower()
+        self.lock_path = root / p3["data_lock"]
+        self.record_path = root / p3["data_lock_record"]
+        self.scenes_root = root / p3["scenes_root"]
+        self.dmap: Dict[str, str] = dict(p3["dataset_dir_map"])
+        self.provenance_path = root / p3.get("provenance", "manifests/PROVENANCE.json")
+        self.expected_counts = dict(p3.get("expected_scene_counts", DEFAULT_EXPECTED_SCENE_COUNTS))
+        self.expected_frames = int(p3.get("expected_frames_per_scene", DEFAULT_FRAMES_PER_SCENE))
+        grid = cfg["grid"]
+        self.grid = grid
+        self.grid_rows = int(round((float(grid["x_max"]) - float(grid["x_min"])) / float(grid["resolution"])))
+        self.grid_cols = int(round((float(grid["y_max"]) - float(grid["y_min"])) / float(grid["resolution"])))
+        self.manifest: Dict[str, Any] = {}
+        self.manifest_sha = ""
+        self.lock: Dict[str, str] = {}
+        self.record: Dict[str, Any] = {}
+        self.lock_sha = ""
+        self.disk: Dict[str, Path] = {}
+        self.disk_dirs: Set[str] = set()
+        self.digests: Dict[str, str] = {}
+        #: split name -> (split_dir relative to scenes_root, absolute split dir, [scene ids in manifest order])
+        self.splits: Dict[str, Tuple[str, Path, List[str]]] = {}
+        self.scene_meta: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        self.frames_checked = 0
+        self.files_decoded = 0
+
+    def rel_split_dir(self, split: str) -> str:
+        return self.splits[split][0]
+
+    def scene_dir(self, split: str, sid: str) -> Path:
+        return self.splits[split][1] / "scenes" / sid
+
+    def scene_list(self) -> Iterator[Tuple[str, str, Path]]:
+        for split in P3_SPLITS:
+            if split not in self.splits:
+                continue
+            _, _, ids = self.splits[split]
+            for sid in ids:
+                yield split, sid, self.scene_dir(split, sid)
+
+    def frame_dirs(self, scene: Path) -> List[Path]:
+        d = scene / "frames"
+        return sorted((p for p in d.iterdir() if p.is_dir()), key=lambda p: p.name) if d.is_dir() else []
+
+
+# --------------------------------------------------------------------------------------------- checks
+
+def _c1_pins(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    m: Dict[str, Any] = {"pinned_manifest_sha256": ctx.pin}
+    if not ctx.manifest_path.is_file():
+        errs.append(f"manifest missing: {ctx.p3['manifest']}")
+    else:
+        ctx.manifest_sha = sha256_file(ctx.manifest_path)
+        m["manifest_sha256"] = ctx.manifest_sha
+        if ctx.manifest_sha != ctx.pin:
+            errs.append(f"manifest sha256 {ctx.manifest_sha} != config pin {ctx.pin}")
+        side = ctx.manifest_path.with_suffix(".sha256")
+        if not side.is_file():
+            errs.append(f"manifest sidecar missing: {side.name}")
+        else:
+            side_sha = side.read_text(encoding="utf-8").split()[0].lower()
+            m["sidecar_sha256"] = side_sha
+            if side_sha != ctx.manifest_sha:
+                errs.append(f"sidecar {side.name} pins {side_sha}, file is {ctx.manifest_sha}")
+        try:
+            ctx.manifest = json.loads(ctx.manifest_path.read_text(encoding="utf-8"))
+            if ctx.manifest.get("schema") != "p3_split_manifest/1":
+                errs.append(f"manifest schema {ctx.manifest.get('schema')!r}")
+        except (ValueError, UnicodeDecodeError) as exc:
+            errs.append(f"manifest is not valid JSON: {exc}")
+    if not ctx.lock_path.is_file():
+        errs.append(f"DATA_LOCK missing: {ctx.p3['data_lock']}")
+    else:
+        ctx.lock_sha = sha256_file(ctx.lock_path)
+        m["lock_sha256"] = ctx.lock_sha
+    if not ctx.record_path.is_file():
+        errs.append(f"lock record missing: {ctx.p3['data_lock_record']}")
+    else:
+        try:
+            ctx.record = json.loads(ctx.record_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errs.append(f"lock record is not valid JSON: {exc}")
+        if ctx.record:
+            if ctx.lock_sha and ctx.record.get("lock_sha256") != ctx.lock_sha:
+                errs.append(f"lock record pins {ctx.record.get('lock_sha256')}, lock file is {ctx.lock_sha}")
+            if ctx.record.get("manifest_sha256") != ctx.pin:
+                errs.append(f"lock record manifest_sha256 {ctx.record.get('manifest_sha256')} != pin")
+            fg = (ctx.manifest.get("frozen_generator") or {}) if ctx.manifest else {}
+            if fg.get("tree_sha256") and ctx.record.get("generator_tree_sha256") != fg.get("tree_sha256"):
+                errs.append("lock record generator_tree_sha256 differs from the manifest frozen_generator pin")
+            m["generator_tree_sha256"] = ctx.record.get("generator_tree_sha256")
+    return (not errs), ("pins agree" if not errs else f"{len(errs)} pin problem(s)"), m, errs
+
+
+def _parse_lock(ctx: _Ctx) -> Tuple[Dict[str, str], List[str]]:
+    lock: Dict[str, str] = {}
+    errs: List[str] = []
+    for n, line in enumerate(ctx.lock_path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        parts = line.split(None, 1)
+        if len(parts) != 2 or len(parts[0]) != 64 or any(c not in "0123456789abcdef" for c in parts[0]):
+            errs.append(f"lock line {n}: not '<sha256>  <path>'")
+            continue
+        rel = parts[1].strip()
+        if rel in lock:
+            errs.append(f"lock line {n}: duplicate entry {rel}")
+            continue
+        if not (rel.startswith("train/") or rel.startswith("val/")):
+            errs.append(f"lock line {n}: entry outside train/ and val/: {rel}")
+        lock[rel] = parts[0]
+    return lock, errs
+
+
+def _c2_lock_files(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    if not ctx.lock_path.is_file():
+        return False, "DATA_LOCK missing; cannot verify files", {}, ["no lock"]
+    ctx.lock, errs = _parse_lock(ctx)
+    base = ctx.scenes_root
+    if not base.is_dir():
+        return False, f"scenes root missing: {base}", {}, [f"scenes root {base} missing"]
+    for dirpath, _dirs, files in _walk(base):
+        rel_dir = os.path.relpath(dirpath, base)
+        if rel_dir != ".":
+            ctx.disk_dirs.add(Path(rel_dir).as_posix())
+        for f in files:
+            full = Path(dirpath) / f
+            ctx.disk[(Path(rel_dir) / f).as_posix() if rel_dir != "." else f] = full
+    lock_set, disk_set = set(ctx.lock), set(ctx.disk)
+    missing = sorted(lock_set - disk_set)
+    extra = sorted(disk_set - lock_set)
+    lock_dirs: Set[str] = set()
+    for rel in ctx.lock:
+        parts = rel.split("/")
+        for k in range(1, len(parts)):
+            lock_dirs.add("/".join(parts[:k]))
+    extra_dirs = sorted(ctx.disk_dirs - lock_dirs)
+    corrupt: List[str] = []
+    total_bytes = 0
+    for rel in sorted(lock_set & disk_set):
+        actual = sha256_file(ctx.disk[rel])
+        ctx.digests[rel] = actual
+        total_bytes += ctx.disk[rel].stat().st_size
+        if actual != ctx.lock[rel]:
+            corrupt.append(f"{rel}: sha256 {actual[:12]} != lock {ctx.lock[rel][:12]}")
+    for rel in missing:
+        errs.append(f"missing: {rel}")
+    for rel in corrupt:
+        errs.append(f"corrupt: {rel}")
+    for rel in extra:
+        errs.append(f"unlisted (extra) file: {rel}")
+    for d in extra_dirs:
+        errs.append(f"unlisted (extra) directory: {d}")
+    ok = not errs
+    measured = {
+        "lock_entries": len(ctx.lock),
+        "files_on_disk": len(ctx.disk),
+        "files_verified_sha256": len(ctx.digests),
+        "missing": len(missing),
+        "corrupt": len(corrupt),
+        "extra": len(extra),
+        "extra_dirs": len(extra_dirs),
+        "bytes_hashed": total_bytes,
+    }
+    detail = (f"{len(ctx.digests)}/{len(ctx.lock)} lock entries hashed and matched; {len(missing)} missing, "
+              f"{len(corrupt)} corrupt, {len(extra)} unlisted files, {len(extra_dirs)} unlisted dirs")
+    return ok, detail, measured, errs
+
+
+def _c3_scene_sets(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    if not ctx.manifest:
+        return False, "manifest not loaded (C1)", {}, ["no manifest"]
+    splits_m = ctx.manifest.get("splits", {})
+    measured: Dict[str, Any] = {}
+    top_expected: Set[str] = set()
+    for split in P3_SPLITS:
+        entry = splits_m.get(split)
+        if entry is None:
+            errs.append(f"manifest has no split {split}")
+            continue
+        ids = [str(sc["scene_id"]) for sc in entry.get("scenes", [])]
+        want = int(ctx.expected_counts.get(split, -1))
+        if len(ids) != want:
+            errs.append(f"{split}: manifest lists {len(ids)} scenes, expected {want}")
+        ddir = entry.get("dataset_dir", "")
+        if ddir not in ctx.dmap:
+            errs.append(f"{split}: dataset_dir {ddir!r} not in dataset_dir_map")
+            continue
+        rel_dir = ctx.dmap[ddir]
+        top_expected.add(Path(rel_dir).parts[-1] if len(Path(rel_dir).parts) else rel_dir)
+        abs_dir = ctx.root / rel_dir
+        # The split dir is <scenes_root>/<name>: the mapping must land inside the scenes root.
+        try:
+            rel_to_scenes = Path(abs_dir).relative_to(ctx.scenes_root).as_posix()
+        except ValueError:
+            errs.append(f"{split}: mapped dir {rel_dir} is outside scenes_root {ctx.p3['scenes_root']}")
+            continue
+        ctx.splits[split] = (rel_to_scenes, abs_dir, ids)
+        found = sorted(p.name for p in (abs_dir / "scenes").iterdir() if p.is_dir()) if (abs_dir / "scenes").is_dir() else []
+        missing = sorted(set(ids) - set(found))
+        extra = sorted(set(found) - set(ids))
+        if missing:
+            errs.append(f"{split}: manifest scenes absent: {missing}")
+        if extra:
+            errs.append(f"{split}: scene directories not in the manifest: {extra}")
+        if len(set(ids)) != len(ids):
+            errs.append(f"{split}: duplicate scene ids in the manifest")
+        measured[f"{split}_scenes_on_disk"] = len(found)
+        split_params = _read_json(abs_dir / "SCENE_PARAMS.json", errs)
+        params_by_id = {}
+        if split_params is not None:
+            if split_params.get("split", split) != split:
+                errs.append(f"{split}: SCENE_PARAMS.json split field is {split_params.get('split')!r}")
+            for sc in split_params.get("scenes", []):
+                params_by_id[str(sc.get("scene_id"))] = sc
+            if sorted(params_by_id) != sorted(ids):
+                errs.append(f"{split}: SCENE_PARAMS.json scene ids differ from the manifest")
+        m_by_id = {str(sc["scene_id"]): sc for sc in entry.get("scenes", [])}
+        for sid in ids:
+            sd = abs_dir / "scenes" / sid
+            meta = _read_json(sd / "metadata.json", errs)
+            if meta is None:
+                continue
+            ctx.scene_meta[(split, sid)] = meta
+            msc = m_by_id.get(sid, {})
+            if meta.get("scene_id") != sid:
+                errs.append(f"{sid}: metadata.json scene_id {meta.get('scene_id')!r}")
+            if meta.get("split") != split:
+                errs.append(f"{sid}: metadata.json split {meta.get('split')!r} != {split}")
+            if int(meta.get("seed", -1)) != int(msc.get("seed", -2)):
+                errs.append(f"{sid}: seed {meta.get('seed')} != manifest {msc.get('seed')}")
+            if meta.get("weather") != msc.get("weather"):
+                errs.append(f"{sid}: weather {meta.get('weather')!r} != manifest {msc.get('weather')!r}")
+            if meta.get("town") != msc.get("town"):
+                errs.append(f"{sid}: town {meta.get('town')!r} != manifest {msc.get('town')!r}")
+            sp = params_by_id.get(sid)
+            if sp is None:
+                errs.append(f"{sid}: no SCENE_PARAMS entry")
+            else:
+                if int(sp.get("seed", -1)) != int(msc.get("seed", -2)):
+                    errs.append(f"{sid}: SCENE_PARAMS seed {sp.get('seed')} != manifest {msc.get('seed')}")
+                for key in ("road_radius_m", "ego_v0_mps"):
+                    a, b = sp.get(key), msc.get(key)
+                    if (a is None) != (b is None) or (a is not None and abs(float(a) - float(b)) > 1e-9):
+                        errs.append(f"{sid}: SCENE_PARAMS {key} {a} != manifest {b}")
+                if sp.get("town") != msc.get("town"):
+                    errs.append(f"{sid}: SCENE_PARAMS town {sp.get('town')!r} != manifest {msc.get('town')!r}")
+                if sp.get("n_frames") is not None and int(sp["n_frames"]) != ctx.expected_frames:
+                    errs.append(f"{sid}: SCENE_PARAMS n_frames {sp['n_frames']} != {ctx.expected_frames}")
+            frames = ctx.frame_dirs(sd)
+            fids = [int(p.name) for p in frames if p.name.isdigit()]
+            if fids != list(range(ctx.expected_frames)):
+                errs.append(f"{sid}: frame ids {fids[:3]}..{fids[-3:]} (n={len(fids)}) are not 0..{ctx.expected_frames - 1}")
+            ctx.frames_checked += len(fids)
+    # Holdout / previous-group identities: no scene id, seed or directory from them may be shipped.
+    forbidden_ids: Dict[str, str] = {}
+    forbidden_seeds: Dict[int, str] = {}
+    for group, entry in list(splits_m.items()) + list((ctx.manifest.get("previous_groups") or {}).items()):
+        if group in P3_SPLITS:
+            continue
+        for sc in entry.get("scenes", []):
+            forbidden_ids[str(sc["scene_id"])] = group
+        for s in entry.get("seeds", []) or []:
+            forbidden_seeds[int(s)] = group
+    shipped_forbidden = []
+    for split in P3_SPLITS:
+        if split not in ctx.splits:
+            continue
+        for sid in ctx.splits[split][2]:
+            if sid in forbidden_ids:
+                shipped_forbidden.append(f"{sid} ({forbidden_ids[sid]})")
+            meta = ctx.scene_meta.get((split, sid), {})
+            if int(meta.get("seed", -1)) in forbidden_seeds:
+                shipped_forbidden.append(f"{sid} seed {meta.get('seed')} ({forbidden_seeds[int(meta['seed'])]})")
+    for item in shipped_forbidden:
+        errs.append(f"forbidden scene shipped: {item}")
+    # The scenes root may hold only the P3 split directories (no holdout, p26 or test directory).
+    top_names = sorted(p.name for p in ctx.scenes_root.iterdir()) if ctx.scenes_root.is_dir() else []
+    unexpected_top = sorted(set(top_names) - top_expected)
+    for name in unexpected_top:
+        errs.append(f"unexpected entry at scenes root: {name}")
+    if "holdout" in [n.lower() for n in top_names]:
+        errs.append("holdout directory present at scenes root")
+    name_hits = _forbidden_name_hits(ctx.root)
+    for hit in name_hits:
+        errs.append(f"forbidden name in release: {hit}")
+    if (ctx.root / ".local").exists():
+        errs.append(".local/ exists in the release (holdout token and approval state must never ship)")
+    measured.update({"forbidden_name_hits": len(name_hits), "frames_checked": ctx.frames_checked,
+                     "scenes_root_entries": top_names})
+    ok = not errs
+    n_scenes = sum(len(v[2]) for v in ctx.splits.values())
+    detail = (f"{n_scenes} scenes: exact sets {'match' if ok else 'DO NOT match'} the manifest; "
+              f"forbidden names/scenes: {len(name_hits) + len(shipped_forbidden)}")
+    return ok, detail, measured, errs
+
+
+def _read_json(path: Path, errs: List[str]) -> Optional[Dict[str, Any]]:
+    if not path.is_file():
+        errs.append(f"missing JSON: {path}")
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        errs.append(f"invalid JSON {path}: {exc}")
+        return None
+
+
+def _forbidden_name_hits(root: Path) -> List[str]:
+    hits: List[str] = []
+    for dirpath, dirnames, filenames in _walk(root):
+        rel = os.path.relpath(dirpath, root)
+        top = rel.split(os.sep)[0] if rel != "." else ""
+        if top in NAME_SCAN_EXCLUDE:
+            dirnames[:] = []
+            continue
+        if top == "":
+            dirnames[:] = [d for d in dirnames if d not in NAME_SCAN_EXCLUDE]
+        for name in dirnames + filenames:
+            low = name.lower()
+            if any(tok in low for tok in FORBIDDEN_NAME_TOKENS):
+                hits.append((Path(rel) / name).as_posix() if rel != "." else name)
+    return sorted(set(hits))
+
+
+def _c4_overlap(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    if not ctx.splits:
+        return False, "no splits resolved (C3)", {}, ["no splits"]
+    ids_by_split = {s: set(v[2]) for s, v in ctx.splits.items()}
+    seeds_by_split: Dict[str, Set[int]] = {}
+    for (split, _sid), meta in ctx.scene_meta.items():
+        seeds_by_split.setdefault(split, set()).add(int(meta.get("seed", -1)))
+    names = sorted(ids_by_split)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            common = ids_by_split[a] & ids_by_split[b]
+            if common:
+                errs.append(f"scene id in two splits {a}/{b}: {sorted(common)}")
+            cseeds = seeds_by_split.get(a, set()) & seeds_by_split.get(b, set())
+            if cseeds:
+                errs.append(f"seed in two splits {a}/{b}: {sorted(cseeds)}")
+    # Per-scene content digest over lock lines (scene prefix stripped), grouped in one pass.
+    members: Dict[Tuple[str, str], List[str]] = {}
+    rgb_owners: Dict[str, Set[Tuple[str, str]]] = {}
+    rgb_within: Dict[str, int] = {}
+    for rel, sha in ctx.lock.items():
+        parts = rel.split("/")
+        if len(parts) < 4 or parts[1] != "scenes":
+            continue
+        key = (parts[0], parts[2])
+        members.setdefault(key, []).append(f"{sha}  {'/'.join(parts[3:])}")
+        if len(parts) >= 6 and parts[3] == "frames" and parts[5] == "rgb" and rel.endswith(".jpg"):
+            rgb_owners.setdefault(sha, set()).add(key)
+            rgb_within[sha] = rgb_within.get(sha, 0) + 1
+    digest_owner: Dict[str, Tuple[str, str]] = {}
+    for key in sorted(members):
+        dg = hashlib.sha256("\n".join(sorted(members[key])).encode("utf-8")).hexdigest()
+        if dg in digest_owner:
+            errs.append(f"identical content: {key[1]} and {digest_owner[dg][1]}")
+        else:
+            digest_owner[dg] = key
+    shared_rgb = [(sha, owners) for sha, owners in rgb_owners.items() if len(owners) > 1]
+    for sha, owners in shared_rgb[:MAX_ERRORS_PER_CHECK]:
+        errs.append(f"RGB bytes {sha[:12]} shared by scenes {sorted(o[1] for o in owners)}")
+    within = sum(1 for sha, n in rgb_within.items() if n > 1 and len(rgb_owners.get(sha, ())) == 1)
+    measured = {
+        "scenes_compared": len(members),
+        "scene_content_digests_unique": len(digest_owner) == len(members),
+        "shared_rgb_across_scenes": len(shared_rgb),
+        "identical_rgb_within_one_scene": within,
+        "rgb_files_compared": sum(rgb_within.values()),
+    }
+    ok = not errs
+    detail = (f"{len(members)} scenes: disjoint ids and seeds across splits; "
+              f"{len(digest_owner)} unique content digests; {len(shared_rgb)} RGB bytes shared across scenes")
+    return ok, detail, measured, errs
+
+
+def _c5_sync(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    max_skew = 0.0
+    max_sim_dev = 0.0
+    n_frames = 0
+    for split, sid, sd in ctx.scene_list():
+        prev_t: Optional[float] = None
+        for fdir in ctx.frame_dirs(sd):
+            fid = int(fdir.name)
+            ts = _read_json(fdir / "timestamp.json", errs)
+            n_frames += 1
+            if ts is None:
+                continue
+            where = f"{sid}/frames/{fdir.name}"
+            if ts.get("frame_id") != fid:
+                errs.append(f"{where}: timestamp frame_id {ts.get('frame_id')} != directory")
+            sim = ts.get("sim_time_s")
+            if not _is_finite_number(sim):
+                errs.append(f"{where}: sim_time_s not finite")
+                continue
+            if prev_t is not None and not sim > prev_t:
+                errs.append(f"{where}: sim_time_s {sim} not strictly increasing")
+            prev_t = float(sim)
+            cams = ts.get("cameras") or {}
+            names = set(cams)
+            miss = [c for c in REQUIRED_CAMERAS if c not in names]
+            extra = sorted(names - set(REQUIRED_CAMERAS) - set(OPTIONAL_CAMERAS))
+            if miss:
+                errs.append(f"{where}: cameras missing from timestamp: {miss}")
+            if extra:
+                errs.append(f"{where}: unexpected camera stamps: {extra}")
+            times = []
+            for cam in sorted(names):
+                st = cams[cam]
+                if st.get("frame_id") != fid:
+                    errs.append(f"{where}: camera {cam} frame_id {st.get('frame_id')} != {fid}")
+                t = st.get("capture_time_s")
+                if not _is_finite_number(t):
+                    errs.append(f"{where}: camera {cam} capture_time_s not finite")
+                    continue
+                times.append(float(t))
+                max_sim_dev = max(max_sim_dev, abs(float(t) - float(sim)))
+            if times:
+                max_skew = max(max_skew, max(times) - min(times))
+            for cam in REQUIRED_CAMERAS:
+                if not (fdir / "rgb" / f"{cam}.jpg").is_file():
+                    errs.append(f"{where}: rgb/{cam}.jpg missing")
+            ego_T = ((ts.get("ego") or {}).get("T_world_ego") or {}).get("T")
+            bad = check_se3(ego_T) if ego_T is not None else "T_world_ego missing"
+            if bad:
+                errs.append(f"{where}: ego pose: {bad}")
+    if max_skew > SKEW_TOLERANCE_S:
+        errs.append(f"capture skew {max_skew:.6f} s > tolerance {SKEW_TOLERANCE_S} s (somewhere in the release)")
+    measured = {"frames": n_frames, "max_capture_skew_s": max_skew, "tolerance_s": SKEW_TOLERANCE_S,
+                "max_abs_capture_minus_sim_time_s": max_sim_dev}
+    ok = not errs
+    detail = (f"{n_frames} frames; max capture skew {max_skew * 1e3:.3f} ms (tolerance "
+              f"{SKEW_TOLERANCE_S * 1e3:.0f} ms); all six cameras stamped with the frame id")
+    return ok, detail, measured, errs
+
+
+def _c6_calibration(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    n_cams = 0
+    fx_range = [math.inf, -math.inf]
+    heights = [math.inf, -math.inf]
+    for split, sid, sd in ctx.scene_list():
+        cal = _read_json(sd / "calibration.json", errs)
+        if cal is None:
+            continue
+        cams = cal.get("cameras") or {}
+        missing = [c for c in REQUIRED_CAMERAS if c not in cams]
+        extra = sorted(set(cams) - set(REQUIRED_CAMERAS) - set(OPTIONAL_CAMERAS))
+        if missing:
+            errs.append(f"{sid}: calibration lacks {missing}")
+        if extra:
+            errs.append(f"{sid}: calibration has unexpected cameras {extra}")
+        for cam, c in cams.items():
+            n_cams += 1
+            where = f"{sid}/{cam}"
+            if c.get("valid") is not True:
+                errs.append(f"{where}: valid flag is not true")
+            intr = c.get("intrinsics") or {}
+            try:
+                W, H = int(intr["width"]), int(intr["height"])
+            except (KeyError, TypeError, ValueError):
+                errs.append(f"{where}: intrinsics width/height missing")
+                continue
+            if W <= 0 or H <= 0:
+                errs.append(f"{where}: image size {W}x{H}")
+            for key in ("fx", "fy"):
+                v = intr.get(key)
+                if not _is_finite_number(v) or float(v) <= 0:
+                    errs.append(f"{where}: {key}={v} is not a positive finite focal length")
+                elif key == "fx":
+                    fx_range = [min(fx_range[0], float(v)), max(fx_range[1], float(v))]
+            for key in ("cx", "cy"):
+                v = intr.get(key)
+                lim = W if key == "cx" else H
+                if not _is_finite_number(v) or not (0 <= float(v) <= lim):
+                    errs.append(f"{where}: principal point {key}={v} outside the image")
+            dist = intr.get("distortion") or {}
+            if not all(_is_finite_number(v) for v in dist.values()):
+                errs.append(f"{where}: distortion has non-finite values")
+            T_rec = c.get("T_ego_camera") or {}
+            T = T_rec.get("T")
+            bad = check_se3(T) if T is not None else "T_ego_camera missing"
+            if bad:
+                errs.append(f"{where}: T_ego_camera: {bad}")
+                continue
+            A = np.asarray(T, dtype=float)
+            z_height = float(A[2, 3])
+            heights = [min(heights[0], z_height), max(heights[1], z_height)]
+            if not (0.3 <= z_height <= 3.0):
+                errs.append(f"{where}: mounting height {z_height:.2f} m outside 0.3-3.0 m")
+            fwd = float(A[0, 2])  # optical (z) axis expressed in ego: x component
+            if cam.startswith("front") and not fwd > 0.3:
+                errs.append(f"{where}: optical axis x-component {fwd:.2f} (front camera must look forward)")
+            if cam.startswith("rear") and not fwd < -0.3:
+                errs.append(f"{where}: optical axis x-component {fwd:.2f} (rear camera must look backward)")
+    measured = {"camera_records": n_cams,
+                "fx_range_px": [None if math.isinf(fx_range[0]) else fx_range[0],
+                                None if math.isinf(fx_range[1]) else fx_range[1]],
+                "mount_height_range_m": [None if math.isinf(heights[0]) else heights[0],
+                                         None if math.isinf(heights[1]) else heights[1]]}
+    ok = not errs
+    detail = f"{n_cams} camera records; focal lengths and extrinsics {'valid' if ok else 'INVALID'}"
+    return ok, detail, measured, errs
+
+
+def _load_actor_ids(path: Path, errs: List[str], where: str) -> Optional[Set[int]]:
+    recs = _read_json(path, errs)
+    if recs is None:
+        return None
+    if not isinstance(recs, list):
+        errs.append(f"{where}: actors.json is not a list")
+        return None
+    ids: Set[int] = set()
+    for a in recs:
+        if not isinstance(a, dict) or not isinstance(a.get("actor_id"), int):
+            errs.append(f"{where}: actor record without integer actor_id")
+            continue
+        if a["actor_id"] in ids:
+            errs.append(f"{where}: duplicate actor_id {a['actor_id']}")
+        ids.add(a["actor_id"])
+        ext = a.get("extent_m")
+        if not (isinstance(ext, list) and len(ext) == 3 and all(_is_finite_number(v) for v in ext)):
+            errs.append(f"{where}: actor {a['actor_id']} extent_m malformed")
+        bad = check_se3((a.get("T_world_actor") or {}).get("T")) if isinstance(a.get("T_world_actor"), dict) else "missing"
+        if bad:
+            errs.append(f"{where}: actor {a['actor_id']} T_world_actor: {bad}")
+    return ids
+
+
+def _decode_check(path: Path, mode: str, size: Tuple[int, int], errs: List[str], where: str) -> Optional[np.ndarray]:
+    try:
+        with Image.open(path) as im:
+            if im.mode != mode:
+                errs.append(f"{where}: mode {im.mode} != {mode}")
+            if im.size != size:
+                errs.append(f"{where}: size {im.size} != {size} (W, H)")
+            arr = np.asarray(im.copy())
+    except (OSError, ValueError) as exc:
+        errs.append(f"{where}: undecodable ({exc})")
+        return None
+    return arr
+
+
+def _c7_tensors(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    n_decoded = 0
+    n_frames_full = 0
+    n_frames_checked = 0
+    g = ctx.grid
+    want_occ_extent = np.array([float(g["x_min"]), float(g["x_max"]), float(g["y_min"]), float(g["y_max"]),
+                                float(g["resolution"])])
+    for split, sid, sd in ctx.scene_list():
+        cal = _read_json(sd / "calibration.json", [])
+        if cal is None:
+            errs.append(f"{sid}: calibration unreadable (C6)")
+            continue
+        sizes = {c: (int(v["intrinsics"]["width"]), int(v["intrinsics"]["height"]))
+                 for c, v in cal.get("cameras", {}).items() if isinstance(v, dict) and "intrinsics" in v}
+        frames = ctx.frame_dirs(sd)
+        if not frames:
+            errs.append(f"{sid}: no frames")
+            continue
+        sample = frames if not ctx.quick else [frames[0], frames[-1]]
+        for fdir in frames:
+            tg = fdir / "targets"
+            # presence of every target file, every frame (cheap, independent of --quick)
+            for cam in REQUIRED_CAMERAS:
+                for sub in ("depth/%s.npz", "semantic/%s.png", "instance/%s.png", "part/%s.png"):
+                    if not (tg / (sub % cam)).is_file():
+                        errs.append(f"{sid}/{fdir.name}: missing targets/{sub % cam}")
+            for fname in ("occupancy.npz", "actors.json", "virtual_poses.json"):
+                if not (tg / fname).is_file():
+                    errs.append(f"{sid}/{fdir.name}: missing targets/{fname}")
+        for fdir in sample:
+            n_frames_checked += 1
+            where0 = f"{sid}/{fdir.name}"
+            tg = fdir / "targets"
+            actor_ids = _load_actor_ids(tg / "actors.json", errs, where0)
+            if actor_ids is None:
+                actor_ids = set()
+            poses = _read_json(tg / "virtual_poses.json", errs) or []
+            pose_size = {}
+            for p in poses if isinstance(poses, list) else []:
+                if not isinstance(p, dict) or "pose_id" not in p:
+                    errs.append(f"{where0}: virtual pose without pose_id")
+                    continue
+                pose_size[p["pose_id"]] = (int(p.get("width", -1)), int(p.get("height", -1)))
+                bad = check_se3((p.get("T_world_virtual") or {}).get("T"))
+                if bad:
+                    errs.append(f"{where0}: virtual pose {p['pose_id']}: {bad}")
+            vdir = tg / "virtual_rgb"
+            vfiles = sorted(f.stem for f in vdir.glob("*.jpg")) if vdir.is_dir() else []
+            if sorted(vfiles) != sorted(pose_size):
+                errs.append(f"{where0}: virtual_rgb {vfiles} != virtual_poses {sorted(pose_size)}")
+            for pid in vfiles:
+                if pid in pose_size:
+                    n_decoded += 1
+                    _decode_check(vdir / f"{pid}.jpg", "RGB", pose_size[pid], errs, f"{where0}/virtual_rgb/{pid}")
+            # occupancy
+            occ_path = tg / "occupancy.npz"
+            try:
+                with np.load(occ_path, allow_pickle=False) as z:
+                    keys = set(z.files)
+                    grid = np.asarray(z["grid"])
+                    extent = np.asarray(z["extent"])
+            except (OSError, ValueError, KeyError) as exc:
+                errs.append(f"{where0}: occupancy.npz unreadable ({exc})")
+                grid = None
+            if grid is not None:
+                n_decoded += 1
+                if keys != {"grid", "extent"}:
+                    errs.append(f"{where0}: occupancy keys {sorted(keys)} != ['extent', 'grid']")
+                if grid.shape != (2, ctx.grid_rows, ctx.grid_cols) or grid.dtype != np.uint8:
+                    errs.append(f"{where0}: occupancy grid {grid.dtype}{grid.shape} != uint8(2, {ctx.grid_rows}, {ctx.grid_cols})")
+                if not set(np.unique(grid[0]).tolist()) <= OCC_CLASS_IDS:
+                    errs.append(f"{where0}: occupancy classes {np.unique(grid[0]).tolist()}")
+                if not set(np.unique(grid[1]).tolist()) <= OCC_DRIVABLE_IDS:
+                    errs.append(f"{where0}: drivable channel values {np.unique(grid[1]).tolist()}")
+                if extent.shape != (5,) or not np.allclose(extent.astype(float), want_occ_extent):
+                    errs.append(f"{where0}: occupancy extent {extent.tolist()} != config grid {want_occ_extent.tolist()}")
+            for cam in REQUIRED_CAMERAS:
+                if cam not in sizes:
+                    continue
+                W, H = sizes[cam]
+                n_decoded += 1
+                _decode_check(fdir / "rgb" / f"{cam}.jpg", "RGB", (W, H), errs, f"{where0}/rgb/{cam}")
+                try:
+                    with np.load(tg / "depth" / f"{cam}.npz", allow_pickle=False) as z:
+                        dkeys = set(z.files)
+                        dep = np.asarray(z["depth"])
+                except (OSError, ValueError, KeyError) as exc:
+                    errs.append(f"{where0}: depth/{cam}.npz unreadable ({exc})")
+                    dep = None
+                if dep is not None:
+                    n_decoded += 1
+                    if dkeys != {"depth"}:
+                        errs.append(f"{where0}: depth keys {sorted(dkeys)} != ['depth']")
+                    if dep.dtype != np.float16 or dep.shape != (H, W):
+                        errs.append(f"{where0}: depth {dep.dtype}{dep.shape} != float16({H}, {W})")
+                    fin = dep[np.isfinite(dep)]
+                    if fin.size and float(fin.min()) <= 0:
+                        errs.append(f"{where0}: non-positive finite depth {float(fin.min())}")
+                sem = _decode_check(tg / "semantic" / f"{cam}.png", "L", (W, H), errs, f"{where0}/semantic/{cam}")
+                ins = _decode_check(tg / "instance" / f"{cam}.png", "I;16", (W, H), errs, f"{where0}/instance/{cam}")
+                prt = _decode_check(tg / "part" / f"{cam}.png", "L", (W, H), errs, f"{where0}/part/{cam}")
+                n_decoded += 3
+                if sem is not None and not set(np.unique(sem).tolist()) <= SEMANTIC_IDS:
+                    errs.append(f"{where0}: semantic ids {np.unique(sem).tolist()} outside 0..8")
+                if ins is not None:
+                    bad_ids = set(np.unique(ins).tolist()) - ({0} | actor_ids)
+                    if bad_ids:
+                        errs.append(f"{where0}: instance ids {sorted(bad_ids)[:5]} are not actor ids (or 0)")
+                if prt is not None:
+                    if not set(np.unique(prt).tolist()) <= PART_IDS:
+                        errs.append(f"{where0}: part codes {np.unique(prt).tolist()} outside 0..3")
+                    if sem is not None and np.any(sem[prt > 0] != VEHICLE_SEMANTIC_ID):
+                        errs.append(f"{where0}: part pixels not on vehicle semantic class ({cam})")
+        if len(sample) == len(frames):
+            n_frames_full += len(frames)
+    measured = {"frames_decoded_fully": n_frames_full, "frames_sampled": n_frames_checked,
+                "files_decoded": n_decoded, "quick": ctx.quick,
+                "grid_rows_cols": [ctx.grid_rows, ctx.grid_cols]}
+    ok = not errs
+    mode = "quick (first and last frame per scene)" if ctx.quick else "all frames"
+    detail = f"{n_decoded} files decoded, {mode}; shapes, dtypes, label ranges and occupancy grid {'match' if ok else 'DO NOT match'}"
+    return ok, detail, measured, errs
+
+
+def _c8_separation(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    data = ctx.cfg.get("data") or {}
+    inf = [str(x) for x in data.get("inference_inputs", [])]
+    sup = [str(x) for x in data.get("supervision_only", [])]
+    forb = [str(x) for x in data.get("oracle_forbidden_at_inference", [])]
+    if not inf or not sup or not forb:
+        errs.append("config data.inference_inputs / supervision_only / oracle_forbidden_at_inference must be non-empty")
+    try:
+        from openrealityview.datasets.schema import is_forbidden_inference_path
+    except ImportError as exc:  # pragma: no cover - environment problem, reported as FAIL
+        is_forbidden_inference_path = None
+        errs.append(f"cannot import datasets.schema: {exc}")
+
+    def conflict(a: str, b: str) -> bool:
+        na, nb = a.strip("/"), b.strip("/")
+        return na == nb or na.startswith(nb + "/") or nb.startswith(na + "/")
+
+    for a in inf:
+        for label, other in (("supervision_only", sup), ("oracle_forbidden_at_inference", forb)):
+            for b in other:
+                if conflict(a, b):
+                    errs.append(f"inference input {a!r} overlaps {label} entry {b!r}")
+        if is_forbidden_inference_path is not None and is_forbidden_inference_path(a):
+            errs.append(f"inference input {a!r} contains an oracle path token")
+    try:
+        from openrealityview.training.baseline import MODEL_INPUT_KEYS
+    except ImportError as exc:
+        MODEL_INPUT_KEYS = ()
+        errs.append(f"cannot import training.baseline.MODEL_INPUT_KEYS: {exc}")
+    for k in MODEL_INPUT_KEYS:
+        low = str(k).lower()
+        if any(t in low for t in TARGET_TOKENS):
+            errs.append(f"MODEL_INPUT_KEYS entry {k!r} looks like a target/oracle key")
+    # timestamp.json must not carry oracle or target keys (every frame)
+    leaks: List[str] = []
+    for split, sid, sd in ctx.scene_list():
+        for fdir in ctx.frame_dirs(sd):
+            p = fdir / "timestamp.json"
+            if not p.is_file():
+                continue
+            try:
+                ts = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError:
+                errs.append(f"{sid}/{fdir.name}: timestamp.json unreadable")
+                continue
+            extra = sorted(set(ts) - TIMESTAMP_KEYS)
+            cam_extra = sorted({c for c in (ts.get("cameras") or {})} - set(REQUIRED_CAMERAS) - set(OPTIONAL_CAMERAS))
+            if extra or cam_extra:
+                leaks.append(f"{sid}/{fdir.name}: {extra or cam_extra}")
+    for item in leaks[:MAX_ERRORS_PER_CHECK]:
+        errs.append(f"timestamp.json carries unexpected keys: {item}")
+    measured = {"inference_inputs": inf, "supervision_only": sup, "oracle_forbidden_at_inference": forb,
+                "MODEL_INPUT_KEYS": list(MODEL_INPUT_KEYS), "timestamp_leaks": len(leaks)}
+    ok = not errs
+    detail = ("inference inputs disjoint from supervision and oracle-forbidden lists; model inputs carry no target key"
+              if ok else f"{len(errs)} separation problem(s)")
+    return ok, detail, measured, errs
+
+
+def _c9_provenance(ctx: _Ctx) -> Tuple[bool, str, Dict[str, Any], List[str]]:
+    errs: List[str] = []
+    prov = _read_json(ctx.provenance_path, errs)
+    if prov is None:
+        return False, "PROVENANCE.json missing or unreadable", {}, errs
+    if prov.get("label") != PROVENANCE_LABEL:
+        errs.append(f"label {prov.get('label')!r} != {PROVENANCE_LABEL!r}")
+    if str(prov.get("manifest_sha256", "")).lower() != ctx.pin:
+        errs.append("PROVENANCE manifest_sha256 != pin")
+    if ctx.lock_sha and prov.get("data_lock_sha256") != ctx.lock_sha:
+        errs.append("PROVENANCE data_lock_sha256 != DATA_LOCK sha256")
+    ps = prov.get("splits") or {}
+    for split in P3_SPLITS:
+        if split not in ctx.splits:
+            continue
+        ids = sorted(ps.get(split, {}).get("scene_ids", []))
+        if ids != sorted(ctx.splits[split][2]):
+            errs.append(f"PROVENANCE {split} scene ids differ from the release")
+    ho = prov.get("holdout") or {}
+    if ho.get("generated") is not False or ho.get("shipped") is not False:
+        errs.append("PROVENANCE must state holdout generated=false and shipped=false")
+    if prov.get("no_real_or_external_data") is not True:
+        errs.append("PROVENANCE must state no_real_or_external_data=true")
+    return (not errs), ("provenance consistent" if not errs else f"{len(errs)} provenance problem(s)"), {
+        "label": prov.get("label")}, errs
+
+
+# --------------------------------------------------------------------------------------------- driver
+
+def verify_release(root: Path, cfg: Dict[str, Any], quick: bool = False) -> Dict[str, Any]:
+    """Run every check. Returns the JSON-serialisable report (``overall`` is PASS only if every check passed)."""
+    t0 = time.perf_counter()
+    ctx = _Ctx(root, cfg, quick)
+    rep = _Report()
+    rep.run("C1", "pins (manifest, sidecar, DATA_LOCK, lock record, generator tree)", lambda: _c1_pins(ctx))
+    rep.run("C2", "DATA_LOCK: every file present with pinned sha256; no unlisted files", lambda: _c2_lock_files(ctx))
+    rep.run("C3", "scene sets, identities, frame ids, no holdout or previous-group data", lambda: _c3_scene_sets(ctx))
+    rep.run("C4", "duplicates and overlap across splits and scenes", lambda: _c4_overlap(ctx))
+    rep.run("C5", "camera synchronisation (six cameras, frame ids, capture skew)", lambda: _c5_sync(ctx))
+    rep.run("C6", "calibration completeness and validity", lambda: _c6_calibration(ctx))
+    rep.run("C7", "tensor shapes, dtypes and label schemas vs config", lambda: _c7_tensors(ctx))
+    rep.run("C8", "input / label separation (config and training.baseline keys)", lambda: _c8_separation(ctx))
+    rep.run("C9", "provenance label and consistency", lambda: _c9_provenance(ctx))
+    overall = all(c["status"] == "PASS" for c in rep.checks)
+    return {
+        "schema": SCHEMA,
+        "label": "RELEASE_DATA_VERIFICATION",
+        "data_label": PROVENANCE_LABEL,
+        "root": ".",  # release-relative by design (D8): no host paths in shipped reports
+        "mode": "quick" if quick else "full",
+        "overall": "PASS" if overall else "FAIL",
+        "n_checks": len(rep.checks),
+        "n_failed": sum(1 for c in rep.checks if c["status"] == "FAIL"),
+        "runtime_s": round(time.perf_counter() - t0, 3),
+        "checks": rep.checks,
+    }
+
+
+def _release_relative(path: Path, root: Path) -> str:
+    """``path`` relative to the release root (POSIX), or only its file name when it lies outside the root (D8: no host
+    paths in shipped reports)."""
+    try:
+        rel = Path(path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return "<outside release root>/" + Path(path).name
+    return rel or "."
+
+
+def _print_summary(report: Dict[str, Any]) -> None:
+    for c in report["checks"]:
+        print(f"{c['status']:4s} {c['id']:3s} {c['title']}: {c['detail']}")
+        for e in c["errors"][:5]:
+            print(f"       - {e}")
+        if c["n_errors"] > 5:
+            print(f"       ... {c['n_errors'] - 5} more (see JSON)")
+    print(f"OVERALL {report['overall']} ({report['n_failed']} failed of {report['n_checks']}), "
+          f"runtime {report['runtime_s']:.2f} s, mode {report['mode']}")
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m openrealityview.release.data_verify",
+                                 description="Verify the P3 data release against its pins (read-only).")
+    ap.add_argument("--root", required=True, help="release root (or a staging root with the release layout)")
+    ap.add_argument("--config", required=True, help="release config (p3 section; paths resolved against --root)")
+    ap.add_argument("--out", required=True, help="JSON report path")
+    ap.add_argument("--quick", action="store_true", help="decode only the first and last frame per scene")
+    args = ap.parse_args(argv)
+    root = Path(args.root).resolve()
+    out = Path(args.out)
+    try:
+        cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+        for key in ("manifest", "manifest_sha256", "scenes_root", "data_lock", "data_lock_record", "dataset_dir_map"):
+            if key not in (cfg.get("p3") or {}):
+                raise KeyError(f"config p3.{key} missing")
+        for key in ("grid",):
+            if key not in cfg:
+                raise KeyError(f"config {key} missing")
+    except (OSError, ValueError, KeyError, AttributeError) as exc:
+        print(f"CONFIG_ERROR: {exc}", file=sys.stderr)
+        return 2
+    if not root.is_dir():
+        print(f"usage error: --root {root} is not a directory", file=sys.stderr)
+        return 2
+    report = verify_release(root, cfg, quick=args.quick)
+    report["config"] = _release_relative(Path(args.config), root)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _print_summary(report)
+    return 0 if report["overall"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

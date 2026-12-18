@@ -1,0 +1,32 @@
+# requirements.lock: EXACT pins for the P3 release venv (.venv-release), NON-torch packages only.
+# Source: the repo .venv (read-only), importlib.metadata, 2026-11-24 (names normalized).
+# torch and every nvidia-*/triton/CUDA wheel are NOT here: setup_env.sh installs torch==2.14.1+<cuXYZ> from the
+# official PyTorch index chosen by the driver (requirements-torch.txt). torch's own dependencies are listed below
+# because torch 2.14.1 needs them.
+#
+# EXCLUDED on purpose (server, dev or unused by training/evaluation): fastapi, starlette, uvicorn, websockets, httpx,
+# httpcore, h11, anyio, idna, certifi, click, exceptiongroup, annotated-doc (fastapi only), opentelemetry-api,
+# pytest and its helpers (see requirements-test.lock), pip, setuptools, tomli, openrealityview itself (PYTHONPATH=src).
+#
+# Hashes: NOT included. Hash pinning needs the wheel files for every platform and Python tag, which cannot be
+# produced offline here (no network by rule). Integrity is covered by RELEASE_MANIFEST.sha256 and the external
+# archive sha256, not by pip --require-hashes.
+#
+# Install (done by setup_env.sh; manual form for a wheelhouse, see docs/P3_REMOTE_GPU_RUNBOOK.md):
+#   .venv-release/bin/python -m pip install -r requirements.lock
+annotated-types==0.8.0
+typing-inspection==0.4.5
+pydantic==2.14.4
+pydantic-core==2.50.5
+typing_extensions==4.16.0
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+pillow==12.3.0
+PyYAML==6.0.4
+filelock==4.1.0
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+mpmath==1.3.0
+networkx==3.4.2
+sympy==1.14.0

@@ -79,6 +79,7 @@ def test_confusion_totals_match_across_distance_bins(audit):
         assert per_bin == rows["all"]["n"]
 
 
+@pytest.mark.requires_local_artifacts("docs/logs/p3g0_data_wheel_audit_aggregate.log")
 def test_log_is_present_and_pins_the_json(audit):
     log = REPO / "docs" / "logs" / "p3g0_data_wheel_audit_aggregate.log"
     assert log.is_file()

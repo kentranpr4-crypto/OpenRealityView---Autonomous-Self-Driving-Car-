@@ -1,0 +1,60 @@
+# INCLUDE.txt: what goes into OpenRealityView_P3_FullTrain.tar.gz (read by scripts/build_release.py).
+# Format: <source (repo-relative)> => <archive path (release-relative)>
+# A source ending in "/" is copied recursively (all files below it, minus EXCLUDE.txt patterns).
+# Lines starting with '#' are comments. Missing sources FAIL the build (except with --allow-missing, tests only).
+
+# --- release entry points and docs (release/)
+release/train.sh => train.sh
+release/setup_env.sh => setup_env.sh
+release/verify_gpu.sh => verify_gpu.sh
+release/verify_data.sh => verify_data.sh
+release/verify_bundle.sh => verify_bundle.sh
+release/lib.sh => lib.sh
+release/README_REMOTE.md => README_REMOTE.md
+release/requirements.lock => requirements.lock
+release/requirements-torch.txt => requirements-torch.txt
+release/requirements-test.lock => requirements-test.lock
+release/approval/APPROVAL_TEMPLATE.json => approval/APPROVAL_TEMPLATE.json
+docs/P3_REMOTE_GPU_RUNBOOK.md => docs/P3_REMOTE_GPU_RUNBOOK.md
+
+# --- config (Training Peer: config/p3_full.yaml is derived from configs/p3_pilot.yaml)
+configs/p3_full.yaml => config/p3_full.yaml
+configs/P3_PILOT_VS_FULL.md => config/PILOT_VS_FULL.md
+
+# --- package source (whole package; __pycache__ and *.egg-info excluded by EXCLUDE.txt)
+src/openrealityview/ => src/openrealityview/
+
+# --- CPU tests that run on the target (release tests only; layout-independent)
+tests/release/ => tests/release/
+
+# --- split, data lock and provenance (byte-identical copies; the split manifest keeps its pinned hash)
+runs/p3g0/splits/P3_SPLIT_MANIFEST.json => manifests/P3_SPLIT_MANIFEST.json
+runs/p3g0/splits/P3_SPLIT_MANIFEST.sha256 => manifests/P3_SPLIT_MANIFEST.sha256
+runs/p3g0/splits/P3_DATA_LOCK_RECORD.json => manifests/P3_DATA_LOCK_RECORD.json
+runs/p3g0/scenes/DATA_LOCK.sha256 => manifests/DATA_LOCK.sha256
+runs/p3g2/data/PROVENANCE.json => manifests/PROVENANCE.json
+runs/p3g2/geometric_reference/ => manifests/geometric_reference/
+
+# --- data (byte-identical; 320 MB; streamed into the archive, never duplicated on disk)
+runs/p3g0/scenes/train/ => data/train/
+runs/p3g0/scenes/val/ => data/val/
+
+# --- (Lead P3-G2 integration) reference docs needed on the workstation; the G2 release report/acceptance stay in the
+#     repo because they quote the archive's own sha256
+docs/P3_TRAINING_PROTOCOL.md => docs/P3_TRAINING_PROTOCOL.md
+docs/P3_GPU_APPROVAL.md => docs/P3_GPU_APPROVAL.md
+docs/P3_DATASET_MANIFEST.md => docs/P3_DATASET_MANIFEST.md
+docs/P3_LSS_AUDIT.md => docs/P3_LSS_AUDIT.md
+docs/P3_DATA_PROVENANCE.md => docs/P3_DATA_PROVENANCE.md
+docs/P3_G2_MODEL_AUDIT.md => docs/P3_G2_MODEL_AUDIT.md
+
+# --- (Lead P3-G2 integration) layout-independent CPU model/loss/leak/budget tests + shared conftest (marker hooks)
+tests/conftest.py => tests/conftest.py
+tests/test_p3_model.py => tests/test_p3_model.py
+tests/test_p3_model_audit.py => tests/test_p3_model_audit.py
+tests/test_p3_train_losses.py => tests/test_p3_train_losses.py
+tests/test_p3_train_input_invariance.py => tests/test_p3_train_input_invariance.py
+configs/cameras_6.yaml => configs/cameras_6.yaml
+configs/bev.yaml => configs/bev.yaml
+configs/train_bev.yaml => configs/train_bev.yaml
+configs/p3_cpu_smoke.yaml => configs/p3_cpu_smoke.yaml

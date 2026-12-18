@@ -229,6 +229,7 @@ def test_D3_the_input_path_never_opens_a_targets_file(monkeypatch, cfg, sample):
     assert bad == [], bad
 
 
+@pytest.mark.requires_p3_data
 def test_D7_the_real_trainer_paths_pass_only_input_keys_to_the_model(monkeypatch, cfg, tmp_path):
     """Runs one training micro-batch and one evaluation pass of P3Trainer; the model must receive exactly INPUT_KEYS."""
     from openrealityview.training.baseline import MODEL_INPUT_KEYS
@@ -254,6 +255,7 @@ def test_D7_the_real_trainer_paths_pass_only_input_keys_to_the_model(monkeypatch
     assert all(r == sorted(MODEL_INPUT_KEYS) for r in received), received
 
 
+@pytest.mark.requires_p3_data
 def test_D4_every_split_the_trainer_reads_is_checked_for_its_purpose(monkeypatch, cfg, tmp_path):
     from openrealityview.training import p3_data as PD
     from openrealityview.training.p3_trainer import P3Trainer, parse_settings

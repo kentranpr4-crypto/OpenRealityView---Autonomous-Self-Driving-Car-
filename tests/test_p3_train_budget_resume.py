@@ -34,6 +34,7 @@ def _trainer(cfg, path, out, clock, **kw):
     return tr
 
 
+@pytest.mark.requires_p3_data
 def test_elapsed_is_cumulative_across_a_resume_and_reduces_the_remaining_budget(tmp_path):
     cfg, path = _setup(tmp_path, "cfg")
     clk = {"t": 0.0}
@@ -76,6 +77,7 @@ def test_gpu_checks_use_the_cumulative_elapsed_value(tmp_path, monkeypatch):
     tr._gpu_checks()
 
 
+@pytest.mark.requires_p3_data
 def test_best_checkpoint_path_and_metadata_are_restored_on_resume(tmp_path):
     cfg, path = _setup(tmp_path, "cfg2")
     s_tr = _trainer(cfg, path, tmp_path / "S", lambda: 0.0)

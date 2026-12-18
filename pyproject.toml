@@ -42,4 +42,6 @@ pythonpath = ["src"]
 addopts = "--strict-markers"
 markers = [
     "slow: slow tests (deselect with -m 'not slow')",
+    "requires_p3_data: needs the full local P3 train+val scene set under runs/p3g0 (deselected with a report when absent; ORV_REQUIRE_P3_DATA=1 makes absence a failure)",
+    "requires_local_artifacts(*paths): needs the named local or gitignored files, relative to the repo root (deselected with a report when absent; ORV_REQUIRE_LOCAL_ARTIFACTS=1 makes absence a failure)",
 ]

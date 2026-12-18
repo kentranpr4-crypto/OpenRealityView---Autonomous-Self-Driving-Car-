@@ -41,6 +41,7 @@ def cfg_every_step(tmp_path):
     return path
 
 
+@pytest.mark.requires_p3_data
 def test_injected_nan_exits_7_with_failure_record_and_last_good_checkpoint(cfg_every_step, tmp_path):
     out = tmp_path / "nan_run"
 
@@ -64,6 +65,7 @@ def test_injected_nan_exits_7_with_failure_record_and_last_good_checkpoint(cfg_e
     assert manifest["exit_code"] == 7 and manifest["status"] == "FAILED_NONFINITE"
 
 
+@pytest.mark.requires_p3_data
 def test_nan_in_the_update_is_never_applied_to_the_saved_state(cfg_every_step, tmp_path):
     out = tmp_path / "nan_run2"
 
@@ -78,6 +80,7 @@ def test_nan_in_the_update_is_never_applied_to_the_saved_state(cfg_every_step, t
     assert all(torch.isfinite(v).all() for v in ck["model"].values() if torch.is_tensor(v) and v.is_floating_point())
 
 
+@pytest.mark.requires_p3_data
 def test_simulated_cuda_oom_exits_6_with_emergency_record(cfg_every_step, tmp_path):
     out = tmp_path / "oom_run"
 
@@ -136,6 +139,7 @@ def test_vram_decision_counts_the_overhead():
     assert T.vram_decision(2.95, 3.5, overhead_gb=0.6) is not None
 
 
+@pytest.mark.requires_p3_data
 def test_cpu_run_never_queries_cuda(monkeypatch, cfg_every_step, tmp_path):
     """A CPU smoke run must not call torch.cuda.max_memory_allocated (or any cuda query)."""
     calls = []

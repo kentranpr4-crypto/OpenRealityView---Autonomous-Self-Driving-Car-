@@ -74,6 +74,7 @@ def test_F1_digest_mismatch_is_refused_before_deserialisation(tmp_path):
     assert not marker.exists()
 
 
+@pytest.mark.requires_p3_data
 def test_F1_cli_resume_from_a_crafted_checkpoint_exits_3_and_runs_nothing(tmp_path, monkeypatch):
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
     marker = tmp_path / "PWNED4"
@@ -114,6 +115,7 @@ def _mini_lock(root: Path, scene: Path, lock: Path) -> None:
     lock.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+@pytest.mark.requires_p3_data
 def test_F2_a_bit_flipped_frame_is_refused_against_the_lock(tmp_path):
     root = tmp_path / "scenes"
     scene = root / "train" / "scenes" / "p3_train_4101"
