@@ -23,7 +23,19 @@ Branch `feat/p6-jepa-world-model`. Nothing is committed. The pre-existing uncomm
 * Pilot, p6v3, 20 episodes (seeds 200-219, sigma 0.2, Intel iGPU): 19 reached max_steps, 1 out_of_road, 0 collisions; 15.5 MB and about 25 s per episode (with the CPU cache job running at the same time).
 * `scripts/p6_collect_p6v3.sh` collects the remaining 780 episodes with a disk guard. **Blocked on disk space**: it needs about 17 GB (data plus cache), and about 12.8 GB is free.
 
-## Resume here (paused 2026-12-19 20:10 by the user)
+## Resume here (paused 2026-12-19 23:50; packing DONE, upload pending)
+
+* Packed and verified on the external drive (22:46): `p6all.tar` 10.6 GB (sha256 a541ec16...), `hf_cache.tar` 88 MB
+  (9baedaf5...); bundle `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz` (1abfcc43..., sha256 -c OK).
+* Upload to vast.ai instance 66808258 (mainland China, 156.229.167.217:30367) was far too slow: ping ~226 ms, total
+  upload ~1.8 Mbit/s over Wi-Fi (about 13-50 h for 10.6 GB); the host side has 3.5 Gbps, so the Vietnam -> mainland
+  China route is the bottleneck. rsync stopped by the user's decision; resumable with the same `rsync -avP --partial`.
+* Next time: rent in Singapore / Hong Kong / Japan / Taiwan (avoid mainland China), test the speed with a small file
+  first, prefer wired LAN, and upload in parallel parts if one stream is slow. Remember to destroy the old instance.
+* Remote monitoring: `/workspace/MONITOR.md` instructions + `claude --remote-control "p6-train-monitor"
+  --permission-mode auto` in tmux + `/loop 30m ...` (see the chat of 2026-12-19).
+
+## Earlier pause (2026-12-19 20:10)
 
 * Data collection is COMPLETE: p6v3 = 800 train + 50 val + 20 held-out; `p6all/` on the external drive holds all
   1070 scenes (200 p6v2 train copied, 870 p6v3 hard-linked); no manifest yet (made on the GPU box by data_verify).
