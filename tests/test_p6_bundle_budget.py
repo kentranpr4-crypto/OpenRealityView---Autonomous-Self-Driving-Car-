@@ -116,7 +116,8 @@ def test_shipped_plan_loads_and_its_budget_fits_the_default_cap():
     assert plan.cap_gpu_h == 20.0
     assert plan.allow_software_render is False
     scopes = set(plan.scopes())
-    assert scopes == {"p6_setup", "p6_cache", "p6_train", "p6_eval"}  # collect is disabled
+    # collect and eval are disabled: data is uploaded and closed-loop eval runs locally on the Intel iGPU (D1 = B)
+    assert scopes == {"p6_setup", "p6_cache", "p6_train"}
     text = st.format_plan(plan, cap_h=20.0, approvals={})
     assert "budget sum" in text and "fits the effective cap: YES" in text
     assert "NOTE: caps bill rent time" in text

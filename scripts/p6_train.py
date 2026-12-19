@@ -78,6 +78,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=None, help="default: config seed")
     p.add_argument("--i-have-gpu-approval", dest="gpu_approval", action="store_true")
     p.add_argument("--resume", default=None, help="checkpoint to resume from (same mode and config)")
+    p.add_argument("--train-subset", type=int, default=None,
+                   help="use only this many train scenes (nested random subset; data-scaling curve). Val is unchanged")
+    p.add_argument("--subset-seed", type=int, default=0, help="order of the nested train subsets (default 0)")
     return p
 
 
@@ -197,10 +200,15 @@ def _run(args, config_path: Path, label: str) -> int:
     drop_first = bool(cfg["train"].get("drop_first_frame", True))
     label_k = int(cfg["train"].get("cost_label_horizon_k", DEFAULT_COST_LABEL_HORIZON_K))
     try:
+        if args.train_subset is not None and args.train_subset < 1:
+            raise ValueError("--train-subset must be >= 1")
         train_ds = P6WindowDataset(cache_dir, data_dir, "train", history=h, horizon=horizon,
                                    k_grid=tuple(enc_c["grid"]), purpose="train",
                                    expected_enc_dim=int(enc_c["enc_dim"]), drop_first_frame=drop_first,
-                                   cost_label_horizon_k=label_k)
+                                   cost_label_horizon_k=label_k, max_scenes=args.train_subset,
+                                   subset_seed=args.subset_seed if args.train_subset is not None else None)
+        if args.train_subset is not None and len(train_ds.scene_ids) < args.train_subset:
+            raise ValueError(f"--train-subset {args.train_subset} > {len(train_ds.scene_ids)} train scenes in the cache")
         val_ds = P6WindowDataset(cache_dir, data_dir, "val", history=h, horizon=horizon,
                                  k_grid=tuple(enc_c["grid"]), purpose="train",
                                  expected_enc_dim=int(enc_c["enc_dim"]), drop_first_frame=drop_first,
@@ -305,6 +313,8 @@ def _run(args, config_path: Path, label: str) -> int:
         "cache_dir": str(cache_dir), "cache_manifest_sha256": sha256_file(cache_dir / CACHE_MANIFEST_NAME),
         "cache_encoder": enc_spec, "data_dir": str(data_dir),
         "train_windows": len(train_ds), "val_windows": len(val_idx), "val_windows_total": len(val_ds),
+        "train_subset": ({"n": args.train_subset, "subset_seed": args.subset_seed}
+                         if args.train_subset is not None else None),
         "train_scenes": train_ds.scene_ids, "val_scenes": val_ds.scene_ids, "history": h, "horizon": horizon,
         "batch_size": bs, "drop_first_frame": drop_first, "dropped_first_frames": {
             "train": train_ds.dropped_first_frames, "val": val_ds.dropped_first_frames},

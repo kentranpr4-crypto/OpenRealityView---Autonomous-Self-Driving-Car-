@@ -93,6 +93,10 @@ class P6EnvConfig:
     bev_yaml: str = str(DEFAULT_BEV_YAML)
     #: Chassis node height above ground at rest (m), measured on this MetaDrive build (see docs).
     chassis_drop_m: float = 0.5372
+    #: MetaDrive's ``on_continuous_line_done``: end the episode (as out_of_road) when the ego touches a solid lane
+    #: line. True is MetaDrive's default and was in effect for every dataset up to p6v2. False keeps the
+    #: other out-of-road checks (leaving the drivable surface) but no longer ends an episode on a line touch.
+    on_continuous_line_done: bool = True
     log_level: int = logging.ERROR
 
     def __post_init__(self) -> None:
@@ -301,6 +305,7 @@ class P6MetaDriveEnv:
             start_seed=0,
             num_scenarios=int(self.cfg.num_scenarios),
             traffic_density=float(self.cfg.traffic_density),
+            on_continuous_line_done=bool(self.cfg.on_continuous_line_done),
             decision_repeat=int(self.cfg.decision_repeat),
             physics_world_step_size=float(self.cfg.physics_world_step_size),
             window_size=(int(self.cfg.width), int(self.cfg.height)),

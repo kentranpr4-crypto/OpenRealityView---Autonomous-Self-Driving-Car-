@@ -167,7 +167,8 @@ def test_main_dry_run_prints_the_stage_plan_and_budget_without_writing(capsys, t
     out = capsys.readouterr().out
     assert rc == 0
     assert "DRY RUN" in out and "budget sum" in out and "fits the effective cap: YES" in out
-    assert "rate gates" in out and "render_bench" in out  # the measured-rate gate is part of the printed plan
+    # every stage is listed, enabled or not; no rated stage is enabled (eval is local, D1 = B), so no gate summary
+    assert "render_bench" in out and "train_wm_seed1" in out and "train_bc_sub100" in out
     # behaviour, not file presence: with every required input present, no optional section is printed
     assert mod.build(REPO, None, dry_run=True)["missing_optional"] == []
     assert "OPTIONAL inputs missing" not in out

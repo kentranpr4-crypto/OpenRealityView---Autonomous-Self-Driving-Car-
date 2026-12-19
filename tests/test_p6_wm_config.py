@@ -137,6 +137,9 @@ def test_gpu_main_pins_the_architecture_and_ablations_differ_only_in_target_mode
 COMPARISON_PROFILES = ("gpu_main", "abl_frozen", "abl_none")
 #: The run-plan stages that train the comparison (WM main + the two WM ablations). BC is the closed-loop baseline.
 WM_COMPARISON_STAGES = ("train_wm_main", "train_wm_frozen", "train_wm_none")
+#: Repeats of the main comparison (training seeds 1 and 2) and the data-scaling subsets; same profile, same steps.
+SEED_STAGES = ("train_wm_seed1", "train_wm_seed2", "train_bc_seed1", "train_bc_seed2")
+SUBSET_STAGES = ("train_wm_sub100", "train_wm_sub300", "train_bc_sub100", "train_bc_sub300")
 
 
 def _raw_yaml(path: str):
@@ -168,7 +171,8 @@ def test_every_train_stage_of_the_run_plan_uses_the_equal_budget():
     rows = _plan_stage_rows()
     train_rows = {sid: row for sid, row in rows.items() if "--profile" in row["argv"]}
     # the four training stages of the plan, and each one reads a comparison profile
-    assert set(train_rows) == {"train_wm_main", "train_bc_main", "train_wm_frozen", "train_wm_none"}
+    assert set(train_rows) == ({"train_wm_main", "train_bc_main", "train_wm_frozen", "train_wm_none"}
+                               | set(SEED_STAGES) | set(SUBSET_STAGES))
     steps = set()
     for sid, row in train_rows.items():
         profile = _argv_value(row["argv"], "--profile")
@@ -188,3 +192,31 @@ def test_wm_comparison_stages_have_equal_minute_caps_and_wall_clock_stops():
         caps[sid] = row["cap_min"]
     assert len(set(caps.values())) == 1, caps
     assert caps["train_wm_main"] == 60
+
+
+def test_seed_and_subset_stages_repeat_the_main_runs_with_only_seed_or_subset_changed():
+    rows = _plan_stage_rows()
+
+    def strip(argv, sid):
+        out, skip = [], False
+        for i, a in enumerate(argv):
+            if skip:
+                skip = False
+                continue
+            if a in ("--seed", "--train-subset", "--out"):
+                skip = True
+                continue
+            out.append(a)
+        return out
+
+    for sid in SEED_STAGES + SUBSET_STAGES:
+        mode = "wm" if sid.startswith("train_wm") else "bc"
+        main = rows[f"train_{mode}_main"]
+        row = rows[sid]
+        assert row.get("enabled", True) is True and row["cap_min"] == main["cap_min"], sid
+        assert strip(row["argv"], sid) == strip(main["argv"], sid), sid
+        if sid in SEED_STAGES:
+            assert _argv_value(row["argv"], "--seed") == sid[-1] and "--train-subset" not in row["argv"], sid
+        else:
+            assert _argv_value(row["argv"], "--seed") == "0", sid
+            assert _argv_value(row["argv"], "--train-subset") == sid.split("sub")[1], sid

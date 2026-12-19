@@ -41,11 +41,16 @@ def test_shipped_plan_measures_the_rate_before_any_rated_stage_and_labels_every_
     plan = st.load_plan(SHIPPED_PLAN)
     bench = [s for s in plan.stages if s.measures_render_rate]
     assert [s.id for s in bench] == ["render_bench"]
-    assert bench[0].enabled and bench[0].requires_egl_hardware and bench[0].cap_min <= 5.0
+    assert bench[0].requires_egl_hardware and bench[0].cap_min <= 5.0
+    # D1 = B (2026-12-19): rendering and closed-loop eval run locally on the Intel iGPU, so the remote plan renders
+    # nothing. The bench and every rated stage stay in the plan, disabled; re-enabled, the bench still comes first.
+    assert not bench[0].enabled
     order = [s.id for s in plan.stages]
-    rated = [s for s in plan.enabled() if s.rate_gate is not None]
-    assert {s.id for s in rated} == {"eval_bc_test", "eval_wm_test"}  # collect_* are disabled, so not enabled
+    rated = [s for s in plan.stages if s.rate_gate is not None]
+    assert {s.id for s in rated} >= {"eval_bc_test", "eval_wm_test"}
+    assert not any(s.enabled for s in rated)
     assert all(order.index("render_bench") < order.index(s.id) for s in rated)
+    assert not any(s.enabled and s.requires_egl_hardware for s in plan.stages)
     for s in plan.stages:
         assert s.estimate_basis.startswith(("ESTIMATE:", "UNMEASURED:", "MEASURED:")), s.id
         if s.requires_egl_hardware:

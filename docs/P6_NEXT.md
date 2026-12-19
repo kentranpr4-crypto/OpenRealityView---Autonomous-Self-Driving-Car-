@@ -17,17 +17,40 @@ Branch `feat/p6-jepa-world-model`. Nothing is committed. The pre-existing uncomm
 | Training | **NOT RUN** on real features. CPU training time per run is **not measured** yet | |
 | GPU | Not used. Bundle not launched. The bundle plan (10.58 GPU-h) and the spec table (18.3 GPU-h) are **not yet reconciled** | `docs/P6_SPEC.md` section 7 |
 
-## Next steps, in order
+## 2026-12-19 update
 
-1. Finish the feature cache (about 4 h on CPU; resumable, safe to stop at any time):
+* Root cause of the weak expert: MetaDrive's `on_continuous_line_done` (episode ends on a solid-line touch). Turned off in `configs/p6_metadrive.yaml`; train seeds extended to 0-999.
+* Pilot, p6v3, 20 episodes (seeds 200-219, sigma 0.2, Intel iGPU): 19 reached max_steps, 1 out_of_road, 0 collisions; 15.5 MB and about 25 s per episode (with the CPU cache job running at the same time).
+* `scripts/p6_collect_p6v3.sh` collects the remaining 780 episodes with a disk guard. **Blocked on disk space**: it needs about 17 GB (data plus cache), and about 12.8 GB is free.
 
-```bash
-CUDA_VISIBLE_DEVICES= nohup .venv/bin/python scripts/p6_cache_features.py --data runs/p6/data/p6v2 --encoder dinov2 --device cpu --batch 4 --threads 6 --out runs/p6/cache/dinov2_p6v2 --resume > runs/p6/lead/cache_dinov2_resume.log 2>&1 &
-```
+## Pipeline from collection to report (prepared 2026-12-19)
 
-2. Time a short CPU training run (WM and BC, a few hundred steps) to measure seconds per step. Then decide whether the main runs fit on CPU (target: at most about 12 h each) or go into the GPU plan. Flags: `scripts/p6_train.py --cache ... --data runs/p6/data/p6v2 --mode wm|bc --profile ... --out ... --max-steps N`.
-3. Reconcile `release/p6/run_plan.yaml` with the spec's GPU table into one number: at most 20 GPU-h planned, 24 GPU-h hard cap.
-4. After training: closed-loop eval on `test_heldout` with the hardware renderer on the Intel iGPU (`scripts/p6_closed_loop_eval.py --render-backend hardware --hardware-egl-vendor mesa --require-renderer-regex Intel ...`). Then write a trace from the trained checkpoint with `scripts/p6_make_wm_trace.py` for the Reality View demo.
+Decisions: rendering, data collection and closed-loop eval run on the local Intel iGPU (D1 = B); feature caching and
+training run on one rented vast.ai GPU (user decision 2026-12-19). GPU work needs the user's approval at launch.
+
+| Step | Where | Command | State |
+|---|---|---|---|
+| 1. Train collection, 780 episodes (seeds 220-999) | local iGPU | `bash scripts/p6_collect_p6v3.sh` (running in the background; resumable) | RUNNING |
+| 2. Val 1000-1049 + held-out 2000-2019, same rules | local iGPU | `scripts/p6_collect_p6v3_eval.sh`, started automatically after step 1 by `runs/p6/s3/chain_eval.sh` | WAITING |
+| 3. Build p6all (p6v2 train + all p6v3), validate, pack `p6all.tar` + sha256 | local | `bash scripts/p6_build_p6all.sh` | READY (tested on tiny data) |
+| 4. Upload bundle + `p6all.tar` to the GPU box, approve, run | vast.ai | `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz`; on the box: `bash run_p6.sh --approve`, then `bash run_p6.sh --run --run-id <ID> --data-dir <extracted p6all>` inside tmux | READY (dry run OK, 11.92 GPU-h of caps) |
+| 5. Copy `runs/p6/<ID>/` back (checkpoints, metrics, `cache_dinov2/`) | local | rsync/scp | - |
+| 6. Closed-loop + offline eval | local iGPU | `bash scripts/p6_eval_local.sh runs/p6/<ID>` (resumable) | READY (smoke-tested, 1 episode) |
+| 7. Report (H1-H4, data-scaling table, references) | local | `.venv/bin/python scripts/p6_report.py runs/p6/<ID>` | READY (tested) |
+
+The remote plan (`release/p6/run_plan.yaml`): verify, preflight, env setup, data check, DINOv2 cache (resumable), then
+12 training runs at profile gpu_main (equal steps): WM and BC for training seeds 0, 1, 2; the WM ablations frozen and
+none; WM and BC on nested subsets of 100 and 300 maps (`--train-subset`). Sum of caps plus kill grace: 11.92 GPU-h,
+inside the 20 GPU-h plan cap and the user's 24 h limit. Instance boot and data transfer are extra.
+
+Local eval estimate: every WM variant uses one evaluation planner (CEM population 128, elites 16; about 0.37 s per act
+on this CPU). Without other jobs, about 2.5 h per 100-episode WM eval and under 1 h per BC eval; with the collection
+running at the same time, render steps took about 0.3-0.4 s instead of about 0.06 s. Full matrix (6 WM, 5 BC evals):
+roughly 15-20 h, resumable.
+
+Still to decide or measure: the real GPU training speed (steps are UNTUNED); the SIGReg lambda on real features
+(spec section 7); whether the DINOv2 cache of p6v2 on CPU is still needed (the remote cache covers p6all; the CPU cache can
+serve as a CPU-vs-GPU feature cross-check).
 
 ## Risks seen in the data
 

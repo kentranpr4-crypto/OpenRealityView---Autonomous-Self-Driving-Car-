@@ -39,10 +39,11 @@ result is reported, including negative ones. A passing overfit test is plumbing,
 
 | split | MetaDrive map seeds | traffic density | use |
 |---|---|---|---|
-| train | 0-499 (plan: 200 episodes) | 0.1 | training |
+| train | 0-999: p6v2 seeds 0-199 (sigma 0.05, line termination on), p6v3 seeds 200-999 (sigma 0.2/0.05/0.1/0.3 per 200-seed block, line termination off) | 0.1 | training; subsets of 100/300/1000 maps for the data-scaling curve |
 | val | 1000-1049 | 0.1 | model selection, λ tuning, early stop |
 | test_heldout | 2000-2099 | 0.2 (denser, OOD in traffic) | closed-loop evaluation, once |
 
+* Episode termination (2026-12-19): `on_continuous_line_done` is false from p6v3 on, for data and for every closed-loop eval. With MetaDrive's default (true) the PPO expert without noise left the road in 0.367 [0.200, 0.533] of 30 val episodes, mostly by touching a solid line; with false, 0.100 [0.000, 0.200] (physics-only probe, `configs/p6_metadrive.yaml`). p6v2 frames stay valid training data; their episodes simply end earlier.
 * Map seeds are disjoint by construction and checked by `scripts/check_p6_dataset.py` (split leakage on seed and scene id).
   Held-out maps are unseen map layouts from the same generator (3 blocks); this is in-distribution in map type.
 * Collector: `scripts/p6_collect_metadrive.py`. Expert = MetaDrive's built-in PPO expert (privileged state input). Executed

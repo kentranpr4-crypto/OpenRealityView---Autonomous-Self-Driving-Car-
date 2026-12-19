@@ -43,6 +43,11 @@ env:
   rig_yaml: "configs/cameras_6.yaml"
   bev_yaml: "configs/bev.yaml"
   chassis_drop_m: 0.5372     # chassis node height above ground at rest (measured: wheel contacts at z=0)
+  # MetaDrive ends an episode as out_of_road when the ego touches a solid lane line (its default, True, used for p6v2).
+  # Measured 2026-12-19, PPO expert without noise, physics only, 30 val seeds: True -> out_of_road 0.367 [0.200, 0.533],
+  # route completion 0.658; False -> out_of_road 0.100 [0.000, 0.200], route completion 0.756. Leaving the drivable
+  # surface still ends the episode. Data and closed-loop eval read this same value.
+  on_continuous_line_done: false
 
 noise:
   # Executed action = clip(expert + N(0, sigma^2)). Expert label is recorded separately (targets/p6_step.json).
@@ -57,7 +62,7 @@ noise:
 # Seed ranges are MetaDrive map seeds (the scene `seed` field). Disjoint by construction; checked by the validator.
 splits:
   train:
-    seeds: [0, 499]
+    seeds: [0, 999]          # 1000 maps: p6v2 used 0-199; p6v3 adds 200-999 (data-scaling subsets)
   val:
     seeds: [1000, 1049]
   test_heldout:

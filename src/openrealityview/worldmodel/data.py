@@ -59,6 +59,7 @@ balance can be reported for a dataset before any feature cache exists.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -210,6 +211,11 @@ class _Scene:
     dropped_frame_id: Optional[int] = None  # first accepted frame, removed by drop_first_frame
 
 
+def scene_subset_key(scene_id: str, subset_seed: int) -> str:
+    """Deterministic order of scenes for nested subsets (sha256 of ``"<seed>:<scene_id>"``)."""
+    return hashlib.sha256(f"{int(subset_seed)}:{scene_id}".encode("utf-8")).hexdigest()
+
+
 class P6WindowDataset(Dataset):
     """Windows of ``history + horizon`` consecutive frames within one scene; items are dicts of tensors.
 
@@ -221,6 +227,7 @@ class P6WindowDataset(Dataset):
     def __init__(self, cache_dir: Union[str, Path], dataset_dir: Union[str, Path], split: str, *, history: int,
                  horizon: int, k_grid: Tuple[int, int] = (2, 4), purpose: str = "train",
                  expected_enc_dim: Optional[int] = None, max_scenes: Optional[int] = None,
+                 subset_seed: Optional[int] = None,
                  drop_first_frame: bool = True,
                  cost_label_horizon_k: int = DEFAULT_COST_LABEL_HORIZON_K) -> None:
         if split not in P6_SPLITS:
@@ -257,7 +264,12 @@ class P6WindowDataset(Dataset):
 
         scenes_meta = sorted((s for s in manifest["scenes"].items() if s[1]["split"] == split), key=lambda kv: kv[0])
         if max_scenes is not None:
-            scenes_meta = scenes_meta[: int(max_scenes)]
+            if subset_seed is not None:
+                # Nested random subsets for the data-scaling curve: one fixed order per seed, so the first 100 scenes
+                # are contained in the first 300, which are contained in the first 1000 (independent of scene ids,
+                # so every noise block is represented in proportion).
+                scenes_meta = sorted(scenes_meta, key=lambda kv: scene_subset_key(kv[0], int(subset_seed)))
+            scenes_meta = sorted(scenes_meta[: int(max_scenes)], key=lambda kv: kv[0])
         self._scenes: List[_Scene] = [self._load_scene(sid, meta) for sid, meta in scenes_meta]
         self._index: List[Tuple[int, int]] = []
         for si, sc in enumerate(self._scenes):

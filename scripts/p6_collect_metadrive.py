@@ -436,7 +436,7 @@ def _finish_run(args, out_dir, rows, render_info, env_cfg, noise, seeds, t_run0,
     effective = {k: env_cfg.get(k) for k in ("map", "traffic_density", "decision_repeat", "physics_world_step_size",
                                              "max_steps", "settle_steps", "width", "height", "render_backend",
                                              "hardware_egl_vendor", "require_renderer_regex", "msaa_samples",
-                                             "rig_yaml", "chassis_drop_m")}
+                                             "rig_yaml", "chassis_drop_m", "on_continuous_line_done")}
     summary = dict(
         schema=SUMMARY_SCHEMA, split=args.split, **(render_info or {}),
         effective_env=effective,
