@@ -251,5 +251,10 @@ def test_lambda_sweep_runs_before_selection_and_only_sigreg_runs_read_the_choice
                 assert order.index("select_lambda") < order.index(sid), sid
 
 
-def test_data_verify_is_disabled_remotely():
-    assert _plan_stage_rows()["data_verify"].get("enabled", True) is False
+def test_data_verify_runs_remotely_before_any_gpu_stage():
+    rows = _plan_stage_rows()
+    dv = rows["data_verify"]
+    assert dv.get("enabled", True) is True
+    assert dv["argv"] == ["bash", "scripts/p6_remote_data_verify.sh", "{data}", "{python}"]
+    order = list(rows)
+    assert order.index("data_verify") < order.index("cache_dinov2")

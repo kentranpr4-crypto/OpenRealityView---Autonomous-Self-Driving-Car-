@@ -28,6 +28,7 @@ src/openrealityview/ => src/openrealityview/
 scripts/p6_closed_loop_eval.py => scripts/p6_closed_loop_eval.py
 scripts/p6_collect_metadrive.py => scripts/p6_collect_metadrive.py
 scripts/check_p6_dataset.py => scripts/check_p6_dataset.py
+scripts/p6_remote_data_verify.sh => scripts/p6_remote_data_verify.sh
 scripts/p6_cache_features.py => scripts/p6_cache_features.py
 scripts/p6_train.py => scripts/p6_train.py
 scripts/p6_select_lambda.py => scripts/p6_select_lambda.py

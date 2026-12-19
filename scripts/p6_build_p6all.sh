@@ -5,7 +5,7 @@
 #
 # Real files, not symlinks: manifest.json hashes every file, and the manifest writer does not follow symlinked scene
 # directories (a symlinked dataset gets a manifest with 0 files while both validators still pass). Hard links cost no
-# space on the drive. p6v2's val and held-out scenes are left out: they used MetaDrive's solid-line termination.
+# space on the drive. The archive is written as p6all.tar.partial and renamed when complete. p6v2's val and held-out scenes are left out: they used MetaDrive's solid-line termination.
 #
 #   bash scripts/p6_build_p6all.sh            # after scripts/p6_collect_p6v3.sh and scripts/p6_collect_p6v3_eval.sh
 #   PACK=0 bash scripts/p6_build_p6all.sh     # skip the upload archive
@@ -42,25 +42,19 @@ done
 echo "scenes: ${n2} from p6v2 (train), ${n3} from p6v3"
 [ -L "$LINK" ] || ln -s "$ALL" "$LINK"
 
-CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/p6_collect_metadrive.py --config configs/p6_metadrive.yaml \
-  --manifest-only --out "$LINK"
-CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/check_dataset.py "$LINK" --no-targets | tail -1
-CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/check_p6_dataset.py "$LINK" | tail -1
-CUDA_VISIBLE_DEVICES= .venv/bin/python - "$LINK" <<'EOF'
-import json, sys
-from pathlib import Path
-root = Path(sys.argv[1])
-m = json.loads((root / "manifest.json").read_text())
-n_scenes = sum(1 for p in (root / "scenes").iterdir() if p.is_dir())
-print(f"manifest: {m['file_count']} files, {m['total_bytes'] / 1e9:.2f} GB, {n_scenes} scenes")
-if m["file_count"] < 10 * n_scenes:
-    sys.exit("error: manifest lists too few files for the scene count (symlinked scenes?)")
-EOF
+# manifest.json and the validators run on the GPU box (stage data_verify, scripts/p6_remote_data_verify.sh): on this
+# external NTFS drive hashing and validating ~1.8M small files took hours (measured 2026-12-19: ~2 MB/s); tar reads at
+# ~800 files/s. LOCAL_CHECKS=1 runs them here as well.
+if [ "${LOCAL_CHECKS:-0}" = "1" ]; then
+  CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/p6_collect_metadrive.py --config configs/p6_metadrive.yaml \
+    --manifest-only --out "$LINK"
+  CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/check_p6_dataset.py "$LINK" | tail -1
+fi
 
 if [ "$PACK" = "1" ]; then
   TAR="$(dirname "$ALL")/p6all.tar"
   echo "[$(date -u +%FT%TZ)] packing $TAR"
-  tar -cf "$TAR" -C "$(dirname "$ALL")" p6all
+  tar -cf "$TAR.partial" -C "$(dirname "$ALL")" p6all && mv "$TAR.partial" "$TAR"
   (cd "$(dirname "$TAR")" && sha256sum p6all.tar > p6all.tar.sha256)
   ls -l "$TAR"; cat "$TAR.sha256"
   # The pinned DINOv2-small snapshot for the GPU box's cache stage (--hf-cache {data}/../hf_cache): real files, no

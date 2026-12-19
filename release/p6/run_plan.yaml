@@ -107,24 +107,11 @@ stages:
     estimate_basis: "ESTIMATE: 5 min cap for engine start, 2 resets and up to 200 six-camera control steps on held-out maps (the 200 s wall guard is inside the stage). The rate it writes is MEASURED; the cap is not"
 
   - id: data_verify
-    enabled: false           # validated locally before packing (scripts/p6_build_p6all.sh) and the archive carries a sha256; saves about 40 min of rent
     scope: p6_setup
     config: configs/p6_metadrive.yaml
     cap_min: 40
-    argv: ["{python}", "scripts/check_p6_dataset.py", "{data}"]
-    estimate_basis: "ESTIMATE: CPU validation of the uploaded p6all (about 200k frames, per-frame checks); scaled from the earlier 5 to 10 min per 50k frames, so up to about 40 min"
-
-  # ------------------------------------------------------------------ optional data collection (scope p6_collect)
-  - id: collect_train
-    enabled: false           # enable instead of an uploaded dataset (data mode 'collect'); needs hardware EGL
-    scope: p6_collect
-    config: configs/p6_metadrive.yaml
-    cap_min: 300
-    requires_egl_hardware: true
-    rate_gate: {episodes: 500, max_steps: 200, policy_ms_per_step_est: 5}
-    argv: ["{python}", "scripts/p6_collect_metadrive.py", "--config", "configs/p6_metadrive.yaml", "--split", "train",
-           "--episodes", "500", "--out", "{data}", "--render-backend", "hardware"]
-    estimate_basis: "UNMEASURED: 500 scenes, at most env.max_steps = 200 control steps each (episodes can end early), at the rate render_bench measures. The collector accepts --render-backend (P6-F) and refuses a renderer that does not match it (exit 23). Under software GL (3.6 to 10 s per step, measured on the workstation) it is about 100 to 280 GPU-h and must NOT run"
+    argv: ["bash", "scripts/p6_remote_data_verify.sh", "{data}", "{python}"]
+    estimate_basis: "ESTIMATE: writes manifest.json for the uploaded p6all (sha256 of about 1.8M files) and runs scripts/check_p6_dataset.py on it; on the box's NVMe, minutes (on the workstation's external NTFS drive the same work took hours, so it moved here, 2026-12-19). A FAIL stops the run before any GPU stage"
 
   - id: collect_val
     enabled: false
