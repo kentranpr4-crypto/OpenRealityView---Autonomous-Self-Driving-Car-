@@ -65,6 +65,7 @@ train:
   w_rollout: 1.0           # H-step rollout latent loss
   w_cost: 1.0              # collision / offroad / progress heads
   w_probe: 1.0             # occupancy probe (3-class CE + drivable BCE)
+  w_value: 1.0             # TD value loss; used only when value.enabled
   cost_pos_weight_collision: 4.0   # used only when cost_pos_weight_mode is "fixed"
   cost_pos_weight_offroad: 4.0
   cost_pos_weight_mode: auto       # auto: neg/pos of the TRAIN split (per label), capped below; fixed: the values above
@@ -100,6 +101,7 @@ planner:
   w_progress: 0.5
   w_smooth: 0.0            # WorldModelCost-side smoothness (use one of the two smoothing knobs)
   disable_safety: false    # ablation "without safety cost head": drops collision and offroad terms
+  w_value: 1.0             # terminal value weight gamma^H * V(z_H); used only when value.enabled (profile abl_tdmpc)
 
 bc:
   hidden: 256
@@ -107,6 +109,19 @@ bc:
   n_queries: 4
   nav_hidden: 32
   lr: 1.0e-3
+
+# TD-MPC2-style cost-to-go head (profile abl_tdmpc). Off: no extra parameters, unchanged state_dict and planner.
+value:
+  enabled: false
+  hidden: 128
+  gamma: null              # null = planner.gamma
+
+# LAW-style BC (scripts/p6_train.py --mode law): BC plus an auxiliary next-latent prediction loss on BC's own projector.
+# Only the BC policy is saved (the checkpoint loads and evaluates as BC); the auxiliary predictor is training-only.
+law:
+  w_aux: 1.0
+  n_layers: 2
+  n_heads: 4
 
 profiles:
   cpu_smoke:
@@ -213,3 +228,18 @@ profiles:
       target_mode: none        # UNTUNED (negative control)
     train:
       steps: 20000             # UNTUNED / ESTIMATE; must equal gpu_main's train.steps (equal-budget ablation)
+
+
+  abl_tdmpc:
+    # TD-MPC2-style baseline: latent consistency against a STOP-GRAD target with no SIGReg (lambda 0), plus a value head
+    # learned by TD on the logged windows and used as the planner's terminal term. Same architecture, steps and planner
+    # as gpu_main otherwise. An approximation of TD-MPC2 on cached features (no Q-ensemble, no policy prior, CEM not
+    # MPPI, behaviour value), named "TD-MPC2-style" in every report.
+    world_model:
+      target_mode: sigreg
+      stopgrad_target: true
+      lambda_sigreg: 0.0
+    value:
+      enabled: true
+    train:
+      steps: 20000             # equal to gpu_main

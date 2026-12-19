@@ -11,6 +11,7 @@
 #   3b. Vietnam-style stress test (approximation; split test_vn_stress, seeds 3000-3099): BC, WM, expert   eval/vn_s0
 #   4. H1 seeds 1 and 2                                            eval/s1, eval/s2
 #   5. data-scaling subsets (300, then 100 maps)                   eval/sub300, eval/sub100
+#   5b. baselines: LAW-style (evaluated as BC) and TD-MPC2-style    eval/law_s0, eval/tdmpc_s0
 #   6. H4 probe and offline metrics on val (CPU, cached features)  offline/
 # Every closed-loop call uses --resume: rerun the script after a stop and finished episodes are skipped.
 # Then: .venv/bin/python scripts/p6_report.py RUN_DIR
@@ -65,6 +66,12 @@ pair s1 train_bc_seed1 train_wm_seed1
 pair s2 train_bc_seed2 train_wm_seed2
 pair sub300 train_bc_sub300 train_wm_sub300
 pair sub100 train_bc_sub100 train_wm_sub100
+if law=$(ckpt train_law_main); then
+  closed_loop "$EVAL/law_s0" bc --checkpoint "$law" "${RENDER[@]}"   # LAW checkpoints are BC policies
+fi
+if tdmpc=$(ckpt train_tdmpc_main); then
+  closed_loop "$EVAL/tdmpc_s0" wm --checkpoint "$tdmpc" "${WM_PLANNER[@]}" "${RENDER[@]}"
+fi
 
 if wm=$(ckpt train_wm_main); then
   bc=$(ckpt train_bc_main || true)

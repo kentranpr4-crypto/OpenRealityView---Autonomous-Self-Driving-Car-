@@ -79,6 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--i-have-gpu-approval", dest="gpu_approval", action="store_true")
     p.add_argument("--scenes", nargs="*", default=None, help="restrict to these scene ids")
     p.add_argument("--overwrite", action="store_true", help="replace an existing cache_manifest.json")
+    p.add_argument("--hf-cache", default=None,
+                   help="Hugging Face hub cache directory holding the pinned DINOv2 snapshot (the GPU box gets it as "
+                        "hf_cache.tar next to p6all.tar). Sets HF_HUB_CACHE and HF_HUB_OFFLINE=1: nothing is downloaded")
     p.add_argument("--resume", action="store_true",
                    help="reuse per-scene .npz files already in --out (from an interrupted run) instead of re-encoding")
     return p
@@ -138,6 +141,15 @@ def _preprocessing(encoder_name: str) -> dict:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    if args.hf_cache is not None:
+        hf = Path(args.hf_cache).resolve()
+        if not hf.is_dir():
+            print(f"error: --hf-cache {args.hf_cache}: not a directory (extract hf_cache.tar next to p6all)",
+                  file=sys.stderr)
+            return EXIT_USAGE
+        # before transformers/huggingface_hub are imported (the encoder imports them lazily in _build_encoder)
+        os.environ["HF_HUB_CACHE"] = str(hf)
+        os.environ["HF_HUB_OFFLINE"] = "1"
     t_start = time.perf_counter()
     load_start = list(os.getloadavg()) if hasattr(os, "getloadavg") else None
     if args.threads is not None:

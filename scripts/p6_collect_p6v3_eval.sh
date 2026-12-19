@@ -41,6 +41,7 @@ collect_block val 1000 1024 0.05
 collect_block val 1025 1049 0.2
 collect_block test_heldout 2000 2019 0.05
 
-CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/p6_collect_metadrive.py --config configs/p6_metadrive.yaml \
-  --manifest-only --out "$OUT" >> "$LOGDIR/logs/collect_p6v3_eval.log" 2>&1
+# No second manifest pass over p6v3 here (about 25 min of hashing on the external drive): p6v3/manifest.json is the
+# train-only manifest from scripts/p6_collect_p6v3.sh, and scripts/p6_build_p6all.sh writes the manifest of the
+# combined training dataset p6all, which is the one that is validated, packed and uploaded.
 echo "[$(date -u +%FT%TZ)] COLLECT_EVAL_DONE"

@@ -4,7 +4,8 @@
 
 Each sweep run is a scripts/p6_train.py --mode wm run with --lambda-sigreg. From its LAST validation row:
   * collapse gate: val_z_mean_std >= 0.5 and val_z_effective_rank >= 0.25 x the step-0 value (H3's thresholds);
-  * among the runs that pass, the lowest val_pred (latent prediction error) wins; ties go to the smaller lambda.
+  * among the runs that pass, the highest val_z_effective_rank wins (spec: retune with z_mean_std and effective rank,
+    not prediction loss; user decision 2026-12-19); ties go to the smaller lambda. val_pred is recorded, not used.
 If no run passes, the largest lambda that ran is written with status NO_LAMBDA_PASSED (the most anti-collapse
 weight tried), so the main runs still start, and the report flags it. A run without validation rows is skipped.
 The JSON is read by scripts/p6_train.py --lambda-from. Exit 0 when a choice was written, 2 when none could be.
@@ -61,9 +62,9 @@ def evaluate(run: Path) -> Optional[dict]:
 
 
 def choose(cands: List[dict]) -> dict:
-    passing = [c for c in cands if c["passes_collapse_gate"] and c["val_pred"] is not None]
+    passing = [c for c in cands if c["passes_collapse_gate"] and c["val_z_effective_rank"] is not None]
     if passing:
-        best = min(passing, key=lambda c: (float(c["val_pred"]), c["lambda_sigreg"]))
+        best = min(passing, key=lambda c: (-float(c["val_z_effective_rank"]), c["lambda_sigreg"]))
         return {"lambda_sigreg": best["lambda_sigreg"], "status": "SELECTED", "chosen_run": best["run"]}
     largest = max(cands, key=lambda c: c["lambda_sigreg"])
     return {"lambda_sigreg": largest["lambda_sigreg"], "status": "NO_LAMBDA_PASSED", "chosen_run": largest["run"]}
@@ -80,7 +81,8 @@ def main(argv=None) -> int:
         return 2
     result = choose(cands)
     result.update(rule=f"collapse gate (z_mean_std >= {MIN_Z_MEAN_STD}, erank >= {MIN_ERANK_FRAC} x step 0) on the "
-                       f"last val row; lowest {PRED_KEY} among passing runs; none passing -> largest lambda",
+                       f"last val row; highest val_z_effective_rank among passing runs (ties: smaller lambda); none passing -> "
+                       f"largest lambda",
                   candidates=sorted(cands, key=lambda c: c["lambda_sigreg"]))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")

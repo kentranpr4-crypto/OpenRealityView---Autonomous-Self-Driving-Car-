@@ -142,6 +142,8 @@ SEED_STAGES = ("train_wm_seed1", "train_wm_seed2", "train_bc_seed1", "train_bc_s
 SUBSET_STAGES = ("train_wm_sub100", "train_wm_sub300", "train_bc_sub100", "train_bc_sub300")
 #: Short lambda_sigreg sweep (read only by select_lambda) and the WM stages that use the selected value.
 SWEEP_STAGES = ("lam_sweep_0p003", "lam_sweep_0p01", "lam_sweep_0p03", "lam_sweep_0p1")
+#: Baselines (methods/law_style and profile abl_tdmpc), seed 0, equal train.steps; placed last in the plan.
+BASELINE_STAGES = ("train_law_main", "train_tdmpc_main")
 LAMBDA_FROM_STAGES = ("train_wm_main", "train_wm_seed1", "train_wm_seed2", "train_wm_sub100", "train_wm_sub300")
 
 
@@ -175,11 +177,11 @@ def test_every_train_stage_of_the_run_plan_uses_the_equal_budget():
     train_rows = {sid: row for sid, row in rows.items() if "--profile" in row["argv"]}
     # the four training stages of the plan, and each one reads a comparison profile
     assert set(train_rows) == ({"train_wm_main", "train_bc_main", "train_wm_frozen", "train_wm_none"}
-                               | set(SEED_STAGES) | set(SUBSET_STAGES) | set(SWEEP_STAGES))
+                               | set(SEED_STAGES) | set(SUBSET_STAGES) | set(SWEEP_STAGES) | set(BASELINE_STAGES))
     steps = set()
     for sid, row in train_rows.items():
         profile = _argv_value(row["argv"], "--profile")
-        assert profile in COMPARISON_PROFILES, sid
+        assert profile in COMPARISON_PROFILES + ("abl_tdmpc",), sid
         steps.add(load_config(CONFIG, profile)["train"]["steps"])
     assert len(steps) == 1, steps
 

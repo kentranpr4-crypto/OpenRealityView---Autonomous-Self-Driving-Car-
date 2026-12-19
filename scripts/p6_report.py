@@ -191,6 +191,35 @@ def vn_stress(eval_dir: Path) -> dict:
     return out
 
 
+def baselines(eval_dir: Path) -> dict:
+    """LAW-style (BC + auxiliary latent loss; its episodes carry policy "bc") and TD-MPC2-style (policy "wm") against the
+    seed-0 BC and WM of eval/s0, paired by map seed. Descriptive: no pre-registered verdict."""
+    s0 = eval_dir / "s0"
+    base = load_episodes(s0) if s0.is_dir() else []
+    bc0, wm0 = by_policy(base, "bc"), by_policy(base, "wm")
+    groups = {"law": ("law_s0", "bc"), "tdmpc": ("tdmpc_s0", "wm")}
+    eps = {}
+    for name, (sub, pol) in groups.items():
+        d = eval_dir / sub
+        if d.is_dir():
+            eps[name] = by_policy(load_episodes(d), pol)
+    if not eps:
+        return {"status": "NOT_RUN", "reason": "eval/law_s0 and eval/tdmpc_s0 missing"}
+    out = {"status": "RUN", "policies": {k: summarize_policy(list(v.values())) for k, v in eps.items() if v},
+           "paired": {}}
+
+    def pair_m(a: Dict[int, dict], b: Dict[int, dict]) -> dict:
+        return {m: paired({s: _num(e, m) for s, e in a.items()}, {s: _num(e, m) for s, e in b.items()}) for m in METRICS}
+
+    if eps.get("law") and bc0:
+        out["paired"]["law_minus_bc"] = pair_m(bc0, eps["law"])
+    if eps.get("law") and wm0:
+        out["paired"]["wm_minus_law"] = pair_m(eps["law"], wm0)
+    if eps.get("tdmpc") and wm0:
+        out["paired"]["tdmpc_minus_wm"] = pair_m(wm0, eps["tdmpc"])
+    return out
+
+
 def refs(eval_dir: Path) -> Dict[str, dict]:
     d = eval_dir / "refs"
     if not d.is_dir():
@@ -249,6 +278,18 @@ def markdown(rep: dict) -> str:
             L.append("")
             L.append(f"WM - BC (paired): collision {_fmt(vn['wm_minus_bc']['collision'])}; "
                      f"route completion {_fmt(vn['wm_minus_bc']['route_completion'])}")
+    bl = rep.get("baselines", {})
+    if bl.get("status") == "RUN":
+        L += ["", "## Baselines (training seed 0, held-out maps; descriptive)", "",
+              "LAW-style = BC + auxiliary next-latent loss (world model as a training signal for the policy). "
+              "TD-MPC2-style = stop-grad latent consistency (no SIGReg) + TD value as the planner's terminal term.", "",
+              "| policy | collision | route completion |", "|---|---|---|"]
+        for p, s in bl["policies"].items():
+            L.append(f"| {p} | {_fmt_ci(s['metrics'].get('collision'))} | {_fmt_ci(s['metrics'].get('route_completion'))} |")
+        names = {"law_minus_bc": "LAW - BC", "wm_minus_law": "WM - LAW", "tdmpc_minus_wm": "TD-MPC2-style - WM"}
+        for key, res in bl["paired"].items():
+            L.append(f"\n{names[key]} (paired): collision {_fmt(res['collision'])}; "
+                     f"route completion {_fmt(res['route_completion'])}")
     if rep["references"]:
         L += ["", "## Reference policies", "", "| policy | collision | route completion |", "|---|---|---|"]
         for p, s in rep["references"].items():
@@ -271,7 +312,8 @@ def main(argv=None) -> int:
         n_full = len(json.loads(man.read_text(encoding="utf-8")).get("train_scenes", [])) or None
     ev = run / "eval"
     rep = {"run_dir": str(run), "H1": h1(ev), "H2": h2(ev), "H3": h3(run), "H4": h4(run),
-           "scaling": scaling(ev, n_full), "references": refs(ev), "vn_stress": vn_stress(ev)}
+           "scaling": scaling(ev, n_full), "references": refs(ev), "vn_stress": vn_stress(ev),
+           "baselines": baselines(ev)}
     (run / "report.json").write_text(json.dumps(rep, indent=2, sort_keys=True), encoding="utf-8")
     md = markdown(rep)
     (run / "REPORT.md").write_text(md, encoding="utf-8")

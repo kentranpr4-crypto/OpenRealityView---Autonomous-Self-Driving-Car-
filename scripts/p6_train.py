@@ -63,7 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--profile", default=None, help="profile name inside the config (e.g. gpu_main, cpu_eval)")
     p.add_argument("--cache", required=True, help="feature cache dir (scripts/p6_cache_features.py)")
     p.add_argument("--data", required=True, help="P6 dataset root (oracle targets are read from here)")
-    p.add_argument("--mode", required=True, choices=("wm", "bc"))
+    p.add_argument("--mode", required=True, choices=("wm", "bc", "law"),
+                   help="wm: JEPA world model; bc: behaviour cloning; law: BC + auxiliary next-latent loss (LAW-style, "
+                        "saved and evaluated as BC)")
     p.add_argument("--out", required=True, help="new run directory")
     p.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
     p.add_argument("--run-label", default=None, choices=LABEL_CPU_ALLOWED,
@@ -81,6 +83,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--train-subset", type=int, default=None,
                    help="use only this many train scenes (nested random subset; data-scaling curve). Val is unchanged")
     p.add_argument("--subset-seed", type=int, default=0, help="order of the nested train subsets (default 0)")
+    p.add_argument("--num-workers", type=int, default=0,
+                   help="DataLoader worker processes (default 0 = load in the main process). Loading the occupancy "
+                        "targets from disk is about 1 ms per frame, so >0 keeps a GPU busy; batches are unchanged "
+                        "(the sampler stays in the main process)")
     lam = p.add_mutually_exclusive_group()
     lam.add_argument("--lambda-sigreg", type=float, default=None,
                      help="override world_model.lambda_sigreg (target_mode sigreg only; the lambda sweep)")
@@ -273,10 +279,15 @@ def _run(args, config_path: Path, label: str) -> int:
 
     bs = int(cfg["train"]["batch_size"])
     gen = torch.Generator().manual_seed(seed)
-    train_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, generator=gen, drop_last=False)
+    if args.num_workers < 0:
+        print("error: --num-workers must be >= 0", file=sys.stderr)
+        return EXIT_USAGE
+    nw = int(args.num_workers)
+    loader_kw = dict(num_workers=nw, persistent_workers=nw > 0, pin_memory=args.device == "cuda")
+    train_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
     n_val_cap = int(cfg["train"]["val_max_windows"])
     val_idx = list(range(min(len(val_ds), n_val_cap)))
-    val_loader = DataLoader(torch.utils.data.Subset(val_ds, val_idx), batch_size=bs, shuffle=False)
+    val_loader = DataLoader(torch.utils.data.Subset(val_ds, val_idx), batch_size=bs, shuffle=False, **loader_kw)
 
     if args.mode == "wm":
         model = WorldModelSystem(cfg, encoder=None)
@@ -287,7 +298,14 @@ def _run(args, config_path: Path, label: str) -> int:
         lr = float(cfg["bc"]["lr"])
         wd = 0.0
     model = model.to(device)
-    opt = build_optimizer(model, lr=lr, weight_decay=wd)
+    law_aux = None
+    if args.mode == "law":
+        from openrealityview.methods.law_style import build_law_aux, law_train_step
+
+        law_aux = build_law_aux(cfg, model).to(device)  # training-only; not saved (the checkpoint is the BC policy)
+        opt = build_optimizer(torch.nn.ModuleList([model, law_aux]), lr=lr, weight_decay=wd)
+    else:
+        opt = build_optimizer(model, lr=lr, weight_decay=wd)
 
     total_steps = int(args.max_steps if args.max_steps is not None else cfg["train"]["steps"])
     selector = ValSelector(patience=int(tc.get("early_stop_patience", 0)),
@@ -299,6 +317,10 @@ def _run(args, config_path: Path, label: str) -> int:
     collapse_init_erank = None
 
     start_step = 0
+    if args.resume and args.mode == "law":
+        print("error: --resume is not supported for --mode law (the auxiliary predictor is not checkpointed)",
+              file=sys.stderr)
+        return EXIT_USAGE
     if args.resume:
         ck = torch.load(args.resume, map_location="cpu", weights_only=True)
         if ck.get("mode") != args.mode:
@@ -341,7 +363,7 @@ def _run(args, config_path: Path, label: str) -> int:
         "cache_dir": str(cache_dir), "cache_manifest_sha256": sha256_file(cache_dir / CACHE_MANIFEST_NAME),
         "cache_encoder": enc_spec, "data_dir": str(data_dir),
         "train_windows": len(train_ds), "val_windows": len(val_idx), "val_windows_total": len(val_ds),
-        "lambda_sigreg_override": lambda_override,
+        "lambda_sigreg_override": lambda_override, "num_workers": nw,
         "train_subset": ({"n": args.train_subset, "subset_seed": args.subset_seed}
                          if args.train_subset is not None else None),
         "train_scenes": train_ds.scene_ids, "val_scenes": val_ds.scene_ids, "history": h, "horizon": horizon,
@@ -443,6 +465,9 @@ def _run(args, config_path: Path, label: str) -> int:
             batch = {k: v.to(device) for k, v in batch.items() if torch.is_tensor(v)}
             if args.mode == "wm":
                 stats = wm_train_step(model, batch, opt, grad_clip=grad_clip)
+            elif args.mode == "law":
+                stats = law_train_step(model, law_aux, opt, batch, n_hist=h, chunk=chunk,
+                                       w_aux=float((cfg.get("law") or {}).get("w_aux", 1.0)), grad_clip=grad_clip)
             else:
                 stats = bc_train_step(model, opt, dict(batch, actions=batch["expert_actions"]), n_hist=h,
                                       chunk=chunk, grad_clip=grad_clip)

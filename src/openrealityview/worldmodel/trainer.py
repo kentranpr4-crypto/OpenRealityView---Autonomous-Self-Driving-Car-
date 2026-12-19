@@ -24,6 +24,7 @@ import yaml
 
 from .bc import BCPolicy
 from .diagnostics import embedding_stats
+from ..methods.tdmpc_style.value import ValueHead, value_td_loss
 from .heads import CostHeads, OccupancyProbe
 from .losses import bc_loss, cost_losses, downsample_bev_targets, probe_loss
 from .model import WorldModel, ema_update
@@ -152,6 +153,13 @@ class WorldModelSystem(nn.Module):
         self.factor = int(probe_c["factor"])
         self.h = int(wm_c["history"])
         self.train_cfg = train_c
+        # TD-MPC2-style value head (off by default: then no extra parameters and an unchanged state_dict)
+        val_c = cfg.get("value") or {}
+        self.value: Optional[ValueHead] = None
+        if bool(val_c.get("enabled", False)):
+            self.value = ValueHead(n_tokens=s, d=wm_c["d"], nav_dim=wm_c["nav_dim"],
+                                   n_queries=cfg["heads"]["n_queries"], hidden=int(val_c.get("hidden", 128)),
+                                   nav_hidden=cfg["heads"]["nav_hidden"])
 
     # ----------------------------------------------------------------- inputs
     def _tokens(self, batch: dict) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
@@ -213,9 +221,15 @@ class WorldModelSystem(nn.Module):
             probe_total = pl["total"]
             probe_parts = {"probe_occ_ce": pl["occ_ce"], "probe_drv_bce": pl["drv_bce"]}
 
+        value_total = zero
+        if self.value is not None and t - h >= 2 and all(key in batch for key in ("collision", "offroad", "progress")):
+            value_total = value_td_loss(self.value, self.cfg, out["z_online"], batch, h, t)
+
         pred = tc["w_pred"] * out["pred_1step"] + tc["w_rollout"] * out["pred_rollout"]
         sig = self.wm.lambda_sigreg * out["sigreg_raw"]
         total = pred + sig + tc["w_cost"] * cost_total + tc["w_probe"] * probe_total
+        if self.value is not None:
+            total = total + float(tc.get("w_value", 1.0)) * value_total
         result = {
             "total": total,
             "pred": pred,
@@ -228,6 +242,8 @@ class WorldModelSystem(nn.Module):
         }
         result.update(cost_parts)
         result.update(probe_parts)
+        if self.value is not None:
+            result["value_td"] = value_total
         with torch.no_grad():
             st = embedding_stats(out["z_online"])
         for key, val in st.items():
@@ -306,6 +322,7 @@ def build_planner(cfg: dict, system: WorldModelSystem) -> WorldModelPlanner:
                      action_dim=int(cfg["world_model"]["action_dim"]), seed=pc["seed"])
     cost = WorldModelCost(system.wm, system.heads, gamma=pc["gamma"], w_collision=pc["w_collision"],
                           w_offroad=pc["w_offroad"], w_progress=pc["w_progress"], w_smooth=pc["w_smooth"],
-                          use_collision=not pc["disable_safety"], use_offroad=not pc["disable_safety"])
+                          use_collision=not pc["disable_safety"], use_offroad=not pc["disable_safety"],
+                          value_head=getattr(system, "value", None), w_value=float(pc.get("w_value", 1.0)))
     return WorldModelPlanner(system.wm, system.heads, cost, cem, probe=system.probe, encoder=system.encoder,
                              nav_dim=int(cfg["world_model"]["nav_dim"]), top_k=int(pc["top_k"]))

@@ -134,3 +134,30 @@ def test_lambda_override_is_refused_for_bc_non_sigreg_bad_values_and_bad_files(t
     bad = tmp_path / "bad.json"
     bad.write_text("{}")
     assert mod.main(s + ["--mode", "wm", "--out", str(tmp_path / "d"), "--lambda-from", str(bad)]) == mod.EXIT_USAGE
+
+
+# ----------------------------------------------------------------------------- DataLoader workers
+def test_worker_processes_give_the_same_run_as_each_other_and_are_recorded(tmp_path, world):
+    cfg, cache, data = world
+    mod = _train_mod()
+    base = ["--config", str(cfg), "--cache", str(cache), "--data", str(data), "--mode", "bc", "--device", "cpu",
+            "--seed", "0", "--max-steps", "4"]
+    runs = []
+    for name in ("w2a", "w2b"):
+        out = tmp_path / name
+        assert mod.main(base + ["--out", str(out), "--num-workers", "2"]) == 0
+        man = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
+        assert man["num_workers"] == 2 and man["status"] == "DONE"
+        runs.append([json.loads(x) for x in (out / "metrics.jsonl").read_text().splitlines()])
+    strip = lambda rows: [{k: v for k, v in r.items() if "wall" not in k and "time" not in k and k != "best_so_far"} for r in rows]
+    assert strip(runs[0]) == strip(runs[1])
+    assert mod.main(base + ["--out", str(tmp_path / "neg"), "--num-workers", "-1"]) == mod.EXIT_USAGE
+
+
+def test_plan_training_stages_use_worker_processes():
+    import yaml
+
+    plan = yaml.safe_load((REPO / "release" / "p6" / "run_plan.yaml").read_text(encoding="utf-8"))
+    for st in plan["stages"]:
+        is_train = "scripts/p6_train.py" in st["argv"]
+        assert ("--num-workers" in st["argv"]) == is_train, st["id"]

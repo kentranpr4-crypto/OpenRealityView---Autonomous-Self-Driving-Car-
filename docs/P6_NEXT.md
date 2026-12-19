@@ -33,16 +33,16 @@ training run on one rented vast.ai GPU (user decision 2026-12-19). GPU work need
 | 1. Train collection, 780 episodes (seeds 220-999) | local iGPU | `bash scripts/p6_collect_p6v3.sh` (running in the background; resumable) | RUNNING |
 | 2. Val 1000-1049 + held-out 2000-2019, same rules | local iGPU | `scripts/p6_collect_p6v3_eval.sh`, started automatically after step 1 by `runs/p6/s3/chain_eval.sh` | WAITING |
 | 3. Build p6all (p6v2 train + all p6v3), validate, pack `p6all.tar` + sha256 | local | `bash scripts/p6_build_p6all.sh` | READY (tested on tiny data) |
-| 4. Upload bundle + `p6all.tar` to the GPU box, approve, run | vast.ai | `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz`; on the box: `bash run_p6.sh --approve`, then `bash run_p6.sh --run --run-id <ID> --data-dir <extracted p6all>` inside tmux | READY (dry run OK, 12.35 GPU-h of caps) |
+| 4. Upload bundle + `p6all.tar` to the GPU box, approve, run | vast.ai | `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz`; on the box: `bash run_p6.sh --approve`, then `bash run_p6.sh --run --run-id <ID> --data-dir <extracted p6all>` inside tmux | READY (dry run OK, 14.32 GPU-h of caps) |
 | 5. Copy `runs/p6/<ID>/` back (checkpoints, metrics, `cache_dinov2/`) | local | rsync/scp | - |
 | 6. Closed-loop + offline eval | local iGPU | `bash scripts/p6_eval_local.sh runs/p6/<ID>` (resumable) | READY (smoke-tested, 1 episode) |
 | 7. Report (H1-H4, data-scaling table, references) | local | `.venv/bin/python scripts/p6_report.py runs/p6/<ID>` | READY (tested) |
 
 The remote plan (`release/p6/run_plan.yaml`): verify, preflight, env setup, DINOv2 cache (resumable), a lambda_sigreg
-sweep (0.003 / 0.01 / 0.03 / 0.1, 3000 steps each, 15 min caps) and `select_lambda` (collapse gate, then lowest val
-prediction error; written to `lambda_choice.json`, read by every SIGReg WM run via `--lambda-from`), then
+sweep (0.003 / 0.01 / 0.03 / 0.1, 3000 steps each, 15 min caps) and `select_lambda` (collapse gate, then highest val
+effective rank; written to `lambda_choice.json`, read by every SIGReg WM run via `--lambda-from`), then
 12 training runs at profile gpu_main (equal steps): WM and BC for training seeds 0, 1, 2; the WM ablations frozen and
-none; WM and BC on nested subsets of 100 and 300 maps (`--train-subset`). Sum of caps plus kill grace: 12.35 GPU-h,
+none; WM and BC on nested subsets of 100 and 300 maps (`--train-subset`). Sum of caps plus kill grace: 14.32 GPU-h,
 inside the 20 GPU-h plan cap and the user's 24 h limit. Instance boot and data transfer are extra.
 
 The remote `data_verify` stage is disabled: p6all is validated before packing and the archive has a sha256 (check it
@@ -55,6 +55,27 @@ roughly 15-20 h, resumable.
 
 Still to decide or measure: the real GPU training speed (steps are UNTUNED); whether the DINOv2 cache of p6v2 on CPU is still needed (the remote cache covers p6all; the CPU cache can
 serve as a CPU-vs-GPU feature cross-check).
+
+## Baselines in tonight's plan (added 2026-12-19)
+
+* LAW-style (`--mode law`, `worldmodel/law.py`): BC plus an auxiliary next-latent prediction loss on BC's own projector
+  (target detached). Only the BC policy is saved, so it is evaluated exactly like BC. Stage `train_law_main` (45 min cap).
+* TD-MPC2-style (profile `abl_tdmpc`): stop-grad latent consistency with lambda 0 (no SIGReg), a value head trained by
+  TD(0) on the logged windows (cost = the planner's per-state weights on the labels), and `gamma^H * V` as the planner's
+  terminal term. Off by default (gpu_main's state_dict is unchanged). Stage `train_tdmpc_main` (60 min cap).
+* Both run last on the GPU box, so the main results do not wait for them; `scripts/p6_eval_local.sh` evaluates them in
+  eval/law_s0 and eval/tdmpc_s0, and `scripts/p6_report.py` pairs them with the seed-0 BC and WM (descriptive).
+* Approximations, named "-style" everywhere: no Q-ensemble or policy prior in TD-MPC2-style, the value is that of the
+  logged behaviour; LAW-style has no view-latent decoder.
+
+## GPU box prerequisites (found and fixed 2026-12-19, before the first rental)
+
+* `release/requirements.lock` has no `transformers`: the `p6_deps` stage installs `release/p6/requirements-p6.lock`
+  (transformers 5.20.2 and its pinned closure, `--no-deps`).
+* The DINOv2-small weights are not on the box and the encoder never downloads: `scripts/p6_build_p6all.sh` also writes
+  `hf_cache.tar` (88 MB, sha256). Extract `p6all.tar` and `hf_cache.tar` into the SAME parent directory; the cache stage
+  reads `--hf-cache {data}/../hf_cache` offline. Verified locally: identical weights and identical features.
+* The torch CUDA install (`env_setup`) cannot be verified here: watch the first ~45 min (env setup, p6_deps, cache).
 
 ## Vietnam-style stress test (evaluation only, added 2026-12-19)
 

@@ -22,7 +22,10 @@ mkdir -p "$(dirname "$LOG")"
 exec > >(tee -a "$LOG") 2>&1
 echo "[$(date -u +%FT%TZ)] build $ALL"
 
-[ -f "$V3/manifest.json" ] || { echo "error: $V3/manifest.json missing (collection not finished)" >&2; exit 2; }
+# collection finished: the train manifest exists and the val / held-out collection wrote its done marker
+[ -f "$V3/manifest.json" ] || { echo "error: $V3/manifest.json missing (train collection not finished)" >&2; exit 2; }
+grep -q COLLECT_EVAL_DONE "${EVAL_LOG:-runs/p6/s3/run_eval.log}" 2>/dev/null \
+  || { echo "error: val/held-out collection not finished (no COLLECT_EVAL_DONE)" >&2; exit 2; }
 [ -e "$ALL" ] && { echo "error: $ALL exists; remove it first to rebuild" >&2; exit 2; }
 mkdir -p "$ALL/scenes"
 
@@ -60,5 +63,13 @@ if [ "$PACK" = "1" ]; then
   tar -cf "$TAR" -C "$(dirname "$ALL")" p6all
   (cd "$(dirname "$TAR")" && sha256sum p6all.tar > p6all.tar.sha256)
   ls -l "$TAR"; cat "$TAR.sha256"
+  # The pinned DINOv2-small snapshot for the GPU box's cache stage (--hf-cache {data}/../hf_cache): real files, no
+  # symlinks; extract it next to p6all/ on the box. The code bundle refuses weight files by design.
+  HF_SRC=${HF_SRC:-$HOME/.cache/huggingface/hub}
+  HF_TAR="$(dirname "$ALL")/hf_cache.tar"
+  tar -chf "$HF_TAR" -C "$HF_SRC" --exclude='*/blobs' --exclude='*/blobs/*' --exclude='*/.no_exist*' \
+      --transform 's,^,hf_cache/,' models--facebook--dinov2-small
+  (cd "$(dirname "$HF_TAR")" && sha256sum hf_cache.tar > hf_cache.tar.sha256)
+  ls -l "$HF_TAR"; cat "$HF_TAR.sha256"
 fi
 echo "[$(date -u +%FT%TZ)] BUILD_DONE"

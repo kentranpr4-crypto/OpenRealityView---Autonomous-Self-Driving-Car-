@@ -115,3 +115,18 @@ def test_vn_stress_section_is_reported_when_its_group_exists(tmp_path):
     assert "Vietnam-style stress test" in (run / "REPORT.md").read_text()
     # without the group: NOT_RUN, and H1 is unaffected by vn episodes
     assert rep["H1"]["pooled"]["collision"]["n_pairs"] == 100
+
+
+def test_baselines_section_pairs_law_and_tdmpc_with_the_seed0_runs(tmp_path):
+    rng = np.random.default_rng(4)
+    run = tmp_path / "run"
+    _episodes(run / "eval" / "s0", "bc", 0.4, 0.6, rng)
+    _episodes(run / "eval" / "s0", "wm", 0.2, 0.6, rng)
+    _episodes(run / "eval" / "law_s0", "bc", 0.3, 0.6, rng)
+    _episodes(run / "eval" / "tdmpc_s0", "wm", 0.25, 0.6, rng)
+    assert _mod().main([str(run)]) == 0
+    bl = json.loads((run / "report.json").read_text())["baselines"]
+    assert bl["status"] == "RUN" and set(bl["policies"]) == {"law", "tdmpc"}
+    assert set(bl["paired"]) == {"law_minus_bc", "wm_minus_law", "tdmpc_minus_wm"}
+    assert bl["paired"]["wm_minus_law"]["collision"]["n_pairs"] == 100
+    assert "Baselines" in (run / "REPORT.md").read_text()

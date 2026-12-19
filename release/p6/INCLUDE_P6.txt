@@ -18,6 +18,7 @@ release/setup_env.sh => setup_env.sh
 release/verify_gpu.sh => verify_gpu.sh
 release/requirements.lock => requirements.lock
 release/requirements-torch.txt => requirements-torch.txt
+release/p6/requirements-p6.lock => requirements-p6.lock
 docs/P6_REMOTE_GPU_RUNBOOK.md => docs/P6_REMOTE_GPU_RUNBOOK.md
 
 # --- package source (whole package; bytecode excluded by the EXCLUDE lists)

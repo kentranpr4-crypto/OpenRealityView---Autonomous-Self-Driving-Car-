@@ -92,14 +92,18 @@ class WorldModelCost:
 
     cost(a_1..H) = sum_k gamma^k [w_col * sigmoid(col_k) * use_col + w_off * sigmoid(off_k) * use_off - w_prog * prog_k]
                    + w_smooth * sum_k ||a_{k+1} - a_k||^2
+                   + w_value * gamma^H * V(z_H, nav)           (only with a value head: TD-MPC2-style terminal value)
     ``bind(z_hist, nav)`` fixes the current latent history (1, h, S, d) and nav (1, nav_dim) and returns the
     ``cost_fn`` expected by ``CEMPlanner.plan``.
     """
 
     def __init__(self, world_model: nn.Module, heads: nn.Module, *, gamma: float = 0.95, w_collision: float = 1.0,
                  w_offroad: float = 1.0, w_progress: float = 0.5, w_smooth: float = 0.0,
-                 use_collision: bool = True, use_offroad: bool = True) -> None:
+                 use_collision: bool = True, use_offroad: bool = True, value_head: Optional[nn.Module] = None,
+                 w_value: float = 1.0) -> None:
         self.world_model = world_model
+        self.value_head = value_head
+        self.w_value = float(w_value)
         self.heads = heads
         self.gamma = float(gamma)
         self.w_collision = float(w_collision)
@@ -134,6 +138,9 @@ class WorldModelCost:
                 total = (step * disc).sum(dim=1)
                 if self.w_smooth:
                     total = total + self.w_smooth * (actions[:, 1:] - actions[:, :-1]).square().sum(dim=(1, 2))
+                if self.value_head is not None:
+                    v_last = self.value_head(z_roll[:, -1], nav_seq[:, -1])  # (N,) cost-to-go after the horizon
+                    total = total + self.w_value * (self.gamma ** horizon) * v_last
                 return total
 
         return cost_fn

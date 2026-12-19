@@ -28,11 +28,11 @@ def _run(root: Path, lam: float, z_last: float, erank_last: float, pred_last: fl
     return d
 
 
-def test_lowest_prediction_error_among_runs_that_pass_the_collapse_gate(tmp_path):
-    runs = [_run(tmp_path, 0.003, 0.2, 3.0, 0.10),   # lowest pred but collapsed: excluded
+def test_highest_effective_rank_among_runs_that_pass_the_collapse_gate(tmp_path):
+    runs = [_run(tmp_path, 0.003, 0.2, 3.0, 0.10),   # collapsed: excluded
             _run(tmp_path, 0.01, 0.8, 12.0, 0.30),
-            _run(tmp_path, 0.03, 0.9, 15.0, 0.25),    # best passing
-            _run(tmp_path, 0.1, 1.0, 18.0, 0.40)]
+            _run(tmp_path, 0.03, 0.9, 17.0, 0.25),    # highest rank among passing (prediction error is not used)
+            _run(tmp_path, 0.1, 1.0, 15.0, 0.20)]
     out = tmp_path / "choice.json"
     assert _mod().main(["--out", str(out), *map(str, runs)]) == 0
     c = json.loads(out.read_text())
@@ -58,3 +58,10 @@ def test_runs_without_validation_rows_are_skipped_and_all_missing_is_an_error(tm
     assert mod.main(["--out", str(out), str(good), str(empty)]) == 0
     assert json.loads(out.read_text())["lambda_sigreg"] == 0.01
     assert mod.main(["--out", str(tmp_path / "none.json"), str(empty)]) == 2
+
+
+def test_equal_rank_goes_to_the_smaller_lambda(tmp_path):
+    runs = [_run(tmp_path, 0.03, 0.9, 16.0, 0.5), _run(tmp_path, 0.1, 1.0, 16.0, 0.1)]
+    out = tmp_path / "choice.json"
+    assert _mod().main(["--out", str(out), *map(str, runs)]) == 0
+    assert json.loads(out.read_text())["lambda_sigreg"] == 0.03
