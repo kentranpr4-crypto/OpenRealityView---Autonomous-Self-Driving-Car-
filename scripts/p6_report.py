@@ -52,10 +52,9 @@ def load_episodes(group_dir: Path) -> List[dict]:
     return eps
 
 
-def by_policy(eps: List[dict], policy: str) -> Dict[int, dict]:
-    """Valid held-out episodes of one policy, keyed by map seed."""
-    return {int(e["seed"]): e for e in valid_episodes(eps) if e.get("policy") == policy
-            and e.get("split") == "test_heldout"}
+def by_policy(eps: List[dict], policy: str, split: str = "test_heldout") -> Dict[int, dict]:
+    """Valid episodes of one policy on one split, keyed by map seed."""
+    return {int(e["seed"]): e for e in valid_episodes(eps) if e.get("policy") == policy and e.get("split") == split}
 
 
 def _num(e: Mapping, m: str) -> float:
@@ -166,6 +165,32 @@ def scaling(eval_dir: Path, n_full: Optional[int]) -> List[dict]:
     return rows
 
 
+def vn_stress(eval_dir: Path) -> dict:
+    """Vietnam-style stress test (approximation): per-policy rates and the paired WM - BC difference, plus the change
+    from the default held-out test for the same checkpoints (eval/s0). Descriptive: no pre-registered verdict."""
+    d = eval_dir / "vn_s0"
+    if not d.is_dir():
+        return {"status": "NOT_RUN", "reason": "eval/vn_s0 missing"}
+    eps = load_episodes(d)
+    out = {"status": "RUN", "label": "VN_STRESS_APPROXIMATION (MetaDrive: aggressive IDM traffic + motorbike proxies)",
+           "policies": {}}
+    pols = {p: by_policy(eps, p, "test_vn_stress") for p in ("bc", "wm", "expert")}
+    for p, e in pols.items():
+        if e:
+            out["policies"][p] = summarize_policy(list(e.values()))
+    if pols["bc"] and pols["wm"]:
+        out["wm_minus_bc"] = {m: paired({s: _num(e, m) for s, e in pols["bc"].items()},
+                                        {s: _num(e, m) for s, e in pols["wm"].items()}) for m in METRICS}
+    s0 = eval_dir / "s0"
+    if s0.is_dir():
+        base = load_episodes(s0)
+        out["collision_rate_default_vs_vn"] = {
+            p: {"default": bootstrap_ci([_num(x, "collision") for x in by_policy(base, p).values()]),
+                "vn": bootstrap_ci([_num(x, "collision") for x in pols[p].values()])}
+            for p in ("bc", "wm") if pols[p]}
+    return out
+
+
 def refs(eval_dir: Path) -> Dict[str, dict]:
     d = eval_dir / "refs"
     if not d.is_dir():
@@ -212,6 +237,18 @@ def markdown(rep: dict) -> str:
             L.append(f"| {r['train_maps']} | {_fmt_ci(r.get('bc', {}).get('collision'))} | "
                      f"{_fmt_ci(r.get('wm', {}).get('collision'))} | {_fmt_ci(r.get('bc', {}).get('route_completion'))} | "
                      f"{_fmt_ci(r.get('wm', {}).get('route_completion'))} |")
+    vn = rep.get("vn_stress", {})
+    if vn.get("status") == "RUN":
+        L += ["", "## Vietnam-style stress test (approximation, not real Vietnamese traffic)", "",
+              "Aggressive IDM traffic (short gaps, close cut-ins) and 8 scripted motorbike proxies (bicycle mesh); "
+              "never seen in training. Descriptive, no pre-registered verdict.", "",
+              "| policy | collision | route completion |", "|---|---|---|"]
+        for p, s in vn["policies"].items():
+            L.append(f"| {p} | {_fmt_ci(s['metrics'].get('collision'))} | {_fmt_ci(s['metrics'].get('route_completion'))} |")
+        if "wm_minus_bc" in vn:
+            L.append("")
+            L.append(f"WM - BC (paired): collision {_fmt(vn['wm_minus_bc']['collision'])}; "
+                     f"route completion {_fmt(vn['wm_minus_bc']['route_completion'])}")
     if rep["references"]:
         L += ["", "## Reference policies", "", "| policy | collision | route completion |", "|---|---|---|"]
         for p, s in rep["references"].items():
@@ -234,7 +271,7 @@ def main(argv=None) -> int:
         n_full = len(json.loads(man.read_text(encoding="utf-8")).get("train_scenes", [])) or None
     ev = run / "eval"
     rep = {"run_dir": str(run), "H1": h1(ev), "H2": h2(ev), "H3": h3(run), "H4": h4(run),
-           "scaling": scaling(ev, n_full), "references": refs(ev)}
+           "scaling": scaling(ev, n_full), "references": refs(ev), "vn_stress": vn_stress(ev)}
     (run / "report.json").write_text(json.dumps(rep, indent=2, sort_keys=True), encoding="utf-8")
     md = markdown(rep)
     (run / "REPORT.md").write_text(md, encoding="utf-8")

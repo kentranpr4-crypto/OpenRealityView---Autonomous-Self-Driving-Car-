@@ -97,12 +97,20 @@ class P6EnvConfig:
     #: line. True is MetaDrive's default and was in effect for every dataset up to p6v2. False keeps the
     #: other out-of-road checks (leaving the drivable surface) but no longer ends an episode on a line touch.
     on_continuous_line_done: bool = True
+    #: EVALUATION-ONLY Vietnam-style stress (sim/vn_stress.py): "default" keeps MetaDrive's IDM traffic, "vn_aggressive"
+    #: uses short gaps and close cut-ins; ``motorbike_proxies`` scripted two-wheeler stand-ins around the ego (0 = off).
+    traffic_profile: str = "default"
+    motorbike_proxies: int = 0
     log_level: int = logging.ERROR
 
     def __post_init__(self) -> None:
         check_render_backend(self.render_backend)
         check_hardware_egl_vendor(self.hardware_egl_vendor)
         check_renderer_regex(self.require_renderer_regex)
+        if self.traffic_profile not in ("default", "vn_aggressive"):
+            raise ValueError(f"traffic_profile must be 'default' or 'vn_aggressive', got {self.traffic_profile!r}")
+        if int(self.motorbike_proxies) < 0:
+            raise ValueError("motorbike_proxies must be >= 0")
 
     @property
     def dt(self) -> float:
@@ -175,6 +183,8 @@ class P6MetaDriveEnv:
         self._map_seed: Optional[int] = None
         self._occ: Optional[OccupancyBuilder] = None
         self._T_veh_ego: Optional[np.ndarray] = None
+        self._swarm = None  # sim.vn_stress.MotorbikeSwarm when motorbike_proxies > 0
+        self._traffic_patched = False
 
     # ------------------------------------------------------------------ properties
     @property
@@ -315,6 +325,7 @@ class P6MetaDriveEnv:
         return MetaDriveEnv(md_cfg)
 
     def close(self) -> None:
+        self._swarm = None  # the engine owns the proxy objects and destroys them on close
         if self._md is not None:
             self._md.close()
             self._md = None
@@ -330,6 +341,14 @@ class P6MetaDriveEnv:
         seed = int(map_seed)
         if not (0 <= seed < self.cfg.num_scenarios):
             raise ValueError(f"map_seed {seed} outside [0, {self.cfg.num_scenarios})")
+        if self.cfg.traffic_profile != "default" or self._traffic_patched:
+            from .vn_stress import apply_traffic_profile
+
+            apply_traffic_profile(self.cfg.traffic_profile)  # before reset: the traffic manager spawns on reset
+            self._traffic_patched = True
+        if self._swarm is not None:
+            self._swarm.clear()
+            self._swarm = None
         self._md.reset(seed=seed)
         # MetaDrive's asset loader sets PYTHONUTF8="on" (invalid) in this process, which makes every child Python
         # process fail at startup ("invalid PYTHONUTF8 environment variable value"). Restore a valid value.
@@ -345,6 +364,11 @@ class P6MetaDriveEnv:
             self._attach_rig(ego)
         for _ in range(int(self.cfg.settle_steps)):
             eng.step_physics_world()  # chassis settles on the ground; no camera rendering
+        if int(self.cfg.motorbike_proxies) > 0:
+            from .vn_stress import MotorbikeSwarm
+
+            self._swarm = MotorbikeSwarm(eng, ego, int(self.cfg.motorbike_proxies), seed, self.dt)
+            self._swarm.reset()
         if self.cfg.render:
             eng.task_manager.step()  # render once at the settled pose
         self._map_seed = seed
@@ -364,13 +388,17 @@ class P6MetaDriveEnv:
         occ = self._occupancy_now()
         travelled_before = float(ego.navigation.travelled_length)
 
+        if self._swarm is not None:
+            self._swarm.before_step()
         t_md0 = time.perf_counter()
         _raw_obs, _reward, _term, _trunc, info = self._md.step(a)
         t_md_step = time.perf_counter() - t_md0
 
         ego = self._md.agent
         self._t += 1
-        crash_vehicle = bool(info.get("crash_vehicle", False))
+        # contact with a motorbike proxy (MetaDrive crash_human) counts as a vehicle collision
+        crash_proxy = self._swarm is not None and bool(info.get("crash_human", False) or getattr(ego, "crash_human", False))
+        crash_vehicle = bool(info.get("crash_vehicle", False)) or crash_proxy
         crash_object = bool(info.get("crash_object", False) or info.get("crash_building", False))
         out_of_road = bool(info.get("out_of_road", False))
         arrive_dest = bool(info.get("arrive_dest", False))
@@ -400,6 +428,8 @@ class P6MetaDriveEnv:
             "route_completion": rc,
             "progress_m": progress,
             "crash_building": bool(info.get("crash_building", False)),
+            "crash_motorbike_proxy": bool(crash_proxy),
+            "vn_stress": self._swarm.stats() if self._swarm is not None else None,
             "crash_sidewalk": bool(info.get("crash_sidewalk", False)),
             "max_steps_reached": self._t >= int(self.cfg.max_steps),
             "terminal_reason": _terminal_reason(crash_vehicle, crash_object, out_of_road, arrive_dest,

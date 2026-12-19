@@ -92,3 +92,26 @@ def test_errored_episodes_are_excluded_from_pairs(tmp_path):
     assert _mod().main([str(run)]) == 0
     rep = json.loads((run / "report.json").read_text())
     assert rep["H1"]["pooled"]["collision"]["n_pairs"] == 9
+
+
+def test_vn_stress_section_is_reported_when_its_group_exists(tmp_path):
+    rng = np.random.default_rng(3)
+    run = tmp_path / "run"
+    _episodes(run / "eval" / "s0", "bc", 0.3, 0.6, rng)
+    _episodes(run / "eval" / "s0", "wm", 0.2, 0.6, rng)
+    for pol, p in (("bc", 0.6), ("wm", 0.4), ("expert", 0.3)):
+        d = run / "eval" / "vn_s0"
+        _episodes(d, pol, p, 0.4, rng)
+        for f in (d / "episodes").glob(f"*_{pol}.json"):
+            e = json.loads(f.read_text())
+            e["split"] = "test_vn_stress"
+            f.write_text(json.dumps(e))
+    assert _mod().main([str(run)]) == 0
+    rep = json.loads((run / "report.json").read_text())
+    vn = rep["vn_stress"]
+    assert vn["status"] == "RUN" and set(vn["policies"]) == {"bc", "wm", "expert"}
+    assert vn["wm_minus_bc"]["collision"]["n_pairs"] == 100
+    assert set(vn["collision_rate_default_vs_vn"]) == {"bc", "wm"}
+    assert "Vietnam-style stress test" in (run / "REPORT.md").read_text()
+    # without the group: NOT_RUN, and H1 is unaffected by vn episodes
+    assert rep["H1"]["pooled"]["collision"]["n_pairs"] == 100

@@ -8,6 +8,7 @@
 #   1. H1 main pair (training seed 0: BC then WM, same seeds)    eval/s0
 #   2. reference policies (expert, random, constant; physics only) eval/refs
 #   3. H2 (same WM checkpoint, safety cost terms off)             eval/wm_nosafety_s0
+#   3b. Vietnam-style stress test (approximation; split test_vn_stress, seeds 3000-3099): BC, WM, expert   eval/vn_s0
 #   4. H1 seeds 1 and 2                                            eval/s1, eval/s2
 #   5. data-scaling subsets (300, then 100 maps)                   eval/sub300, eval/sub100
 #   6. H4 probe and offline metrics on val (CPU, cached features)  offline/
@@ -36,8 +37,8 @@ ckpt() {  # best checkpoint of a training stage directory
 closed_loop() {  # $1 out dir, $2 policy, then extra args
   local out=$1 policy=$2; shift 2
   echo "[$(date -u +%FT%TZ)] $policy -> $out $*" | tee -a "$LOG"
-  CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/p6_closed_loop_eval.py --config configs/p6_eval.yaml \
-    --policy "$policy" --split test_heldout --episodes "$EPISODES" --out "$out" --resume --no-store-steps \
+  CUDA_VISIBLE_DEVICES= .venv/bin/python scripts/p6_closed_loop_eval.py --config "${EV_CONFIG:-configs/p6_eval.yaml}" \
+    --policy "$policy" --split "${EV_SPLIT:-test_heldout}" --episodes "$EPISODES" --out "$out" --resume --no-store-steps \
     "$@" >> "$LOG" 2>&1
 }
 
@@ -52,6 +53,13 @@ pair s0 train_bc_main train_wm_main
 for p in expert random constant; do closed_loop "$EVAL/refs" "$p" --no-render; done
 if wm=$(ckpt train_wm_main); then
   closed_loop "$EVAL/wm_nosafety_s0" wm --checkpoint "$wm" --planner-disable-safety "${WM_PLANNER[@]}" "${RENDER[@]}"
+fi
+if bc=$(ckpt train_bc_main) && wm=$(ckpt train_wm_main); then
+  # Vietnam-style stress (sim/vn_stress.py): aggressive traffic and motorbike proxies, never seen in training
+  EV_CONFIG=configs/p6_eval_vn.yaml EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" bc --checkpoint "$bc" "${RENDER[@]}"
+  EV_CONFIG=configs/p6_eval_vn.yaml EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" wm --checkpoint "$wm" \
+    "${WM_PLANNER[@]}" "${RENDER[@]}"
+  EV_CONFIG=configs/p6_eval_vn.yaml EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" expert --no-render
 fi
 pair s1 train_bc_seed1 train_wm_seed1
 pair s2 train_bc_seed2 train_wm_seed2

@@ -56,6 +56,21 @@ roughly 15-20 h, resumable.
 Still to decide or measure: the real GPU training speed (steps are UNTUNED); whether the DINOv2 cache of p6v2 on CPU is still needed (the remote cache covers p6all; the CPU cache can
 serve as a CPU-vs-GPU feature cross-check).
 
+## Vietnam-style stress test (evaluation only, added 2026-12-19)
+
+`sim/vn_stress.py`, split `test_vn_stress` (seeds 3000-3099) in `configs/p6_metadrive_vn.yaml`, run with
+`configs/p6_eval_vn.yaml`. Traffic density 0.3, aggressive IDM parameters (3 m jam distance, 0.6 s gap, lane changes
+every 12 steps with a 4 m safety distance, faster varied speeds) and 8 scripted motorbike proxies (MetaDrive Cyclist:
+physics box, bicycle mesh, 8-13 m/s, weaving, lane switches, cut-ins across the ego's lane 3-14 m ahead; they keep a
+2.6 m lateral clearance alongside or behind the ego, so they cannot side-swipe or rear-end it). Contact with a proxy
+counts as a collision. Never used for training data.
+
+Calibration (PPO expert, physics only, 15 seeds): collisions 6/15 (2 with a proxy), 7.8 cut-ins per episode, against
+5/15 in default traffic at density 0.2. Earlier settings gave 15/15 collisions, all from proxies that could not be
+avoided (spawned behind the ego, or side-swiping it), and were rejected. Rendered on the Intel iGPU: the proxies appear
+as riderless bicycles. Every result is labelled VN_STRESS_APPROXIMATION; it is not evidence about real Vietnamese
+traffic. `scripts/p6_eval_local.sh` runs it after H2 (eval/vn_s0) and `scripts/p6_report.py` reports it descriptively.
+
 ## Risks seen in the data
 
 * The expert is weak on held-out maps: mean route completion 0.33, and 6 of 10 episodes end out of road. H1 compares WM against BC, not against the expert, but a weak teacher limits BC.
