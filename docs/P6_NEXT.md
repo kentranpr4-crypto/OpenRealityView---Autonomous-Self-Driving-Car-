@@ -23,6 +23,25 @@ Branch `feat/p6-jepa-world-model`. Nothing is committed. The pre-existing uncomm
 * Pilot, p6v3, 20 episodes (seeds 200-219, sigma 0.2, Intel iGPU): 19 reached max_steps, 1 out_of_road, 0 collisions; 15.5 MB and about 25 s per episode (with the CPU cache job running at the same time).
 * `scripts/p6_collect_p6v3.sh` collects the remaining 780 episodes with a disk guard. **Blocked on disk space**: it needs about 17 GB (data plus cache), and about 12.8 GB is free.
 
+## Resume here (paused 2026-12-19 20:10 by the user)
+
+* Data collection is COMPLETE: p6v3 = 800 train + 50 val + 20 held-out; `p6all/` on the external drive holds all
+  1070 scenes (200 p6v2 train copied, 870 p6v3 hard-linked); no manifest yet (made on the GPU box by data_verify).
+* Packing was stopped at 6.96 GB of about 9.5 GB: `p6all.tar.partial` is incomplete; tar cannot resume, so re-pack
+  (about 45 min; the command removes the partial file first):
+
+```bash
+cd "/media/dinh_tran/New Volume/OpenRealityView_p6" && rm -f p6all.tar.partial && tar -cf p6all.tar.partial p6all && mv p6all.tar.partial p6all.tar && sha256sum p6all.tar > p6all.tar.sha256
+```
+```bash
+cd "/media/dinh_tran/New Volume/OpenRealityView_p6" && tar -chf hf_cache.tar -C "$HOME/.cache/huggingface/hub" --exclude='*/blobs' --exclude='*/blobs/*' --exclude='*/.no_exist*' --transform 's,^,hf_cache/,' models--facebook--dinov2-small && sha256sum hf_cache.tar > hf_cache.tar.sha256
+```
+* The New Volume drive must be mounted at `/media/dinh_tran/New Volume` (runs/p6/data/p6v3 and p6all are symlinks).
+* Then: rent the GPU, upload the bundle (`runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz` + `.sha256`), `p6all.tar`,
+  `hf_cache.tar` (+ `.sha256`), extract the two data tars into the same parent directory, `bash run_p6.sh --approve`,
+  `bash run_p6.sh --run --run-id <ID> --data-dir <parent>/p6all` inside tmux.
+* Local GPU eval: `.venv-cuda` is ready; approve once with `.venv-cuda/bin/python scripts/p6_local_eval_approve.py`.
+
 ## Pipeline from collection to report (prepared 2026-12-19)
 
 Decisions: rendering, data collection and closed-loop eval run on the local Intel iGPU (D1 = B); feature caching and
