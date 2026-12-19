@@ -13,6 +13,7 @@ frontend/dist/
 
 # --- Secrets and local approval/holdout files (never commit) ---
 .local/
+/approval/
 .env
 
 # --- Private agent tooling / local-only evidence ---
@@ -253,3 +254,6 @@ docs/release/INCLUDE_MANIFEST.tsv
 !/runs/p3g2/geometric_reference/per_frame.json
 !/runs/p3g2/geometric_reference/masks.npz
 !/runs/p3g2/audit/AUDIT_RESULTS.json
+
+# Local CUDA venv for closed-loop eval on the workstation GPU (torch CUDA build; see docs/P6_NEXT.md)
+.venv-cuda/

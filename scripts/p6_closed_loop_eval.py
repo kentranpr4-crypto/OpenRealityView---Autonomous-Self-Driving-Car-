@@ -50,7 +50,7 @@ EXIT_ABORT = 1
 EXIT_USAGE = 2
 EXIT_REFUSED = 3
 EXIT_RENDER_REFUSED = 23  # a hardware request met a software renderer (closed_loop.render.RenderRefused)
-ALL_SPLITS = ("val", "test_heldout", "test_vn_stress")  # test_vn_stress: needs --config configs/p6_eval_vn.yaml
+ALL_SPLITS = ("val", "test_heldout", "test_vn_stress")  # test_vn_stress: Vietnam-style stress (eval only)
 LABEL_EXPERT = "EXPERT_PRIVILEGED_REFERENCE"
 LABEL_BASELINE = "NON_LEARNED_BASELINE"
 

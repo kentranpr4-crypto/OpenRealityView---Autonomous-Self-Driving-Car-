@@ -121,6 +121,8 @@ class WorldModelCost:
         nav = nav.reshape(1, -1)
 
         def cost_fn(actions: torch.Tensor) -> torch.Tensor:
+            # CEM samples on the CPU (its seeded generator); the model may be on a GPU: compute there, return on CPU
+            actions = actions.to(z_hist.device)
             with torch.no_grad():
                 n, horizon, _ = actions.shape
                 hist = z_hist.expand(n, -1, -1, -1)
@@ -141,7 +143,7 @@ class WorldModelCost:
                 if self.value_head is not None:
                     v_last = self.value_head(z_roll[:, -1], nav_seq[:, -1])  # (N,) cost-to-go after the horizon
                     total = total + self.w_value * (self.gamma ** horizon) * v_last
-                return total
+                return total.cpu()
 
         return cost_fn
 
@@ -207,7 +209,7 @@ class WorldModelPlanner:
             "top_k_costs": res.costs[top].clone(),
         }
         if self.probe is not None:
-            z_roll = self.world_model.rollout(z_hist, best.unsqueeze(0), nav_t)  # (1, H, S, d)
+            z_roll = self.world_model.rollout(z_hist, best.unsqueeze(0).to(z_hist.device), nav_t)  # (1, H, S, d)
             s, d = z_roll.shape[-2], z_roll.shape[-1]
             occ, drv = self.probe(z_roll.reshape(-1, s, d))
             info["imagined_occupancy"] = occ.argmax(dim=1).cpu().numpy()  # (H, gh, gw) classes 0/1/2

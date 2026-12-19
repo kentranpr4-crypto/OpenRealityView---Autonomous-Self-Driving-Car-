@@ -79,8 +79,8 @@ serve as a CPU-vs-GPU feature cross-check).
 
 ## Vietnam-style stress test (evaluation only, added 2026-12-19)
 
-`sim/vn_stress.py`, split `test_vn_stress` (seeds 3000-3099) in `configs/p6_metadrive_vn.yaml`, run with
-`configs/p6_eval_vn.yaml`. Traffic density 0.3, aggressive IDM parameters (3 m jam distance, 0.6 s gap, lane changes
+`sim/vn_stress.py`, split `test_vn_stress` (seeds 3000-3099) in `configs/p6_metadrive.yaml` (added after the
+collection finished; never collected), run with the normal `configs/p6_eval.yaml`. Traffic density 0.3, aggressive IDM parameters (3 m jam distance, 0.6 s gap, lane changes
 every 12 steps with a 4 m safety distance, faster varied speeds) and 8 scripted motorbike proxies (MetaDrive Cyclist:
 physics box, bicycle mesh, 8-13 m/s, weaving, lane switches, cut-ins across the ego's lane 3-14 m ahead; they keep a
 2.6 m lateral clearance alongside or behind the ego, so they cannot side-swipe or rear-end it). Contact with a proxy

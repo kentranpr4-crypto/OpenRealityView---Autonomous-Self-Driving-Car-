@@ -14,30 +14,24 @@ def _y(name):
     return yaml.safe_load((REPO / "configs" / name).read_text(encoding="utf-8"))
 
 
-def test_vn_metadrive_config_equals_the_collection_config_plus_one_eval_split():
-    base, vn = _y("p6_metadrive.yaml"), _y("p6_metadrive_vn.yaml")
-    assert {k: v for k, v in base.items() if k != "splits"} == {k: v for k, v in vn.items() if k != "splits"}
-    extra = {k: v for k, v in vn["splits"].items() if k not in base["splits"]}
-    assert {k: vn["splits"][k] for k in base["splits"]} == base["splits"]
-    assert list(extra) == ["test_vn_stress"]
-    spec = extra["test_vn_stress"]
+def test_vn_split_is_an_eval_only_split_of_the_main_config_with_disjoint_seeds():
+    splits = _y("p6_metadrive.yaml")["splits"]
+    spec = splits["test_vn_stress"]
     assert spec["env"] == {"traffic_density": 0.3, "traffic_profile": "vn_aggressive", "motorbike_proxies": 8}
     lo, hi = spec["seeds"]
-    for name, other in base["splits"].items():
+    for name, other in splits.items():
+        if name == "test_vn_stress":
+            continue
         olo, ohi = other["seeds"]
         assert hi < olo or lo > ohi, name  # disjoint map seeds
+    assert not (REPO / "configs" / "p6_metadrive_vn.yaml").exists() and not (REPO / "configs" / "p6_eval_vn.yaml").exists()
 
 
-def test_vn_eval_config_differs_only_in_the_metadrive_source():
-    base, vn = _y("p6_eval.yaml"), _y("p6_eval_vn.yaml")
-    assert vn["sources"]["metadrive"] == "configs/p6_metadrive_vn.yaml"
-    vn["sources"]["metadrive"] = base["sources"]["metadrive"]
-    assert vn == base
-
-
-def test_eval_cli_accepts_the_vn_split_and_the_collector_config_does_not_have_it():
+def test_eval_cli_accepts_the_vn_split_and_no_training_data_uses_it():
     assert "test_vn_stress" in (REPO / "scripts" / "p6_closed_loop_eval.py").read_text()
-    assert "test_vn_stress" not in _y("p6_metadrive.yaml")["splits"]  # never collected as training data
+    from openrealityview.datasets.p6_schema import P6_SPLITS
+
+    assert "test_vn_stress" not in P6_SPLITS  # the dataset schema never accepts it: it is never collected
 
 
 def test_env_fields_default_off_and_are_validated():
@@ -82,7 +76,7 @@ def test_physics_episode_with_proxies_runs_and_proxies_never_start_next_to_the_e
 
     from openrealityview.sim.metadrive_env import P6MetaDriveEnv
 
-    cfg = _y("p6_metadrive_vn.yaml")
+    cfg = _y("p6_metadrive.yaml")
     env_cfg = dict(cfg["env"])
     env_cfg.update(cfg["splits"]["test_vn_stress"]["env"])
     env_cfg.update(render=False, max_steps=30)

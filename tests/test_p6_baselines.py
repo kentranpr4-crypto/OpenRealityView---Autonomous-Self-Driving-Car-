@@ -206,3 +206,25 @@ def test_method_modules_import_no_simulator_oracle_or_target_code():
             for n in names:
                 assert not n.startswith(forbidden), (path, n)
         assert "targets/" not in path.read_text(encoding="utf-8"), path
+
+
+# ----------------------------------------------------------------------------- planner device handling
+def test_planner_cost_returns_cpu_costs_and_runs_on_cuda_when_available():
+    from openrealityview.worldmodel.trainer import WorldModelSystem, build_planner
+
+    cfg = _cfg("gpu_main")
+    cfg["planner"] = dict(cfg["planner"], population=16, elites=4, iterations=2)
+    devices = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
+    results = {}
+    for dev in devices:
+        torch.manual_seed(0)
+        sys_ = WorldModelSystem(cfg).to(dev).eval()
+        planner = build_planner(cfg, sys_)
+        k = cfg["encoder"]["grid"][0] * cfg["encoder"]["grid"][1]
+        tokens = torch.randn(6, k, cfg["encoder"]["enc_dim"], generator=torch.Generator().manual_seed(1)).to(dev)
+        planner.reset()
+        action, info = planner.act(tokens, np.zeros(11, np.float32))
+        assert action.shape == (2,) and info["top_k_costs"].device.type == "cpu"
+        results[dev] = action
+    if "cuda" in results:
+        assert np.allclose(results["cpu"], results["cuda"], atol=1e-3)

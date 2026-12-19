@@ -70,6 +70,17 @@ splits:
     # OOD option: denser traffic than train/val (0.2 vs 0.1). Same map generator.
     env:
       traffic_density: 0.2
+  # Vietnam-style stress test (EVALUATION ONLY, never collected; added after the p6v3 collection finished, 2026-12-19;
+  # approximation, not real Vietnamese traffic): denser, aggressive IDM
+  # traffic (short gaps, close cut-ins) and 8 scripted motorbike proxies (bicycle mesh, 8-13 m/s, weaving, cutting
+  # across the ego's lane ahead). Measured with the PPO expert, physics only, 15 seeds: collisions 6/15 (2 with a proxy)
+  # vs 5/15 in default traffic at density 0.2; 7.8 cut-ins per episode.
+  test_vn_stress:
+    seeds: [3000, 3099]
+    env:
+      traffic_density: 0.3
+      traffic_profile: vn_aggressive
+      motorbike_proxies: 8
 
 dataset:
   jpeg_quality: 90           # JPEG q90 measured at 43 KiB per frame (six cameras, llvmpipe data)
