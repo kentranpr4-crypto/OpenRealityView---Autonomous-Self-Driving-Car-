@@ -29,6 +29,7 @@ scripts/p6_collect_metadrive.py => scripts/p6_collect_metadrive.py
 scripts/check_p6_dataset.py => scripts/check_p6_dataset.py
 scripts/p6_cache_features.py => scripts/p6_cache_features.py
 scripts/p6_train.py => scripts/p6_train.py
+scripts/p6_select_lambda.py => scripts/p6_select_lambda.py
 
 # --- configs (the sha256 of each is bound by its approval scope)
 configs/p6_metadrive.yaml => configs/p6_metadrive.yaml

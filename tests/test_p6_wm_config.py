@@ -140,6 +140,9 @@ WM_COMPARISON_STAGES = ("train_wm_main", "train_wm_frozen", "train_wm_none")
 #: Repeats of the main comparison (training seeds 1 and 2) and the data-scaling subsets; same profile, same steps.
 SEED_STAGES = ("train_wm_seed1", "train_wm_seed2", "train_bc_seed1", "train_bc_seed2")
 SUBSET_STAGES = ("train_wm_sub100", "train_wm_sub300", "train_bc_sub100", "train_bc_sub300")
+#: Short lambda_sigreg sweep (read only by select_lambda) and the WM stages that use the selected value.
+SWEEP_STAGES = ("lam_sweep_0p003", "lam_sweep_0p01", "lam_sweep_0p03", "lam_sweep_0p1")
+LAMBDA_FROM_STAGES = ("train_wm_main", "train_wm_seed1", "train_wm_seed2", "train_wm_sub100", "train_wm_sub300")
 
 
 def _raw_yaml(path: str):
@@ -172,7 +175,7 @@ def test_every_train_stage_of_the_run_plan_uses_the_equal_budget():
     train_rows = {sid: row for sid, row in rows.items() if "--profile" in row["argv"]}
     # the four training stages of the plan, and each one reads a comparison profile
     assert set(train_rows) == ({"train_wm_main", "train_bc_main", "train_wm_frozen", "train_wm_none"}
-                               | set(SEED_STAGES) | set(SUBSET_STAGES))
+                               | set(SEED_STAGES) | set(SUBSET_STAGES) | set(SWEEP_STAGES))
     steps = set()
     for sid, row in train_rows.items():
         profile = _argv_value(row["argv"], "--profile")
@@ -220,3 +223,31 @@ def test_seed_and_subset_stages_repeat_the_main_runs_with_only_seed_or_subset_ch
         else:
             assert _argv_value(row["argv"], "--seed") == "0", sid
             assert _argv_value(row["argv"], "--train-subset") == sid.split("sub")[1], sid
+
+
+def test_lambda_sweep_runs_before_selection_and_only_sigreg_runs_read_the_choice():
+    rows = _plan_stage_rows()
+    order = list(rows)
+    values = []
+    for sid in SWEEP_STAGES:
+        argv = rows[sid]["argv"]
+        assert rows[sid].get("enabled", True) is True and _argv_value(argv, "--mode") == "wm", sid
+        assert _argv_value(argv, "--profile") == "gpu_main" and "--lambda-from" not in argv, sid
+        assert float(_argv_value(argv, "--max-minutes")) == float(rows[sid]["cap_min"]), sid
+        values.append(float(_argv_value(argv, "--lambda-sigreg")))
+        assert order.index("cache_dinov2") < order.index(sid) < order.index("select_lambda"), sid
+    assert len(set(values)) == len(values) == 4 and 0.01 in values  # brackets the old default
+    select = rows["select_lambda"]["argv"]
+    assert _argv_value(select, "--out") == "{run_dir}/lambda_choice.json"
+    assert all(f"{{run_dir}}/{sid}" in select for sid in SWEEP_STAGES)
+    for sid, row in rows.items():
+        if sid.startswith("train_"):
+            uses = "--lambda-from" in row["argv"]
+            assert uses == (sid in LAMBDA_FROM_STAGES), sid
+            if uses:
+                assert _argv_value(row["argv"], "--lambda-from") == "{run_dir}/lambda_choice.json", sid
+                assert order.index("select_lambda") < order.index(sid), sid
+
+
+def test_data_verify_is_disabled_remotely():
+    assert _plan_stage_rows()["data_verify"].get("enabled", True) is False

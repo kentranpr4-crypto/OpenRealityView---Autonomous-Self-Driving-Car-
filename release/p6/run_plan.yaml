@@ -100,6 +100,7 @@ stages:
     estimate_basis: "ESTIMATE: 5 min cap for engine start, 2 resets and up to 200 six-camera control steps on held-out maps (the 200 s wall guard is inside the stage). The rate it writes is MEASURED; the cap is not"
 
   - id: data_verify
+    enabled: false           # validated locally before packing (scripts/p6_build_p6all.sh) and the archive carries a sha256; saves about 40 min of rent
     scope: p6_setup
     config: configs/p6_metadrive.yaml
     cap_min: 40
@@ -150,13 +151,60 @@ stages:
     estimate_basis: "ESTIMATE: uploaded p6all, about 1000 train + 50 val + 20 held-out scenes at up to 200 frames x 6 cams, about 1.2M images; at 1.5k to 3k img/s (UNMEASURED; JPEG decode on CPU may bind) 7 to 14 min. CPU measured locally: about 10 img/s. --resume reuses finished scenes after a stop"
 
   # ------------------------------------------------------------------ training (scope p6_train)
+  - id: lam_sweep_0p003
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 15
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/lam_sweep_0p003",
+           "--device", "cuda", "--max-minutes", "15", "--max-steps", "3000", "--seed", "0", "--lambda-sigreg", "0.003",
+           "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: lambda sweep, short WM run (3000 steps, val every 100) at lambda_sigreg = 0.003; read only by select_lambda. 15 min cap is a wall-clock stop, not a measured time"
+
+  - id: lam_sweep_0p01
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 15
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/lam_sweep_0p01",
+           "--device", "cuda", "--max-minutes", "15", "--max-steps", "3000", "--seed", "0", "--lambda-sigreg", "0.01",
+           "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: lambda sweep, short WM run (3000 steps, val every 100) at lambda_sigreg = 0.01; read only by select_lambda. 15 min cap is a wall-clock stop, not a measured time"
+
+  - id: lam_sweep_0p03
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 15
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/lam_sweep_0p03",
+           "--device", "cuda", "--max-minutes", "15", "--max-steps", "3000", "--seed", "0", "--lambda-sigreg", "0.03",
+           "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: lambda sweep, short WM run (3000 steps, val every 100) at lambda_sigreg = 0.03; read only by select_lambda. 15 min cap is a wall-clock stop, not a measured time"
+
+  - id: lam_sweep_0p1
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 15
+    argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
+           "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/lam_sweep_0p1",
+           "--device", "cuda", "--max-minutes", "15", "--max-steps", "3000", "--seed", "0", "--lambda-sigreg", "0.1",
+           "--i-have-gpu-approval"]
+    estimate_basis: "ESTIMATE: lambda sweep, short WM run (3000 steps, val every 100) at lambda_sigreg = 0.1; read only by select_lambda. 15 min cap is a wall-clock stop, not a measured time"
+
+  - id: select_lambda
+    scope: p6_train
+    config: configs/p6_worldmodel.yaml
+    cap_min: 2
+    argv: ["{python}", "scripts/p6_select_lambda.py", "--out", "{run_dir}/lambda_choice.json", "{run_dir}/lam_sweep_0p003", "{run_dir}/lam_sweep_0p01", "{run_dir}/lam_sweep_0p03", "{run_dir}/lam_sweep_0p1"]
+    estimate_basis: "ESTIMATE: CPU only, reads four metrics.jsonl files; seconds. Rule in scripts/p6_select_lambda.py (collapse gate, then lowest val prediction error)"
+
   - id: train_wm_main
     scope: p6_train
     config: configs/p6_worldmodel.yaml
     cap_min: 60
     argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
            "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_main",
-           "--device", "cuda", "--max-minutes", "60", "--i-have-gpu-approval"]
+           "--device", "cuda", "--max-minutes", "60", "--lambda-from", "{run_dir}/lambda_choice.json", "--i-have-gpu-approval"]
     estimate_basis: "ESTIMATE: WM (d=128, 4 layers) on cached tokens (6 x 8 tokens per frame). Steps = 20000 (gpu_main, UNTUNED, equal to the ablations); the 60 min cap is a wall-clock stop, not a measured time"
 
   - id: train_bc_main
@@ -192,7 +240,7 @@ stages:
     cap_min: 60
     argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
            "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_seed1",
-           "--device", "cuda", "--max-minutes", "60", "--seed", "1", "--i-have-gpu-approval"]
+           "--device", "cuda", "--max-minutes", "60", "--seed", "1", "--lambda-from", "{run_dir}/lambda_choice.json", "--i-have-gpu-approval"]
     estimate_basis: "ESTIMATE: same as train_wm_main with training seed 1 (3 seeds per method: main = seed 0); the cap is a wall-clock stop, not a measured time"
 
   - id: train_wm_seed2
@@ -201,7 +249,7 @@ stages:
     cap_min: 60
     argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
            "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_seed2",
-           "--device", "cuda", "--max-minutes", "60", "--seed", "2", "--i-have-gpu-approval"]
+           "--device", "cuda", "--max-minutes", "60", "--seed", "2", "--lambda-from", "{run_dir}/lambda_choice.json", "--i-have-gpu-approval"]
     estimate_basis: "ESTIMATE: same as train_wm_main with training seed 2 (3 seeds per method: main = seed 0); the cap is a wall-clock stop, not a measured time"
 
   - id: train_bc_seed1
@@ -228,7 +276,7 @@ stages:
     cap_min: 60
     argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
            "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_sub100",
-           "--device", "cuda", "--max-minutes", "60", "--seed", "0", "--train-subset", "100", "--i-have-gpu-approval"]
+           "--device", "cuda", "--max-minutes", "60", "--seed", "0", "--train-subset", "100", "--lambda-from", "{run_dir}/lambda_choice.json", "--i-have-gpu-approval"]
     estimate_basis: "ESTIMATE: data-scaling curve: 100 of the train maps (nested subset, subset seed 0), training seed 0; the full set is train_wm_main. Fewer scenes do not shorten a fixed-step run"
 
   - id: train_wm_sub300
@@ -237,7 +285,7 @@ stages:
     cap_min: 60
     argv: ["{python}", "scripts/p6_train.py", "--config", "configs/p6_worldmodel.yaml", "--profile", "gpu_main",
            "--cache", "{run_dir}/cache_dinov2", "--data", "{data}", "--mode", "wm", "--out", "{run_dir}/train_wm_sub300",
-           "--device", "cuda", "--max-minutes", "60", "--seed", "0", "--train-subset", "300", "--i-have-gpu-approval"]
+           "--device", "cuda", "--max-minutes", "60", "--seed", "0", "--train-subset", "300", "--lambda-from", "{run_dir}/lambda_choice.json", "--i-have-gpu-approval"]
     estimate_basis: "ESTIMATE: data-scaling curve: 300 of the train maps (nested subset, subset seed 0), training seed 0; the full set is train_wm_main. Fewer scenes do not shorten a fixed-step run"
 
   - id: train_bc_sub100

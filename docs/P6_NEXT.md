@@ -33,23 +33,27 @@ training run on one rented vast.ai GPU (user decision 2026-12-19). GPU work need
 | 1. Train collection, 780 episodes (seeds 220-999) | local iGPU | `bash scripts/p6_collect_p6v3.sh` (running in the background; resumable) | RUNNING |
 | 2. Val 1000-1049 + held-out 2000-2019, same rules | local iGPU | `scripts/p6_collect_p6v3_eval.sh`, started automatically after step 1 by `runs/p6/s3/chain_eval.sh` | WAITING |
 | 3. Build p6all (p6v2 train + all p6v3), validate, pack `p6all.tar` + sha256 | local | `bash scripts/p6_build_p6all.sh` | READY (tested on tiny data) |
-| 4. Upload bundle + `p6all.tar` to the GPU box, approve, run | vast.ai | `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz`; on the box: `bash run_p6.sh --approve`, then `bash run_p6.sh --run --run-id <ID> --data-dir <extracted p6all>` inside tmux | READY (dry run OK, 11.92 GPU-h of caps) |
+| 4. Upload bundle + `p6all.tar` to the GPU box, approve, run | vast.ai | `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz`; on the box: `bash run_p6.sh --approve`, then `bash run_p6.sh --run --run-id <ID> --data-dir <extracted p6all>` inside tmux | READY (dry run OK, 12.35 GPU-h of caps) |
 | 5. Copy `runs/p6/<ID>/` back (checkpoints, metrics, `cache_dinov2/`) | local | rsync/scp | - |
 | 6. Closed-loop + offline eval | local iGPU | `bash scripts/p6_eval_local.sh runs/p6/<ID>` (resumable) | READY (smoke-tested, 1 episode) |
 | 7. Report (H1-H4, data-scaling table, references) | local | `.venv/bin/python scripts/p6_report.py runs/p6/<ID>` | READY (tested) |
 
-The remote plan (`release/p6/run_plan.yaml`): verify, preflight, env setup, data check, DINOv2 cache (resumable), then
+The remote plan (`release/p6/run_plan.yaml`): verify, preflight, env setup, DINOv2 cache (resumable), a lambda_sigreg
+sweep (0.003 / 0.01 / 0.03 / 0.1, 3000 steps each, 15 min caps) and `select_lambda` (collapse gate, then lowest val
+prediction error; written to `lambda_choice.json`, read by every SIGReg WM run via `--lambda-from`), then
 12 training runs at profile gpu_main (equal steps): WM and BC for training seeds 0, 1, 2; the WM ablations frozen and
-none; WM and BC on nested subsets of 100 and 300 maps (`--train-subset`). Sum of caps plus kill grace: 11.92 GPU-h,
+none; WM and BC on nested subsets of 100 and 300 maps (`--train-subset`). Sum of caps plus kill grace: 12.35 GPU-h,
 inside the 20 GPU-h plan cap and the user's 24 h limit. Instance boot and data transfer are extra.
+
+The remote `data_verify` stage is disabled: p6all is validated before packing and the archive has a sha256 (check it
+on the box with `sha256sum -c p6all.tar.sha256` before extracting).
 
 Local eval estimate: every WM variant uses one evaluation planner (CEM population 128, elites 16; about 0.37 s per act
 on this CPU). Without other jobs, about 2.5 h per 100-episode WM eval and under 1 h per BC eval; with the collection
 running at the same time, render steps took about 0.3-0.4 s instead of about 0.06 s. Full matrix (6 WM, 5 BC evals):
 roughly 15-20 h, resumable.
 
-Still to decide or measure: the real GPU training speed (steps are UNTUNED); the SIGReg lambda on real features
-(spec section 7); whether the DINOv2 cache of p6v2 on CPU is still needed (the remote cache covers p6all; the CPU cache can
+Still to decide or measure: the real GPU training speed (steps are UNTUNED); whether the DINOv2 cache of p6v2 on CPU is still needed (the remote cache covers p6all; the CPU cache can
 serve as a CPU-vs-GPU feature cross-check).
 
 ## Risks seen in the data

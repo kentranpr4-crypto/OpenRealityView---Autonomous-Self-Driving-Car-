@@ -75,3 +75,62 @@ def test_cli_records_the_subset_and_refuses_bad_sizes(tmp_path, world):
     assert set(man["train_scenes"]) == set(_ds(cache, data, 4).scene_ids)
     assert mod.main(base + ["--out", str(tmp_path / "too_many"), "--train-subset", str(N_TRAIN + 1)]) == mod.EXIT_RUNTIME
     assert mod.main(base + ["--out", str(tmp_path / "zero"), "--train-subset", "0"]) == mod.EXIT_RUNTIME
+
+
+# ----------------------------------------------------------------------------- lambda_sigreg override (sweep + choice)
+def _train_mod():
+    spec = importlib.util.spec_from_file_location("p6_train_lambda_cli", REPO / "scripts" / "p6_train.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _sigreg_cfg(tmp_path, cfg):
+    text = cfg.read_text(encoding="utf-8").replace("history: 2,", "history: 2, target_mode: sigreg, lambda_sigreg: 0.01,")
+    assert "target_mode: sigreg" in text
+    out = tmp_path / "sigreg.yaml"
+    out.write_text(text, encoding="utf-8")
+    return out
+
+
+def test_lambda_override_is_applied_recorded_and_saved_in_the_checkpoint(tmp_path, world):
+    cfg, cache, data = world
+    cfg = _sigreg_cfg(tmp_path, cfg)
+    mod = _train_mod()
+    base = ["--config", str(cfg), "--cache", str(cache), "--data", str(data), "--mode", "wm", "--device", "cpu",
+            "--seed", "0", "--max-steps", "2"]
+    out = tmp_path / "sweep"
+    assert mod.main(base + ["--out", str(out), "--lambda-sigreg", "0.03"]) == 0
+    man = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
+    assert man["lambda_sigreg_override"]["value"] == 0.03 and man["lambda_sigreg_override"]["config_value"] == 0.01
+    from openrealityview.worldmodel.checkpoint import load_policy
+
+    assert load_policy(out / "checkpoints" / "last.pt", device="cpu").cfg["world_model"]["lambda_sigreg"] == 0.03
+
+    choice = tmp_path / "lambda_choice.json"
+    choice.write_text(json.dumps({"lambda_sigreg": 0.1, "status": "SELECTED"}))
+    out2 = tmp_path / "main"
+    assert mod.main(base + ["--out", str(out2), "--lambda-from", str(choice)]) == 0
+    ov = json.loads((out2 / "run_manifest.json").read_text(encoding="utf-8"))["lambda_sigreg_override"]
+    assert ov["value"] == 0.1 and ov["status"] == "SELECTED" and ov["source"] == str(choice)
+
+    pol = load_policy(out2 / "checkpoints" / "last.pt", device="cpu")
+    assert pol.cfg["world_model"]["lambda_sigreg"] == 0.1
+
+
+def test_lambda_override_is_refused_for_bc_non_sigreg_bad_values_and_bad_files(tmp_path, world):
+    cfg, cache, data = world
+    mod = _train_mod()
+    base = ["--config", str(cfg), "--cache", str(cache), "--data", str(data), "--device", "cpu", "--seed", "0",
+            "--max-steps", "2"]
+    sig = _sigreg_cfg(tmp_path, cfg)
+    assert mod.main(base + ["--mode", "bc", "--out", str(tmp_path / "a"), "--lambda-sigreg", "0.1"]) == mod.EXIT_USAGE
+    frozen = tmp_path / "frozen.yaml"
+    frozen.write_text(sig.read_text().replace("target_mode: sigreg", "target_mode: frozen"))
+    b = ["--config", str(frozen)] + base[2:]
+    assert mod.main(b + ["--mode", "wm", "--out", str(tmp_path / "b"), "--lambda-sigreg", "0.1"]) == mod.EXIT_USAGE
+    s = ["--config", str(sig)] + base[2:]
+    assert mod.main(s + ["--mode", "wm", "--out", str(tmp_path / "c"), "--lambda-sigreg", "0"]) == mod.EXIT_USAGE
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}")
+    assert mod.main(s + ["--mode", "wm", "--out", str(tmp_path / "d"), "--lambda-from", str(bad)]) == mod.EXIT_USAGE

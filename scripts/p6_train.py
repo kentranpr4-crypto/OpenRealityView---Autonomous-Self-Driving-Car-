@@ -81,6 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--train-subset", type=int, default=None,
                    help="use only this many train scenes (nested random subset; data-scaling curve). Val is unchanged")
     p.add_argument("--subset-seed", type=int, default=0, help="order of the nested train subsets (default 0)")
+    lam = p.add_mutually_exclusive_group()
+    lam.add_argument("--lambda-sigreg", type=float, default=None,
+                     help="override world_model.lambda_sigreg (target_mode sigreg only; the lambda sweep)")
+    lam.add_argument("--lambda-from", default=None,
+                     help="JSON written by scripts/p6_select_lambda.py; its lambda_sigreg overrides the config")
     return p
 
 
@@ -146,6 +151,29 @@ def _run(args, config_path: Path, label: str) -> int:
     except KeyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    lambda_override = None
+    if args.lambda_sigreg is not None or args.lambda_from is not None:
+        if args.mode != "wm" or cfg["world_model"].get("target_mode") != "sigreg":
+            print("error: --lambda-sigreg/--lambda-from need --mode wm and world_model.target_mode sigreg",
+                  file=sys.stderr)
+            return EXIT_USAGE
+        if args.lambda_from is not None:
+            try:
+                choice = json.loads(Path(args.lambda_from).read_text(encoding="utf-8"))
+                value = float(choice["lambda_sigreg"])
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"error: --lambda-from {args.lambda_from}: {type(exc).__name__}: {exc}", file=sys.stderr)
+                return EXIT_USAGE
+            lambda_override = {"source": str(args.lambda_from), "status": choice.get("status"),
+                               "sha256": sha256_file(Path(args.lambda_from))}
+        else:
+            value = float(args.lambda_sigreg)
+            lambda_override = {"source": "--lambda-sigreg"}
+        if not (value > 0.0 and value < 100.0):
+            print(f"error: lambda_sigreg {value} outside (0, 100)", file=sys.stderr)
+            return EXIT_USAGE
+        lambda_override.update(value=value, config_value=cfg["world_model"].get("lambda_sigreg"))
+        cfg["world_model"]["lambda_sigreg"] = value
     if args.batch_size is not None:
         if args.batch_size < 1:
             print("error: --batch-size must be >= 1", file=sys.stderr)
@@ -313,6 +341,7 @@ def _run(args, config_path: Path, label: str) -> int:
         "cache_dir": str(cache_dir), "cache_manifest_sha256": sha256_file(cache_dir / CACHE_MANIFEST_NAME),
         "cache_encoder": enc_spec, "data_dir": str(data_dir),
         "train_windows": len(train_ds), "val_windows": len(val_idx), "val_windows_total": len(val_ds),
+        "lambda_sigreg_override": lambda_override,
         "train_subset": ({"n": args.train_subset, "subset_seed": args.subset_seed}
                          if args.train_subset is not None else None),
         "train_scenes": train_ds.scene_ids, "val_scenes": val_ds.scene_ids, "history": h, "horizon": horizon,
