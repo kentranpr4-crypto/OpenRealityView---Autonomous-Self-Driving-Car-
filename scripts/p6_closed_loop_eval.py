@@ -92,6 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="output label (default is derived: CPU_SMOKE_PLUMBING_ONLY for untrained CPU runs, etc.)")
     p.add_argument("--resume", action="store_true", help="skip episodes whose JSON already exists (same run key)")
     p.add_argument("--retry-errors", action="store_true", help="with --resume: also re-run episodes that errored")
+    p.add_argument("--fresh-env-per-episode", action="store_true",
+                   help="close the simulator engine after every episode, so no episode depends on the ones before it "
+                        "(part of the run key; the policy stays loaded)")
     p.add_argument("--no-store-steps", action="store_true", help="omit the per-step records from episode JSONs")
     p.add_argument("--i-have-gpu-approval", dest="gpu_approval", action="store_true",
                    help="assert GPU approval (also needs the approval file and token; see the runbook)")
@@ -248,7 +251,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return EXIT_USAGE
     meta = make_meta(label=label, policy_info=pinfo, policy_name=args.policy, split=args.split, env_config=env_cfg,
                      max_steps=max_steps, render=render, wm_profile=wm_profile, max_wall_s=max_wall_s,
-                     repo_root=REPO_ROOT, render_backend=backend, planner_overrides=applied_overrides)
+                     repo_root=REPO_ROOT, render_backend=backend, planner_overrides=applied_overrides,
+                     fresh_env=args.fresh_env_per_episode)
     _log(f"[closed-loop] policy={args.policy} label={label} untrained={pinfo.get('untrained')} split={args.split} "
          f"seeds={seeds[0]}..{seeds[-1]} ({len(seeds)}) max_steps={max_steps} render={render} device={args.device} "
          f"render_backend={backend or 'sim-default'} out={out}")
@@ -263,6 +267,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         stats = run_suite(env_factory=env_factory, policy=policy, seeds=seeds, split=args.split, out_dir=out,
                           max_steps=max_steps, meta=meta, max_wall_s=max_wall_s,
                           store_steps=not args.no_store_steps, resume=args.resume, retry_errors=args.retry_errors,
+                          fresh_env=args.fresh_env_per_episode,
                           log=_log)
     except ConflictError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -291,6 +296,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     "hardware_egl_vendor": env_cfg.get("hardware_egl_vendor"),
                     "require_renderer_regex": env_cfg.get("require_renderer_regex"),
                     "gl_renderers": gl_renderers,
+                    "fresh_env_per_episode": bool(args.fresh_env_per_episode),
                     "planner_overrides": applied_overrides,
                     "planner_disable_safety": bool(applied_overrides.get("disable_safety", False))},
     )

@@ -194,11 +194,15 @@ def _group_scenes(scene_index: np.ndarray, values: Dict[str, np.ndarray]) -> Lis
     return out
 
 
-def eval_latent_and_cost(system, ds, batch_size: int) -> Dict[str, Any]:
+def eval_latent_and_cost(system, ds, batch_size: int, nav_mode: str = "constant") -> Dict[str, Any]:
     """Per-window quantities of the world model on the val windows (rollout over H steps, cost heads, progress)."""
     import torch
     from torch.utils.data import DataLoader
 
+    # nav_mode "constant": the nav of the current frame for every imagined step, as in the planner. "future": the logged
+    # nav of each later frame (contains the future ego speed); this is what results without a "nav_mode" field used.
+    if nav_mode not in ("constant", "future"):
+        raise ValueError(f"unknown nav_mode {nav_mode!r}")
     h, T = system.h, ds.length
     H = T - h
     rows: Dict[str, List[np.ndarray]] = {k: [] for k in ("scene", "se", "persist", "col_p", "off_p", "prog", "col_y",
@@ -211,12 +215,16 @@ def eval_latent_and_cost(system, ds, batch_size: int) -> Dict[str, Any]:
             z = system.wm.latent(feats)  # (B, T, S, d) online path
             zt = system.wm.latent(feats, target=True)  # (B, T, S, d) target path (= the training target)
             nav = batch["nav"].float()
-            z_roll = system.wm.rollout(z[:, :h], batch["actions"][:, h - 1:].float(), nav[:, h - 1:T - 1])  # (B,H,S,d)
+            if nav_mode == "constant":
+                nav_in = nav_out = nav[:, h - 1:h].expand(b, H, -1)
+            else:
+                nav_in, nav_out = nav[:, h - 1:T - 1], nav[:, h:T]
+            z_roll = system.wm.rollout(z[:, :h], batch["actions"][:, h - 1:].float(), nav_in)  # (B,H,S,d)
             tgt = zt[:, h:T]
             se = ((z_roll - tgt) ** 2).mean(dim=(-2, -1))  # (B, H)
             persist = ((z[:, h - 1:h] - tgt) ** 2).mean(dim=(-2, -1))  # (B, H)
             s, d = z_roll.shape[-2], z_roll.shape[-1]
-            out = system.heads(z_roll.reshape(b * H, s, d), nav[:, h:T].reshape(b * H, -1))
+            out = system.heads(z_roll.reshape(b * H, s, d), nav_out.reshape(b * H, -1))
             rows["scene"].append(batch["scene_index"].numpy())
             rows["se"].append(se.numpy())
             rows["persist"].append(persist.numpy())
@@ -346,6 +354,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--split", default="val", choices=list(SPLITS_ALLOWED))
     p.add_argument("--out", required=True, type=Path, help="new output directory (offline_eval.json)")
     p.add_argument("--batch-size", type=int, default=64)
+    p.add_argument("--nav-mode", choices=("constant", "future"), default="constant",
+                   help="nav of the imagined steps: constant = current frame, as in the planner; future = logged later navs")
     p.add_argument("--threads", type=int, default=4, help="torch intra-op threads (CPU)")
     return p
 
@@ -387,7 +397,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     horizon_k = int(cfg["train"].get("cost_label_horizon_k", DEFAULT_HORIZON_K))
     try:
         ds = make_dataset(args.cache, args.data, args.split, cfg, horizon=int(cfg["train"]["H_train"]))
-        res = eval_latent_and_cost(wm["module"], ds, args.batch_size)
+        res = eval_latent_and_cost(wm["module"], ds, args.batch_size, args.nav_mode)
         scene_index = res["arrays"].pop("scene")
         latent = summarise_latent(res["arrays"], scene_index, res["H"])
         cost = summarise_cost(res["arrays"], scene_index, horizon_k)
@@ -409,7 +419,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "cache": {"dir": str(args.cache), "manifest_sha256": sha256_file(args.cache / CACHE_MANIFEST_NAME),
                   "encoder": manifest["encoder"]["name"]},
         "data_dir": str(args.data),
-        "history": ds.history, "horizon": ds.horizon, "drop_first_frame": ds.drop_first_frame,
+        "nav_mode": args.nav_mode, "history": ds.history, "horizon": ds.horizon, "drop_first_frame": ds.drop_first_frame,
         "n_windows": int(scene_index.size), "n_scenes": int(np.unique(scene_index).size),
         "latent": {"definition": "MSE over tokens and dims of rollout latent vs target latent of the same frame, per step k",
                    "per_step": latent},

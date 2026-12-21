@@ -144,8 +144,12 @@ def parse_gpu_csv(text: str) -> List[Dict[str, Any]]:
 
 
 def parse_cuda_header(text: str) -> Optional[Tuple[int, int]]:
-    """The driver's maximum CUDA version from the plain ``nvidia-smi`` header ('CUDA Version: 13.0')."""
-    m = re.search(r"CUDA Version:\s*(\d+)\.(\d+)", text or "")
+    """The driver's maximum CUDA version from the plain ``nvidia-smi`` header.
+
+    Older drivers print 'CUDA Version: 13.0'; driver 615 and later print 'CUDA UMD Version: 13.4' (the same value,
+    renamed; seen on a vast.ai RTX 4090 box, 2026-12-20).
+    """
+    m = re.search(r"CUDA (?:UMD )?Version:\s*(\d+)\.(\d+)", text or "")
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 

@@ -25,6 +25,13 @@
 #                 groups s0 refs nosafety vn s1 s2 sub300 sub100 law tdmpc offline
 #   EPISODES_SECONDARY=N   episodes for sub300 sub100 law tdmpc (default EPISODES). H1, H2 and VN always use EPISODES,
 #                 because H1 pools the three training seeds per map seed.
+#   PAIR_POLICIES="bc"   learned policies run by the paired groups (s0 s1 s2 sub300 sub100 vn; default "bc wm"). The
+#                 pre-registered WM stands still on every test seed (p6run1 REPORT.md), so its 100-episode runs only
+#                 time out; "bc" finishes the BC side alone.
+#   FRESH_ENV=0   reuse one simulator engine across episodes. Default 1 (--fresh-env-per-episode, as on the GPU box):
+#                 a MetaDrive engine carries state between episodes, which makes an episode depend on the ones before.
+#   EVAL_DIR=DIR  output directory (default RUN_DIR/eval), e.g. to keep local results apart from the box's.
+#   CHUNK=N       new episodes per simulator process (default 25; bounds the per-process memory growth).
 set -euo pipefail
 
 RUN=${1:?usage: p6_eval_local.sh RUN_DIR [EPISODES]}
@@ -33,7 +40,11 @@ EPISODES_SECONDARY=${EPISODES_SECONDARY:-$EPISODES}
 DATA=${DATA:-runs/p6/data/p6all}
 DEVICE=${DEVICE:-cpu}
 EVAL_GROUPS=${EVAL_GROUPS:-s0 refs nosafety vn s1 s2 sub300 sub100 law tdmpc offline}
-EVAL="$RUN/eval"
+EVAL=${EVAL_DIR:-$RUN/eval}
+PAIR_POLICIES=${PAIR_POLICIES:-bc wm}
+CHUNK=${CHUNK:-25}
+EPISODE_ENV=()
+if [ "${FRESH_ENV:-1}" = "1" ]; then EPISODE_ENV=(--fresh-env-per-episode); fi
 mkdir -p "$EVAL" "$RUN/logs"
 LOG="$RUN/logs/eval_local_$(echo "$EVAL_GROUPS" | tr ' ' '_').log"
 PY=.venv/bin/python
@@ -68,17 +79,27 @@ closed_loop() {  # $1 out dir, $2 policy, then extra args. Learned policies (bc,
   local dev=() cuda=""
   if [ "$policy" = "bc" ] || [ "$policy" = "wm" ]; then dev=("${GPU_ARGS[@]}"); cuda=$CUDA_DEV; fi
   echo "[$(date -u +%FT%TZ)] $policy -> $out $* ${dev[*]}" | tee -a "$LOG"
-  CUDA_VISIBLE_DEVICES=$cuda $PY scripts/p6_closed_loop_eval.py --config "${EV_CONFIG:-configs/p6_eval.yaml}" \
-    --policy "$policy" --split "${EV_SPLIT:-test_heldout}" --episodes "${EV_EPISODES:-$EPISODES}" --out "$out" \
-    --resume --no-store-steps "${dev[@]}" "$@" >> "$LOG" 2>&1
+  # A fresh simulator engine per episode leaks memory inside one process (measured 2026-12-21: 3.9 GB at start,
+  # 5.3 GB after 62 episodes, then an OOM kill with two streams), so each process runs at most CHUNK new episodes;
+  # the next call resumes. The seed list is the first N seeds of the split, so the chunks add up to the same set.
+  local total=${EV_EPISODES:-$EPISODES} n
+  for ((n = CHUNK; n < total + CHUNK; n += CHUNK)); do
+    ((n > total)) && n=$total
+    CUDA_VISIBLE_DEVICES=$cuda $PY scripts/p6_closed_loop_eval.py --config "${EV_CONFIG:-configs/p6_eval.yaml}" \
+      --policy "$policy" --split "${EV_SPLIT:-test_heldout}" --episodes "$n" --out "$out" \
+      --resume --no-store-steps "${EPISODE_ENV[@]}" "${dev[@]}" "$@" >> "$LOG" 2>&1
+  done
 }
 
-pair() {  # $1 eval subdir, $2 BC stage, $3 WM stage
-  local out="$EVAL/$1" bc wm
-  bc=$(ckpt "$2") && wm=$(ckpt "$3") || { echo "skip $1: checkpoints missing" | tee -a "$LOG"; return 0; }
-  closed_loop "$out" bc --checkpoint "$bc" "${RENDER[@]}"
-  closed_loop "$out" wm --checkpoint "$wm" "${WM_PLANNER[@]}" "${RENDER[@]}"
+pair() {  # $1 eval subdir, $2 BC stage, $3 WM stage; only the policies in PAIR_POLICIES need a checkpoint
+  local out="$EVAL/$1" bc="" wm=""
+  if wants bc; then bc=$(ckpt "$2") || { echo "skip $1: $2 checkpoint missing" | tee -a "$LOG"; return 0; }; fi
+  if wants wm; then wm=$(ckpt "$3") || { echo "skip $1: $3 checkpoint missing" | tee -a "$LOG"; return 0; }; fi
+  if wants bc; then closed_loop "$out" bc --checkpoint "$bc" "${RENDER[@]}"; fi
+  if wants wm; then closed_loop "$out" wm --checkpoint "$wm" "${WM_PLANNER[@]}" "${RENDER[@]}"; fi
 }
+
+wants() { [[ " $PAIR_POLICIES " == *" $1 "* ]]; }
 
 g_s0() { pair s0 train_bc_main train_wm_main; }
 g_refs() { local p; for p in expert random constant; do closed_loop "$EVAL/refs" "$p" --no-render; done; }
@@ -91,8 +112,10 @@ g_nosafety() {
 g_vn() {  # Vietnam-style stress (sim/vn_stress.py): aggressive traffic and motorbike proxies, never seen in training
   local bc wm
   if bc=$(ckpt train_bc_main) && wm=$(ckpt train_wm_main); then
-    EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" bc --checkpoint "$bc" "${RENDER[@]}"
-    EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" wm --checkpoint "$wm" "${WM_PLANNER[@]}" "${RENDER[@]}"
+    if wants bc; then EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" bc --checkpoint "$bc" "${RENDER[@]}"; fi
+    if wants wm; then
+      EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" wm --checkpoint "$wm" "${WM_PLANNER[@]}" "${RENDER[@]}"
+    fi
     EV_SPLIT=test_vn_stress closed_loop "$EVAL/vn_s0" expert --no-render
   fi
 }

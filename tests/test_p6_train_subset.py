@@ -138,14 +138,23 @@ def test_lambda_override_is_refused_for_bc_non_sigreg_bad_values_and_bad_files(t
 
 # ----------------------------------------------------------------------------- DataLoader workers
 def test_worker_processes_give_the_same_run_as_each_other_and_are_recorded(tmp_path, world):
+    # Run the script as a program, as the plan does: spawned workers re-import the main script, which a module loaded
+    # under a made-up name (importlib.util.spec_from_file_location) would not allow.
+    import os
+    import subprocess
+    import sys
+
     cfg, cache, data = world
     mod = _train_mod()
     base = ["--config", str(cfg), "--cache", str(cache), "--data", str(data), "--mode", "bc", "--device", "cpu",
             "--seed", "0", "--max-steps", "4"]
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
     runs = []
     for name in ("w2a", "w2b"):
         out = tmp_path / name
-        assert mod.main(base + ["--out", str(out), "--num-workers", "2"]) == 0
+        r = subprocess.run([sys.executable, str(REPO / "scripts" / "p6_train.py"), *base, "--out", str(out),
+                            "--num-workers", "2"], cwd=REPO, env=env, capture_output=True, text=True, timeout=600)
+        assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
         man = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
         assert man["num_workers"] == 2 and man["status"] == "DONE"
         runs.append([json.loads(x) for x in (out / "metrics.jsonl").read_text().splitlines()])
@@ -161,3 +170,10 @@ def test_plan_training_stages_use_worker_processes():
     for st in plan["stages"]:
         is_train = "scripts/p6_train.py" in st["argv"]
         assert ("--num-workers" in st["argv"]) == is_train, st["id"]
+
+
+def test_worker_processes_are_spawned_not_forked():
+    # Forked workers inherited a held lock and hung lam_sweep_0p01 on the GPU box (2026-12-20, FIXES.md mark 1).
+    src = (REPO / "scripts" / "p6_train.py").read_text()
+    assert 'loader_kw["multiprocessing_context"] = "spawn"' in src
+    assert "train_src, val_src = _SpawnSafeDataset(train_ds), _SpawnSafeDataset(val_ds)" in src

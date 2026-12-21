@@ -131,6 +131,52 @@ def main(argv=None) -> int:
     return _run(args, config_path, label)
 
 
+class _SpawnSafeDataset:
+    """Wrap a P6WindowDataset for ``spawn`` DataLoader workers without copying its features to every worker.
+
+    Forking workers after CUDA and the pin-memory threads are up can leave a child waiting forever on a lock it
+    inherited (seen in lam_sweep_0p01). Spawned workers inherit no locks, but receive the dataset by pickling, so the
+    cached features move into one shared-memory tensor and only a handle to it is pickled. Items are unchanged.
+    """
+
+    def __init__(self, ds) -> None:
+        import torch
+
+        scenes = ds._scenes
+        self.bounds = [0]
+        for sc in scenes:
+            self.bounds.append(self.bounds[-1] + int(sc.feats.shape[0]))
+        first = torch.from_numpy(scenes[0].feats)
+        self.shared = torch.empty((self.bounds[-1], *first.shape[1:]), dtype=first.dtype).share_memory_()
+        for i, sc in enumerate(scenes):
+            self.shared[self.bounds[i]:self.bounds[i + 1]].copy_(torch.from_numpy(sc.feats))
+        self.ds = ds
+        self._attach()
+
+    def _attach(self) -> None:
+        for i, sc in enumerate(self.ds._scenes):
+            object.__setattr__(sc, "feats", self.shared[self.bounds[i]:self.bounds[i + 1]].numpy())
+
+    def __getstate__(self) -> dict:
+        import copy
+
+        ds = copy.copy(self.ds)
+        ds._scenes = [copy.copy(sc) for sc in self.ds._scenes]
+        for sc in ds._scenes:
+            object.__setattr__(sc, "feats", None)
+        return {"ds": ds, "shared": self.shared, "bounds": self.bounds}
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        self._attach()
+
+    def __len__(self) -> int:
+        return len(self.ds)
+
+    def __getitem__(self, i: int):
+        return self.ds[i]
+
+
 def _run(args, config_path: Path, label: str) -> int:
     # torch and the training stack are imported only after the gate decision above.
     import numpy as np
@@ -284,10 +330,14 @@ def _run(args, config_path: Path, label: str) -> int:
         return EXIT_USAGE
     nw = int(args.num_workers)
     loader_kw = dict(num_workers=nw, persistent_workers=nw > 0, pin_memory=args.device == "cuda")
-    train_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
+    train_src, val_src = train_ds, val_ds
+    if nw > 0:  # spawn, not fork: see _SpawnSafeDataset
+        loader_kw["multiprocessing_context"] = "spawn"
+        train_src, val_src = _SpawnSafeDataset(train_ds), _SpawnSafeDataset(val_ds)
+    train_loader = DataLoader(train_src, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
     n_val_cap = int(cfg["train"]["val_max_windows"])
     val_idx = list(range(min(len(val_ds), n_val_cap)))
-    val_loader = DataLoader(torch.utils.data.Subset(val_ds, val_idx), batch_size=bs, shuffle=False, **loader_kw)
+    val_loader = DataLoader(torch.utils.data.Subset(val_src, val_idx), batch_size=bs, shuffle=False, **loader_kw)
 
     if args.mode == "wm":
         model = WorldModelSystem(cfg, encoder=None)

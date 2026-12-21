@@ -272,13 +272,15 @@ def _close_quietly(env: Any, log: Callable[[str], None]) -> None:
 
 def run_suite(*, env_factory: Callable[[], Any], policy: Any, seeds: Sequence[int], split: str, out_dir: Path,
               max_steps: int, meta: Mapping[str, Any], max_wall_s: Optional[float] = None, store_steps: bool = True,
-              resume: bool = False, retry_errors: bool = False,
+              resume: bool = False, retry_errors: bool = False, fresh_env: bool = False,
               log: Callable[[str], None] = print) -> Dict[str, int]:
     """Run ``policy`` on ``seeds``; one JSON per episode under ``out_dir/episodes``. Always closes the env.
 
     Existing episode files are checked UP FRONT: a file with a different run key raises :class:`ConflictError`; an
     existing file without ``resume`` raises too (nothing is overwritten silently). With ``resume``, finished
     episodes are skipped; ``retry_errors`` also re-runs episodes whose termination was ``error``.
+    ``fresh_env`` closes the env after EVERY episode, so each reset builds a new MetaDrive engine: an engine carries
+    state from one episode to the next, which makes an episode depend on the ones before it. The policy stays loaded.
     """
     out_dir = Path(out_dir)
     paths = {int(s): episode_path(out_dir, split, int(s), policy.name) for s in seeds}
@@ -322,6 +324,9 @@ def run_suite(*, env_factory: Callable[[], Any], policy: Any, seeds: Sequence[in
             if rec["termination"] == "error":
                 stats["errors"] += 1
                 _close_quietly(env, log)  # rebuild the engine for the next seed
+                env = None
+            elif fresh_env:
+                _close_quietly(env, log)
                 env = None
             _write_json_atomic(paths[seed], rec)
             stats["ran"] += 1
@@ -449,7 +454,7 @@ def build_summary(episodes: Sequence[Mapping[str, Any]], *, label: str, out_dir:
 def make_meta(*, label: str, policy_info: Mapping[str, Any], policy_name: str, split: str, env_config: Mapping[str, Any],
               max_steps: int, render: bool, wm_profile: Optional[str], max_wall_s: Optional[float],
               repo_root: Path, render_backend: Optional[str] = None,
-              planner_overrides: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+              planner_overrides: Optional[Mapping[str, Any]] = None, fresh_env: bool = False) -> Dict[str, Any]:
     """Per-run metadata shared by every episode of one CLI invocation (and the run key that guards resume).
 
     ``render_backend`` is the requested simulator GL backend (None = the simulator's default). It is also inside
@@ -462,7 +467,10 @@ def make_meta(*, label: str, policy_info: Mapping[str, Any], policy_name: str, s
     key = run_key(policy=policy_name, split=split, checkpoint_sha256=ck_sha, env_config_hash=env_hash,
                   max_steps=max_steps, render=render, wm_profile=wm_profile, untrained=untrained,
                   planner_overrides=overrides)
+    if fresh_env:  # episodes of the two engine modes must never be mixed by --resume
+        key = canonical_sha256({"run_key": key, "fresh_env_per_episode": True})
     return {
+        "fresh_env_per_episode": bool(fresh_env),
         "label": label,
         "untrained": untrained,
         "checkpoint": policy_info.get("checkpoint"),
