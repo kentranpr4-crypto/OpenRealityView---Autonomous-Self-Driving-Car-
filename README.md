@@ -2,7 +2,8 @@
 
 Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel-view synthesis research
 
-> **Status: research prototype.** Synthetic data only. No trained model has been produced. No GPU training has been run.
+> **Status: research prototype.** Simulator and synthetic data only. P6 trained world models and driving policies on a rented
+> GPU (MetaDrive data, section below); the reconstruction and novel-view track (P3/P4) is still untrained.
 > This is an independent research implementation. It is **not** Tesla's system, code, or training process, and it is not affiliated with Tesla.
 
 | Label | Meaning in this repository |
@@ -16,9 +17,34 @@ Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel
 
 ---
 
+## P6: a camera-only JEPA world model for driving (December 2026)
+
+Six surround cameras → frozen DINOv2-S tokens → an action-conditioned JEPA world model with learned collision,
+off-road and progress costs → a CEM planner, against behaviour cloning on the same tokens. MetaDrive simulator,
+1,070 recorded scenes, 25 gated training stages on a rented RTX 4090 (8.6 of 20 approved GPU-h).
+
+| Closed loop, 100 held-out maps | Route completion | Collision |
+|---|---|---|
+| Behaviour cloning (seed 0) | 0.572 [0.530, 0.614] | 38% |
+| Privileged expert (reference) | 0.577 [0.533, 0.623] | 31% |
+| BC trained on 100 maps instead of 1,000 | 0.483 [0.435, 0.531] | 80% |
+| World-model planner, pre-registered (10 maps) | median 0.008 | stands still |
+
+* **The world-model planner failed, and the report explains why.** Training leaked the future ego speed into the
+  predictor through the nav input, which inverted the throttle-progress relation, so the planner braked. Without the
+  leak, it floors the throttle: the collision head is near-blind (pooled tokens lose other vehicles) and the planner
+  picks actions the data barely covers. Full write-up: [`docs/P6_REPORT.md`](docs/P6_REPORT.md).
+* **JEPA Drive showcase** (`frontend/showcase.html`): an in-car style replay of what each world model plans, frame by
+  frame, over the six camera inputs, with the closed-loop tables and the diagnosis charts. Build:
+  `.venv/bin/python scripts/p6_export_showcase.py && (cd frontend && npm run build)`.
+* Labels stay explicit: the replay is `OPEN_LOOP_REPLAY` (the planner's actions are not executed), trajectories are
+  `KINEMATIC_APPROX`, simulator ground truth is never shown as model output.
+
+---
+
 ## Status at a glance
 
-Phase states as recorded in `docs/STATUS.md` (2026-11-23) and the gate reports.
+Phase states for the reconstruction track (P0-P5) as recorded in `docs/STATUS.md` (2026-11-23) and the gate reports. P6 is summarised above.
 
 | Area | State | Source |
 |---|---|---|

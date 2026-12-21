@@ -1,0 +1,169 @@
+# P6 report: a camera-only JEPA world model for driving, and why its planner failed
+
+Run `p6run1` (December 2026). Simulator data only (MetaDrive 0.4.3). Every number below comes from a run artifact;
+the source is named in each section. Spec and pre-registered hypotheses: `docs/P6_SPEC.md`. Day-to-day status:
+`docs/STATUS.md`. Interactive results: `frontend/showcase.html` (data from `scripts/p6_export_showcase.py`).
+
+## 1. Summary
+
+* **Question.** Does planning with a learned latent world model beat behaviour cloning (BC) when both see only six
+  surround cameras through the same frozen encoder?
+* **Answer for this run: no.** The pre-registered world model (WM) stood still on every test map (route completion
+  median 0.008 vs BC 0.471, 10 held-out maps). The cause was a train/plan mismatch: during training, the predictor
+  and the cost heads received the logged *future* nav vector, which contains the ego speed after each step. The
+  planner cannot know it. A retrain without the leak drives, but floors the throttle into traffic and off the road on
+  10/10 validation maps. Two further fixes (a BC action prior, a 10-step training horizon) did not change that.
+* **What does work.** The encoder + latent pipeline trains without collapse (SIGReg); BC on the same tokens matches the
+  privileged expert's route completion on 100 held-out maps (0.572 vs 0.577); ten times more maps cut BC's collision
+  rate from 80% to 38%.
+
+## 2. Setup
+
+| | |
+|---|---|
+| Simulator | MetaDrive 0.4.3, traffic density 0.2, IDM traffic, control step 0.2 s, 200-step episodes |
+| Sensors | 6 cameras, 640 x 360, rendered on an Intel iGPU (Mesa) for data; no LiDAR, no map input |
+| Data | 1,070 recorded scenes from a privileged expert with action noise: 1,000 train (map seeds 0-999), 50 validation (1000-1049), 20 held-out test. Closed-loop evaluation generates its own held-out maps (seeds 2000-2099) |
+| Nav input | 11-d vector: 5 route waypoints in the ego frame + ego speed (`nav[10]`) |
+| Stress split | `test_vn_stress` (seeds 3000-3099): aggressive IDM parameters and motorbike proxies with 2.6 m lateral clearance, an approximation of Vietnamese mixed traffic; evaluation only |
+
+### Model
+
+```
+6 cameras ─► DINOv2-S (frozen) ─► 2x4 pooled tokens / camera (48 x 384) ─► projector 384→128 (SIGReg)
+                                                                     │
+                       action, nav ─► JEPA predictor (4-layer transformer, history 2) ─► latent rollout
+                                                                     │
+                cost heads: collision · off-road · progress   (+ BEV occupancy probe, detached, 60 x 40 @ 1 m)
+                                                                     │
+                        CEM planner: horizon 10, 256 candidates, 32 elites, 6 iterations, γ = 0.95 ─► action
+```
+
+Baselines, each in its own package (`src/openrealityview/methods/`): BC (same frozen tokens → attention pooling →
+MLP), LAW-style (BC + auxiliary next-latent prediction), TD-MPC2-style (stop-gradient target, value head by TD(0),
+terminal γᴴ·V in the planner).
+
+### Training
+
+25 gated stages on a rented RTX 4090 (`release/p6/run_plan.yaml`): a SIGReg λ sweep (4 runs, 3,000 steps), BC and WM
+on 3 training seeds, data scaling (100 / 300 / 1,000 maps), ablations (no SIGReg, frozen predictor, λ = 0.1),
+LAW-style and TD-MPC2-style. GPU budget pool: **8.58 of 20 approved GPU-h** charged (training + box evaluation).
+
+**λ choice.** The pre-registered rule (pass the collapse gate, then the highest effective rank) picked λ = 0.1. After
+seeing the sweep, and before any closed-loop result, the user chose λ = 0.01: relative prediction error grows with λ.
+
+| λ | effective rank (val) | relative prediction error | latent std |
+|---|---|---|---|
+| 0.003 | 27.1 | 0.068 | 0.88 |
+| **0.01 (used)** | 37.5 | 0.121 | 0.96 |
+| 0.03 | 50.7 | 0.220 | 0.99 |
+| 0.1 (rule pick) | 61.2 | 0.402 | 1.02 |
+
+## 3. Pre-registered hypotheses
+
+From `runs/p6/.../p6run1/report.json` (H1, H2 on 10 test seeds only; the full matrix was stopped, see section 5).
+
+| | Rule | Result | Verdict |
+|---|---|---|---|
+| H1 WM beats BC | WM − BC: collision CI hi < 0 and route-completion CI lo > −0.05 | route completion −0.501 [−0.590, −0.419] | NOT_SUPPORTED |
+| H2 safety costs matter | no-safety − full: collision CI lo > 0 | +0.000 [0.000, 0.000] (the WM never moves) | NOT_SUPPORTED |
+| H3 SIGReg prevents collapse | SIGReg: std ≥ 0.5 and rank ≥ 25% of step 0; none: std < 0.1 | SIGReg std 0.983, rank 25.7 (≥ 15.9); none std **0.1034** | NOT_SUPPORTED (the no-SIGReg arm missed its threshold by 0.003) |
+| H4 the latent holds the BEV | probe IoU − prior IoU, scene-cluster CI above 0 for both targets | drivable +0.158 [0.148, 0.168]; dynamic −0.023 [−0.031, −0.016] | NOT_SUPPORTED |
+
+H4 is the most informative negative: 2x4 pooled tokens per camera keep the road but lose other vehicles. In imagined
+rollouts the dynamic-object IoU is 0.000.
+
+## 4. Closed-loop results (100 held-out maps, this workstation)
+
+Policies on the RTX 3050, rendering on the Intel iGPU (same renderer as the training data), a fresh simulator engine
+per episode, 0 errored episodes of 1,100. Route completion mean with 95% bootstrap CI over episodes.
+
+| Policy | Route completion | Collision | Off-road |
+|---|---|---|---|
+| Expert (privileged reference, no rendering) | 0.577 [0.533, 0.623] | 31% | 3% |
+| BC, training seed 0 | 0.572 [0.530, 0.614] | 38% | 0% |
+| BC, training seed 1 | 0.526 [0.478, 0.572] | 68% | 1% |
+| BC, training seed 2 | 0.563 [0.517, 0.609] | 45% | 0% |
+| LAW-style | 0.509 [0.464, 0.556] | 73% | 2% |
+| BC, 300 training maps | 0.491 [0.446, 0.538] | 64% | 4% |
+| BC, 100 training maps | 0.483 [0.435, 0.531] | 80% | 1% |
+| Constant throttle | 0.318 [0.284, 0.352] | 28% | 72% |
+| Random actions | 0.038 [0.036, 0.041] | 2% | 0% |
+| **VN stress:** BC | 0.598 [0.556, 0.640] | 51% | 0% |
+| **VN stress:** expert | 0.469 [0.434, 0.504] | 41% | 0% |
+
+Reading: collisions are frequent for every policy; even the privileged expert collides in 31% of episodes in this
+dense IDM traffic. Seed-to-seed variance in BC collisions is large (38-68%), so single-seed comparisons are not conclusive.
+Data scaling lowers collisions monotonically; route-completion intervals overlap. The auxiliary latent loss of the
+LAW-style baseline does not help. The pre-registered WM was not run on 100 seeds: it stands still on every test seed.
+
+## 5. Diagnosis
+
+All exploratory work below happened **after** the 10-seed test result was seen. It used validation seeds only and is
+reported as exploration, not as a pre-registered test.
+
+**5.1 The planner brakes because the model learned the wrong sign.** Constant 10-step plans on 200 validation states,
+progress predicted by the cost head (m per step):
+
+| throttle | −1 | −0.5 | 0 | +0.5 | +1 |
+|---|---|---|---|---|---|
+| pre-registered WM | 1.60 | 1.55 | 1.34 | 1.29 | 1.27 |
+| nav-fix WM | 0.15 | 0.27 | 1.25 | 1.57 | 1.79 |
+
+`nav[10]` correlates 0.94 with ego speed. Given the speed *after* a step, more throttle goes with less progress in the
+data (coefficient −0.125); given the speed *before* the step, which is what the planner has, the sign is positive
+(+0.099). With the future nav the 10-step progress error is 0.052 m; with the nav held fixed, as in planning, it is
+0.386 m, no better than repeating the last progress (0.375 m). Every WM and TD-MPC2-style checkpoint showed the same
+inverted preference. Fix: hold the current nav fixed in the rollout and in every head during training.
+
+**5.2 After the fix the planner exploits the model.** Validation seeds 1000-1009, BC median 0.813 with no incidents:
+
+| Variant | Route completion (median) | Mean throttle | Collision / off-road |
+|---|---|---|---|
+| nav-fix WM | 0.115 | +0.91 | 4 / 6 |
+| nav-fix + BC prior (w = 1.0) | 0.239 | +0.80 | 4 / 6 |
+| nav-fix + BC prior (w = 0.3) | 0.223 | +0.87 | 2 / 8 |
+| nav-fix, H_train = 10 | 0.082 | +0.89 | 0 / 10 |
+| nav-fix, H_train = 10 + prior 1.0 | 0.074 | +0.90 | 1 / 9 |
+
+* The collision head peaks at P = 0.022 in the states right before real crashes, at any horizon. With no dynamic
+  objects in the latent (H4), it has nothing to read.
+* The off-road head works at 3 steps (P = 0.14-0.96 before real exits) but falls below 0.004 at 10 steps in 4 of 5
+  scenes: the planner looks 10 steps ahead, training looked 3.
+* Only 0.4% of validation windows hold the throttle above 0.8 for 10 steps. The planner always picks such plans, where
+  the model's predictions are least reliable.
+* Training with a 10-step horizon made it worse: incidents sit on the last frame of an episode, so in 10-step windows
+  most rollout steps never see an incident label.
+
+## 6. What would be tried next
+
+1. Terminal-absorbing windows: repeat the incident frame with its label and a done flag, so every rollout step can see
+   it (the Dreamer-style continuation flag).
+2. Failure data: a noisy-expert collection (throttle bursts, steering offsets) so that the model sees the outcome of
+   aggressive actions.
+3. Uncertainty-aware planning: an ensemble of cost heads with a disagreement penalty (PETS / MOPO style), and a learned
+   latent policy prior to sample candidates near the data.
+4. Finer tokens for the front camera, so that vehicles survive pooling.
+
+Each would be accepted on validation seeds against a criterion fixed before touching the test split.
+
+## 7. Engineering notes
+
+* Training ran through an approval gate (typed phrase, sha256-bound config, GPU-hour budget pool) and a manifest-checked
+  bundle. A DataLoader worker forked after CUDA started hung one sweep stage; workers are now spawned over shared memory.
+* The renderer differs between data (Intel Mesa) and the box evaluation (NVIDIA): on 20 scenes the DINOv2 token cosine
+  median is 0.991 (5th percentile 0.975).
+* A fresh MetaDrive engine per episode removes order dependence (20/20 scenes bit-identical across shuffles) but leaks
+  memory inside one process; local evaluation runs at most 25 episodes per process.
+* Oracle separation is enforced by tests: perception, rendering and the camera server path never import simulator
+  ground truth (`tests/test_no_oracle_leak.py`).
+
+## 8. Reproduce
+
+```bash
+bash scripts/p6_phase_a_eval.sh            # closed loop on this workstation (needs approval/local, see the script)
+.venv/bin/python scripts/p6_export_showcase.py && (cd frontend && npm run build)
+python3 -m http.server 8000 --bind 127.0.0.1 -d frontend/dist  # then open http://127.0.0.1:8000/showcase.html
+```
+
+The GPU training plan and its runbook: `release/p6/run_plan.yaml`, `docs/P6_REMOTE_GPU_RUNBOOK.md`.
