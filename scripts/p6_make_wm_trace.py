@@ -18,6 +18,8 @@ Outputs (TRACE_DIR)
     frames/NNNNNN.npz       per frame: occ_class (H, 60, 40) uint8, drivable_q (H, 60, 40) uint8
 
 Labels: view_mode NEURAL_PREDICTED only for TRAINED_CHECKPOINT_LABELS, else NEURAL_UNTRAINED. Never ORACLE_DEBUG.
+A GPU_RUN_APPROVED checkpoint counts as GPU_TRAINED only when <run>/run_manifest.json shows a finished run
+(worldmodel_schemas.effective_checkpoint_label).
 The trajectories are KINEMATIC_APPROX (a bicycle model on the actions), not model predictions.
 
 Usage (CPU only; the script refuses any CUDA device):
@@ -122,6 +124,7 @@ def build_trace(args: argparse.Namespace) -> int:
         TRACE_JSON,
         TRAJECTORY_MODEL,
         WM_TRACE_FORMAT,
+        effective_checkpoint_label,
         frame_stem,
         view_mode_for_label,
     )
@@ -162,7 +165,10 @@ def build_trace(args: argparse.Namespace) -> int:
     planner = policy._planner
     planner.top_k = int(args.top_k)
     cfg = policy.cfg
-    view_mode, view_reason = view_mode_for_label(policy.label)
+    run_manifest_path = ckpt.resolve().parent.parent / "run_manifest.json"  # <run>/checkpoints/<name>.pt
+    run_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8")) if run_manifest_path.is_file() else None
+    label_eff, label_reason = effective_checkpoint_label(policy.label, run_manifest)
+    view_mode, view_reason = view_mode_for_label(label_eff)
     dt_s = read_control_dt(REPO / "configs" / "p6_metadrive.yaml")
     probe_cfg = cfg["probe"]
     geo = read_probe_geometry(REPO / "configs" / "bev.yaml", int(probe_cfg["factor"]))
@@ -302,6 +308,8 @@ def build_trace(args: argparse.Namespace) -> int:
             "trajectory_model": TRAJECTORY_MODEL,
             "data_label": DATA_LABEL,
             "checkpoint_label": policy.label,
+            "checkpoint_label_effective": label_eff,
+            "checkpoint_label_reason": label_reason,
             "oracle_input": ORACLE_INPUT_NOTE,
             "is_synthetic_fixture": False,
         },

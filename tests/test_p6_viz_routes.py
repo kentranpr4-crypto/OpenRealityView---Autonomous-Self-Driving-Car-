@@ -214,6 +214,37 @@ def test_predicted_view_with_untrained_label_is_refused(tmp_path, trace_dir):
         create_app(cfg, trusted_hosts=HOSTS, wm_trace_dir=bad)
 
 
+def _copy_trace_with_labels(src, dst, **labels):
+    dst.mkdir()
+    for p in src.iterdir():
+        if p.is_file():
+            (dst / p.name).write_bytes(p.read_bytes())
+    (dst / "frames").mkdir()
+    for p in (src / "frames").iterdir():
+        (dst / "frames" / p.name).write_bytes(p.read_bytes())
+    meta = json.loads((dst / "trace.json").read_text(encoding="utf-8"))
+    meta["labels"].update(labels)
+    (dst / "trace.json").write_text(json.dumps(meta), encoding="utf-8")
+    return dst
+
+
+def test_forged_label_promotion_is_refused(tmp_path, trace_dir):
+    bad = _copy_trace_with_labels(trace_dir, tmp_path / "bad", view_mode="NEURAL_PREDICTED",
+                                  checkpoint_label_effective="GPU_TRAINED")  # raw label CPU_SMOKE_PLUMBING_ONLY
+    cfg = load_server_config(None, source="replay", data_dir=str(SCENE), precompute=False)
+    with pytest.raises(WmTraceError, match="cannot become"):
+        create_app(cfg, trusted_hosts=HOSTS, wm_trace_dir=bad)
+
+
+def test_promoted_gpu_run_is_served_as_predicted(tmp_path, trace_dir):
+    ok = _copy_trace_with_labels(trace_dir, tmp_path / "ok", view_mode="NEURAL_PREDICTED",
+                                 checkpoint_label="GPU_RUN_APPROVED", checkpoint_label_effective="GPU_TRAINED")
+    cfg = load_server_config(None, source="replay", data_dir=str(SCENE), precompute=False)
+    app = create_app(cfg, trusted_hosts=HOSTS, wm_trace_dir=ok)
+    with TestClient(app) as c:
+        assert c.get("/api/v1/wm/status").status_code == 200
+
+
 # ------------------------------------------------------------------ R6: clean imports
 
 def test_router_module_imports_no_simulator_oracle_or_torch():

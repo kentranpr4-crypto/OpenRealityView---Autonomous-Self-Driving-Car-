@@ -30,6 +30,8 @@ from ..geometry.calibration import REQUIRED_CAMERA_NAMES
 from .schemas import API_VERSION
 from .worldmodel_schemas import (
     DATA_LABEL,
+    GPU_RUN_LABEL,
+    GPU_TRAINED_LABEL,
     ORACLE_INPUT_NOTE,
     RENDER_MODE,
     TRACE_JSON,
@@ -65,6 +67,12 @@ class WmTrace:
         labels = self.meta.get("labels") or {}
         view_mode = labels.get("view_mode")
         ckpt_label = labels.get("checkpoint_label")
+        eff_label = labels.get("checkpoint_label_effective", ckpt_label)
+        if eff_label != ckpt_label:
+            # the only promotion the trace builder may record (worldmodel_schemas.effective_checkpoint_label)
+            if (ckpt_label, eff_label) != (GPU_RUN_LABEL, GPU_TRAINED_LABEL):
+                raise WmTraceError(f"{path}: checkpoint label {ckpt_label!r} cannot become {eff_label!r}")
+            ckpt_label = eff_label
         if view_mode not in (VIEW_MODE_UNTRAINED, VIEW_MODE_PREDICTED):
             raise WmTraceError(f"{path}: unknown view_mode {view_mode!r}")
         if view_mode == VIEW_MODE_PREDICTED and ckpt_label not in TRAINED_CHECKPOINT_LABELS:

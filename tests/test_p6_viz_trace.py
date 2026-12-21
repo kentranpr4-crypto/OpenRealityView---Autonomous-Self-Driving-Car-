@@ -255,3 +255,42 @@ def test_refuses_non_cpu_device(tmp_path):
     argv = ["--checkpoint", str(CKPT), "--scene", str(SCENE), "--out", str(tmp_path / "gpu"), "--device", "cuda"]
     assert mod.main(argv) == 2
     assert not (tmp_path / "gpu" / "trace.json").exists()
+
+
+# ------------------------------------------------------------------ T6b: GPU run promotion
+
+def _finished_gpu_manifest(**over):
+    m = {"label": "GPU_RUN_APPROVED", "status": "DONE", "steps_completed": 20000, "target_steps": 20000,
+         "cache_encoder": {"name": "dinov2"}, "train_scenes": [f"p6_train_{i:05d}" for i in range(1000)]}
+    m.update(over)
+    return m
+
+
+def test_finished_gpu_run_is_promoted_to_gpu_trained():
+    from openrealityview.server.worldmodel_schemas import effective_checkpoint_label, view_mode_for_label
+
+    label, reason = effective_checkpoint_label("GPU_RUN_APPROVED", _finished_gpu_manifest())
+    assert label == "GPU_TRAINED" and "20000/20000" in reason
+    assert view_mode_for_label(label)[0] == "NEURAL_PREDICTED"
+
+
+@pytest.mark.parametrize("manifest", [
+    None,
+    _finished_gpu_manifest(status="RUNNING"),
+    _finished_gpu_manifest(steps_completed=1999),
+    _finished_gpu_manifest(cache_encoder={"name": "stub"}),
+    _finished_gpu_manifest(train_scenes=["p6_train_00000"] * 10),
+    _finished_gpu_manifest(label="CPU_SMOKE_PLUMBING_ONLY"),
+])
+def test_unfinished_or_untrusted_gpu_run_stays_untrained(manifest):
+    from openrealityview.server.worldmodel_schemas import effective_checkpoint_label
+
+    label, reason = effective_checkpoint_label("GPU_RUN_APPROVED", manifest)
+    assert label == "GPU_RUN_APPROVED" and reason
+
+
+def test_promotion_only_applies_to_gpu_run_label():
+    from openrealityview.server.worldmodel_schemas import effective_checkpoint_label
+
+    assert effective_checkpoint_label("CPU_SMOKE_PLUMBING_ONLY", _finished_gpu_manifest())[0] == \
+        "CPU_SMOKE_PLUMBING_ONLY"

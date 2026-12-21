@@ -14,6 +14,9 @@ export interface WmLabels {
   trajectory_model: string;
   data_label: string;
   checkpoint_label: string;
+  /** set when the trace builder promoted a finished GPU run (GPU_RUN_APPROVED -> GPU_TRAINED) */
+  checkpoint_label_effective?: string;
+  checkpoint_label_reason?: string;
   oracle_input: string;
   is_synthetic_fixture: boolean;
 }

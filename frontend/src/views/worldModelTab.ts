@@ -214,7 +214,7 @@ export class WorldModelTab {
       el('span', { class: 'wm-chip', text: 'OPEN_LOOP_REPLAY' }),
       el('span', { class: 'wm-chip', text: 'KINEMATIC_APPROX trajectories' }),
       el('span', { class: 'wm-chip', text: lab.data_label }),
-      el('span', { class: 'wm-chip wm-chip-label', text: `checkpoint label ${lab.checkpoint_label}` }),
+      el('span', { class: 'wm-chip wm-chip-label', text: checkpointLabelText(lab) }),
     ];
     if (st.checkpoint.step !== null) chips.push(el('span', { class: 'wm-chip', text: `step ${st.checkpoint.step}` }));
     this.banner.replaceChildren(el('div', { class: 'wm-banner-chips' }, ...chips), this.bannerLine);
@@ -431,4 +431,11 @@ export class WorldModelTab {
     };
     this.rafId = requestAnimationFrame(loop);
   }
+}
+
+/** "checkpoint label GPU_TRAINED (run label GPU_RUN_APPROVED)" when the trace builder verified a finished GPU run. */
+function checkpointLabelText(lab: WmStatus['labels']): string {
+  const eff = lab.checkpoint_label_effective;
+  if (eff && eff !== lab.checkpoint_label) return `checkpoint label ${eff} (run label ${lab.checkpoint_label})`;
+  return `checkpoint label ${lab.checkpoint_label}`;
 }
