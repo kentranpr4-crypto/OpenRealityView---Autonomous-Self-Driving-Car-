@@ -20,3 +20,6 @@ the run and wait for the user.
 * **13:32** Gate 1 of the ablation `abl_nov4_s0` (recorded only; the gate decides about `wm_v2`). On the 50 p6v3 validation maps:
   (a) throttle sign PASS, 1.61 m/step at +0.5 against 0.39 at -0.5; (b) collision AUROC 0.993 PASS (275 positives from 5
   scenes); (c) median pre-crash P(collision) 0.21 on those 5 scenes, FAIL (needs 0.30; p6run1 reached 0.022 at most).
+* **14:13** v4 features finished on the GPU in 54 min, inside the approved hour (the CPU fallback was not needed).
+* **14:22** Combined pack written: 1,490 scenes (1,400 train, 90 validation), 238,828 frames. Main run `wm_v2_s0` started.
+  Collision-positive labels are now 0.84% of all label positions (0.22% in p6run1); 5,285 of 213,427 windows hold an incident.
