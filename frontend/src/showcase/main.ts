@@ -359,7 +359,7 @@ function architecture(): HTMLElement {
   const s = section('architecture', 'Architecture', 'From six cameras to one action, through imagined futures.');
   const card = h('div', 'sc-card glass sc-arch');
   const blocks: [string, string, string][] = [
-    ['6 cameras', '640×360 surround rig', 'in'],
+    ['6 cameras', '256×144 surround rig', 'in'],
     ['DINOv2-S (frozen)', '2×4 pooled tokens / cam → 48 × 384', 'enc'],
     ['Projector', '384 → 128, SIGReg on the latent', 'enc'],
     ['JEPA predictor', '4-layer transformer, history 2, action + nav conditioned', 'wm'],
@@ -395,8 +395,8 @@ function journey(): HTMLElement {
     ['Test', 'Pre-registered world model on 10 held-out maps: route completion 0.008. It brakes on every frame.'],
     ['Leak found', 'Sensitivity test: braking scores higher than throttle. Cause: training fed the future nav (ego speed) to the predictor and heads; the planner cannot know it.'],
     ['Nav-fix', 'Retrained with the current nav held fixed. The car moves, then floors the throttle into traffic and off the road on 10/10 validation maps.'],
-    ['Limits', 'BC prior and a 10-step training horizon do not save it. Collision head is near-blind (48 pooled tokens lose small vehicles; dynamic-object IoU below prior), and failure data is scarce.'],
-    ['Next', 'Terminal-absorbing windows for sparse incident labels, noisy-expert data, cost-head ensembles with a disagreement penalty, a latent policy prior, finer front-camera tokens.'],
+    ['Limits', 'BC prior and a 10-step training horizon do not save it. Collision head is near-blind: only 0.2% of its training labels were positive (the camera tokens do show vehicles ahead, AUROC 0.98).'],
+    ['Next', 'Terminal-absorbing windows for sparse incident labels, noisy-expert data, cost-head ensembles with a disagreement penalty, and a latent policy prior.'],
   ];
   const list = h('ol', 'sc-timeline');
   steps.forEach(([t, d], i) => {

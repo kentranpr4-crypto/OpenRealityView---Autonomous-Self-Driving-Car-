@@ -13,16 +13,17 @@ the source is named in each section. Spec and pre-registered hypotheses: `docs/P
   and the cost heads received the logged *future* nav vector, which contains the ego speed after each step. The
   planner cannot know it. A retrain without the leak drives, but floors the throttle into traffic and off the road on
   10/10 validation maps. Two further fixes (a BC action prior, a 10-step training horizon) did not change that.
-* **What does work.** The encoder + latent pipeline trains without collapse (SIGReg); BC on the same tokens matches the
-  privileged expert's route completion on 100 held-out maps (0.572 vs 0.577); ten times more maps cut BC's collision
-  rate from 80% to 38%.
+* **What does work.** The encoder + latent pipeline trains without collapse (SIGReg); BC on the same tokens comes
+  close to the privileged expert's route completion on 100 held-out maps (0.554 pooled over three training seeds vs
+  0.577) but collides more often (50% [44%, 57%] vs 31% [22%, 40%]). Ten times more maps lower BC's collision rate
+  (training seed 0: 80% to 38%; the three seeds with all maps span 38-68%).
 
 ## 2. Setup
 
 | | |
 |---|---|
-| Simulator | MetaDrive 0.4.3, traffic density 0.2, IDM traffic, control step 0.2 s, 200-step episodes |
-| Sensors | 6 cameras, 640 x 360, rendered on an Intel iGPU (Mesa) for data; no LiDAR, no map input |
+| Simulator | MetaDrive 0.4.3, IDM traffic, density 0.1 in training and validation, 0.2 on the held-out test maps; control step 0.2 s, 200-step episodes |
+| Sensors | 6 cameras, 256 x 144, rendered on an Intel iGPU (Mesa) for data; no LiDAR, no map input |
 | Data | 1,070 recorded scenes from a privileged expert with action noise: 1,000 train (map seeds 0-999), 50 validation (1000-1049), 20 held-out test. Closed-loop evaluation generates its own held-out maps (seeds 2000-2099) |
 | Nav input | 11-d vector: 5 route waypoints in the ego frame + ego speed (`nav[10]`) |
 | Stress split | `test_vn_stress` (seeds 3000-3099): aggressive IDM parameters and motorbike proxies with 2.6 m lateral clearance, an approximation of Vietnamese mixed traffic; evaluation only |
@@ -45,7 +46,7 @@ terminal γᴴ·V in the planner).
 
 ### Training
 
-25 gated stages on a rented RTX 4090 (`release/p6/run_plan.yaml`): a SIGReg λ sweep (4 runs, 3,000 steps), BC and WM
+A 25-stage gated plan on a rented RTX 4090 (`release/p6/run_plan.yaml`), 19 training runs in total: a SIGReg λ sweep (4 runs, 3,000 steps), BC and WM
 on 3 training seeds, data scaling (100 / 300 / 1,000 maps), ablations (no SIGReg, frozen predictor, λ = 0.1),
 LAW-style and TD-MPC2-style. GPU budget pool: **8.58 of 20 approved GPU-h** charged (training + box evaluation).
 
@@ -70,8 +71,8 @@ From `runs/p6/.../p6run1/report.json` (H1, H2 on 10 test seeds only; the full ma
 | H3 SIGReg prevents collapse | SIGReg: std ≥ 0.5 and rank ≥ 25% of step 0; none: std < 0.1 | SIGReg std 0.983, rank 25.7 (≥ 15.9); none std **0.1034** | NOT_SUPPORTED (the no-SIGReg arm missed its threshold by 0.003) |
 | H4 the latent holds the BEV | probe IoU − prior IoU, scene-cluster CI above 0 for both targets | drivable +0.158 [0.148, 0.168]; dynamic −0.023 [−0.031, −0.016] | NOT_SUPPORTED |
 
-H4 is the most informative negative: 2x4 pooled tokens per camera keep the road but lose other vehicles. In imagined
-rollouts the dynamic-object IoU is 0.000.
+H4 says that the probe cannot place other vehicles in the BEV at 1 m cells (in imagined rollouts the dynamic-object IoU
+is 0.000). It does not say that the tokens miss them: see 5.2.
 
 ## 4. Closed-loop results (100 held-out maps, this workstation)
 
@@ -81,6 +82,7 @@ per episode, 0 errored episodes of 1,100. Route completion mean with 95% bootstr
 | Policy | Route completion | Collision | Off-road |
 |---|---|---|---|
 | Expert (privileged reference, no rendering) | 0.577 [0.533, 0.623] | 31% | 3% |
+| BC, three training seeds pooled per map | 0.554 [0.514, 0.593] | 50% | 0% |
 | BC, training seed 0 | 0.572 [0.530, 0.614] | 38% | 0% |
 | BC, training seed 1 | 0.526 [0.478, 0.572] | 68% | 1% |
 | BC, training seed 2 | 0.563 [0.517, 0.609] | 45% | 0% |
@@ -126,8 +128,11 @@ inverted preference. Fix: hold the current nav fixed in the rollout and in every
 | nav-fix, H_train = 10 | 0.082 | +0.89 | 0 / 10 |
 | nav-fix, H_train = 10 + prior 1.0 | 0.074 | +0.90 | 1 / 9 |
 
-* The collision head peaks at P = 0.022 in the states right before real crashes, at any horizon. With no dynamic
-  objects in the latent (H4), it has nothing to read.
+* The collision head peaks at P = 0.022 in the states right before real crashes, at any horizon. It had little to learn
+  from: 1,107 of its 513,204 training labels were positive (0.2%, 123 of 1,000 scenes). The input is not the limit. A
+  later check (`scripts/p6_token_resolution_probe.py`, 2,183 frames, folds split by scene) reads "a vehicle is 3-15 m
+  ahead" from the 2x4 tokens with AUROC 0.98, against 0.99 for an 8x16 grid, and 0.96 after the trained projector. **Correction:** the first version of this
+  report blamed the token pooling; that was an inference from H4 and it was wrong.
 * The off-road head works at 3 steps (P = 0.14-0.96 before real exits) but falls below 0.004 at 10 steps in 4 of 5
   scenes: the planner looks 10 steps ahead, training looked 3.
 * Only 0.4% of validation windows hold the throttle above 0.8 for 10 steps. The planner always picks such plans, where
@@ -143,12 +148,16 @@ inverted preference. Fix: hold the current nav fixed in the rollout and in every
    aggressive actions.
 3. Uncertainty-aware planning: an ensemble of cost heads with a disagreement penalty (PETS / MOPO style), and a learned
    latent policy prior to sample candidates near the data.
-4. Finer tokens for the front camera, so that vehicles survive pooling.
+Finer front-camera tokens were item 4 here; the check in 5.2 removed the reason for them. The plan that came out of this
+list, with acceptance rules fixed in advance: `docs/P6_V2_PLAN.md`.
 
 Each would be accepted on validation seeds against a criterion fixed before touching the test split.
 
 ## 7. Engineering notes
 
+* Limitation: checkpoint selection, the λ table and the H3 numbers used the first 256 of 8,908 validation windows, about 2
+  of the 50 validation maps. The closed-loop numbers are real measurements of the checkpoints
+  chosen that way; a better choice may have existed. Later runs use evenly spaced windows.
 * Training ran through an approval gate (typed phrase, sha256-bound config, GPU-hour budget pool) and a manifest-checked
   bundle. A DataLoader worker forked after CUDA started hung one sweep stage; workers are now spawned over shared memory.
 * The renderer differs between data (Intel Mesa) and the box evaluation (NVIDIA): on 20 scenes the DINOv2 token cosine
