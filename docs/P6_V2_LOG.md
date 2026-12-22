@@ -17,3 +17,6 @@ the run and wait for the user.
   best checkpoint at step 14,500. These are losses, not driving results.
 * **13:19** Feature caching of the v4 data started on the GPU, about 16 frames/s, so 55-60 min against the approved 60. If the
   hour runs out, the last scenes are encoded on the CPU (same script, `--resume`) and the queue restarts by itself.
+* **13:32** Gate 1 of the ablation `abl_nov4_s0` (recorded only; the gate decides about `wm_v2`). On the 50 p6v3 validation maps:
+  (a) throttle sign PASS, 1.61 m/step at +0.5 against 0.39 at -0.5; (b) collision AUROC 0.993 PASS (275 positives from 5
+  scenes); (c) median pre-crash P(collision) 0.21 on those 5 scenes, FAIL (needs 0.30; p6run1 reached 0.022 at most).
