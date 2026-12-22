@@ -265,7 +265,7 @@ profiles:
       steps: 20000             # equal to gpu_main
       nav_mode: future         # p6run1, as gpu_main
 
-  gpu_v2:
+  gpu_v2: &gpu_v2
     # World model v2 (docs/P6_V2_PLAN.md): the p6run1 failure analysis turned into settings. Same encoder, latent width and
     # predictor as gpu_main; what changes is what the model is told (nav), shown (absorbed incidents, sampled more often)
     # and how the planner may use it (committee disagreement, behaviour prior).
@@ -282,7 +282,7 @@ profiles:
       ensemble: 5
     prior:
       enabled: true
-    train:
+    train: &gpu_v2_train
       steps: 20000
       H_train: 10              # = planner.horizon
       nav_mode: current
@@ -296,3 +296,8 @@ profiles:
       absorbing: true
       w_uncertainty: 1.0       # UNTUNED: chosen on validation maps (docs/P6_V2_PLAN.md)
       w_prior: 3.0             # UNTUNED: chosen on validation maps
+
+  gpu_v2_bench:
+    # Timing only (scripts/p6_bench_local_train.sh): gpu_v2 with a short run and a small validation set. Not a result.
+    <<: *gpu_v2
+    train: {<<: *gpu_v2_train, steps: 200, val_max_windows: 64, eval_every: 100, checkpoint_every: 1000000}
