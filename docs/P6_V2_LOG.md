@@ -23,3 +23,11 @@ the run and wait for the user.
 * **14:13** v4 features finished on the GPU in 54 min, inside the approved hour (the CPU fallback was not needed).
 * **14:22** Combined pack written: 1,490 scenes (1,400 train, 90 validation), 238,828 frames. Main run `wm_v2_s0` started.
   Collision-positive labels are now 0.84% of all label positions (0.22% in p6run1); 5,285 of 213,427 windows hold an incident.
+* **16:17** Main run `wm_v2_s0` finished: 20,000 steps in 115 min (0.34 s/step). Last validation (90 maps): total 1.041, latent
+  prediction 0.219, collision 0.092, off-road 0.080, progress 0.024, prior 0.064, latent std 0.91, effective rank 44.8; best
+  checkpoint at step 19,500. The validation total swung between 1.1 and 2.2 during training, mostly through the SIGReg term.
+  `bc_v2_s0` started.
+* **16:28** **Gate 1 of `wm_v2_s0`: PASS** (`best.pt`, 90 validation maps, checked once with the default settings).
+  (a) progress 1.57 m/step at throttle +0.5 against 0.60 at -0.5; (b) collision AUROC 0.991 (1,210 positives); (c) median
+  pre-crash P(collision) 0.59 over 22 collision scenes (needs 0.30). 5 of the 22 scenes stay at 0.20 or below. This is an
+  offline check: it says nothing yet about driving.
