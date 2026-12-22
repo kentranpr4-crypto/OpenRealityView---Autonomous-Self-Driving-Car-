@@ -39,3 +39,12 @@ the run and wait for the user.
   `bc_v2_s1` started.
 * **18:33** `bc_v2_s1` finished: 20,000 steps in 11 min, validation action MSE 0.043, best checkpoint at step 15,600.
   `abl_noabsorb_s0` started; it needs until about 20:26 and may be cut by the end of the shift (it resumes).
+* **20:01** Shift 1 ended at the user's request, right after a checkpoint. `abl_noabsorb_s0` stands at step 16,000 of 20,000 and
+  resumes from there (checked: the file loads and holds the optimiser state).
+
+**Shift 1 summary.** Finished: the v4 data (440 episodes), its features, the combined pack, `wm_v2` seeds 0 and 1, `bc_v2` seeds
+0 and 1, the ablation without v4 data. Gate 1: PASS for both `wm_v2` seeds. GPU time under the current approvals: 7.26 of 20 h
+(training), 0.90 of 1 h (features). No training failure. Nothing has driven yet.
+
+**Next.** `bash scripts/p6_v2_local_queue.sh start [HH:MM]` (rest of the ablation, then seed 2 of both), and
+`.venv/bin/python scripts/p6_v2_drive.py select --wait-queue [--until HH:MM]` (gate 2).
