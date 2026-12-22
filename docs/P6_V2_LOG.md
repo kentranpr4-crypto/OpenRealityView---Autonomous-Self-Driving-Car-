@@ -37,3 +37,5 @@ the run and wait for the user.
   0.052, off-road 0.076, progress 0.017, prior 0.059, latent std 0.91, effective rank 42.3; best checkpoint at step 18,000.
   Gate 1 PASS: throttle 1.61 against 0.33 m/step, collision AUROC 0.992, median pre-crash P(collision) 0.70 (22 scenes).
   `bc_v2_s1` started.
+* **18:33** `bc_v2_s1` finished: 20,000 steps in 11 min, validation action MSE 0.043, best checkpoint at step 15,600.
+  `abl_noabsorb_s0` started; it needs until about 20:26 and may be cut by the end of the shift (it resumes).

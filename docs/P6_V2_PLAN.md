@@ -41,6 +41,9 @@ with the extra data. The denser traffic of p6v4 also means that density 0.2 is n
 2. **Planner weights, validation maps 1000-1019.** Grid: `w_prior` ∈ {0, 3, 10, 30} × `w_uncertainty` ∈ {0, 1}. Pick the
    lowest incident rate among settings with route completion ≥ 80% of BC's; ties: higher route completion.
    `w_prior = 0` is the pure world-model planner and is always reported next to the chosen setting.
+   Clarified on 2026-12-22, before any v2 model has driven: both gates use training seed 0 of WM and BC; route completion
+   is the mean over maps; an incident is a collision or leaving the road; the CEM population is 128 with 16 elites, as in
+   the p6run1 evaluation. The rules are coded in `scripts/p6_v2_drive.py`. No qualifying setting means the gate fails.
 3. **Confirmation, validation maps 1020-1049, chosen setting only.** Go to the test only if route completion ≥ BC − 0.10
    and incidents ≤ BC + 10 points.
 4. **Test, once: `test_v2`, 100 new maps (seeds 5000-5099, density 0.2).** The old test maps 2000-2099 are not reused: the

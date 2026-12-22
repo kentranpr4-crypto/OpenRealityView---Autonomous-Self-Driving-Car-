@@ -392,3 +392,43 @@ def test_train_cli_runs_a_v2_configuration_end_to_end(tmp_path):
     assert _train_mod().main(base + ["--mode", "bc", "--out", str(tmp_path / "bc")]) == 0  # bc ignores the wm-only parts
     man = json.loads((tmp_path / "bc" / "run_manifest.json").read_text())
     assert man["terminal_absorbing"] is False and man["incident_sampling"] is None
+
+
+# ------------------------------------------------------------------ gates 2 and 3
+
+def test_driving_gates_apply_the_rules_of_the_plan(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    import json
+
+    from openrealityview.closed_loop.config import parse_planner_overrides
+
+    spec = importlib.util.spec_from_file_location("p6_v2_drive", Path(CONFIG).parents[1] / "scripts" / "p6_v2_drive.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    bc = {"rc": 0.8, "incident": 0.10}
+    rows = {"a": {"rc": 0.63, "incident": 0.0}, "b": {"rc": 0.65, "incident": 0.2}, "c": {"rc": 0.70, "incident": 0.2}}
+    assert d.choose_setting(bc, rows) == "c"  # a is safe but too slow (< 0.64); b and c tie: higher route completion
+    assert d.choose_setting({"rc": 1.0, "incident": 0}, rows) is None
+    assert d.confirm_verdict(bc, {"rc": 0.70, "incident": 0.20})
+    assert not d.confirm_verdict(bc, {"rc": 0.69, "incident": 0.0}) and not d.confirm_verdict(bc, {"rc": 0.9, "incident": 0.25})
+    assert len(d.GRID) == 8 and {s[0] for s in d.GRID} == {0, 3, 10, 30}
+    sel, con = (set(range(s["seed_start"], s["seed_start"] + s["maps"])) for s in (d.SELECT, d.CONFIRM))
+    assert sel == set(range(1000, 1020)) and con == set(range(1020, 1050))
+    cmd = d.command((3.0, 1.0), d.SELECT, 5, tmp_path)
+    over = parse_planner_overrides([cmd[i + 1] for i, a in enumerate(cmd) if a == "--planner-override"])
+    assert over == {"population": 128, "elites": 16, "w_prior": 3.0, "w_uncertainty": 1.0}
+    assert "test" not in cmd[cmd.index("--split") + 1]
+
+    monkeypatch.setattr(d, "OUT", tmp_path)
+    for s in [None, *d.GRID]:
+        ep = tmp_path / "gate2" / d.name_of(s) / "episodes"
+        ep.mkdir(parents=True)
+        for i in range(20):
+            (ep / f"{i}.json").write_text(json.dumps({"route_completion": 0.8 if s in (None, (10.0, 1.0)) else 0.1,
+                                                      "collision": i < 4, "offroad": False, "error": None}))
+    d.report()
+    assert "chosen wm_p10_u1" in capsys.readouterr().out and d.chosen() == (10.0, 1.0)
+    (tmp_path / "gate2" / "bc" / "episodes" / "0.json").unlink()
+    (tmp_path / "gate2.json").unlink()
+    d.report()
+    assert "no verdict" in capsys.readouterr().out and not (tmp_path / "gate2.json").exists()
