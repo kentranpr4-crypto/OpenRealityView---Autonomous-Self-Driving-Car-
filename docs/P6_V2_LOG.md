@@ -31,3 +31,5 @@ the run and wait for the user.
   (a) progress 1.57 m/step at throttle +0.5 against 0.60 at -0.5; (b) collision AUROC 0.991 (1,210 positives); (c) median
   pre-crash P(collision) 0.59 over 22 collision scenes (needs 0.30). 5 of the 22 scenes stay at 0.20 or below. This is an
   offline check: it says nothing yet about driving.
+* **16:30** `bc_v2_s0` finished: 20,000 steps in 13 min, validation action MSE 0.048, best checkpoint at step 19,700.
+  `wm_v2_s1` started.
