@@ -53,7 +53,7 @@ LABEL_GPU = "GPU_RUN_APPROVED"
 DEFAULT_MIN_TRAIN_SCENES = 100  # guard for CPU_TRAINED: smaller train splits (smoke / tiny data) cannot be "trained"
 WM_EVAL_KEYS = ("total", "pred", "pred_1step", "pred_rollout", "cost", "probe", "sigreg_raw", "z_mean_std",
                 "z_effective_rank", "z_min_std", "cost_collision", "cost_offroad", "cost_progress", "probe_occ_ce",
-                "probe_drv_bce")
+                "probe_drv_bce", "prior_bc")
 EXIT_OK, EXIT_USAGE, EXIT_GATE, EXIT_RUNTIME = 0, 2, 3, 4
 
 
@@ -184,7 +184,12 @@ def _run(args, config_path: Path, label: str) -> int:
     from torch.utils.data import DataLoader
 
     from openrealityview.worldmodel.checkpoint import plain, save_checkpoint
-    from openrealityview.worldmodel.data import DEFAULT_COST_LABEL_HORIZON_K, P6WindowDataset, suggested_pos_weight
+    from openrealityview.worldmodel.data import (
+        DEFAULT_COST_LABEL_HORIZON_K,
+        P6WindowDataset,
+        incident_sampling_weights,
+        suggested_pos_weight,
+    )
     from openrealityview.worldmodel.diagnostics import collapse_gates
     from openrealityview.worldmodel.losses import bc_loss
     from openrealityview.worldmodel.provenance import git_info, library_versions
@@ -279,20 +284,23 @@ def _run(args, config_path: Path, label: str) -> int:
     horizon = int(cfg["train"]["H_train"])
     drop_first = bool(cfg["train"].get("drop_first_frame", True))
     label_k = int(cfg["train"].get("cost_label_horizon_k", DEFAULT_COST_LABEL_HORIZON_K))
+    absorbing = bool(cfg["train"].get("terminal_absorbing", False)) and args.mode == "wm"  # bc / law: real states only
+    incident_frac = float(cfg["train"].get("incident_sample_frac", 0.0)) if args.mode == "wm" else 0.0
     try:
         if args.train_subset is not None and args.train_subset < 1:
             raise ValueError("--train-subset must be >= 1")
         train_ds = P6WindowDataset(cache_dir, data_dir, "train", history=h, horizon=horizon,
                                    k_grid=tuple(enc_c["grid"]), purpose="train",
                                    expected_enc_dim=int(enc_c["enc_dim"]), drop_first_frame=drop_first,
-                                   cost_label_horizon_k=label_k, max_scenes=args.train_subset,
+                                   cost_label_horizon_k=label_k, terminal_absorbing=absorbing,
+                                   max_scenes=args.train_subset,
                                    subset_seed=args.subset_seed if args.train_subset is not None else None)
         if args.train_subset is not None and len(train_ds.scene_ids) < args.train_subset:
             raise ValueError(f"--train-subset {args.train_subset} > {len(train_ds.scene_ids)} train scenes in the cache")
         val_ds = P6WindowDataset(cache_dir, data_dir, "val", history=h, horizon=horizon,
                                  k_grid=tuple(enc_c["grid"]), purpose="train",
                                  expected_enc_dim=int(enc_c["enc_dim"]), drop_first_frame=drop_first,
-                                 cost_label_horizon_k=label_k)
+                                 cost_label_horizon_k=label_k, terminal_absorbing=absorbing)
     except Exception as exc:  # HeldoutSplitError cannot occur for train/val; other data problems are reported
         print(f"error: data: {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_RUNTIME
@@ -309,11 +317,22 @@ def _run(args, config_path: Path, label: str) -> int:
     if pw_mode not in ("auto", "fixed"):
         print(f"error: train.cost_pos_weight_mode must be 'auto' or 'fixed', got {pw_mode!r}", file=sys.stderr)
         return EXIT_USAGE
+    sample_weights, n_incident = None, None
+    if incident_frac > 0.0:
+        incident = train_ds.incident_windows()
+        n_incident = int(incident.sum())
+        try:
+            sample_weights = incident_sampling_weights(incident, incident_frac)
+        except ValueError as exc:
+            print(f"error: train.incident_sample_frac: {exc}", file=sys.stderr)
+            return EXIT_USAGE
     if pw_mode == "auto":  # BCE pos_weight from the TRAIN split counts, capped (val never used to set a weight)
-        tc["cost_pos_weight_collision"] = suggested_pos_weight(
-            balance["train"]["collision"]["pos"], balance["train"]["collision"]["neg"], pw_cap)
-        tc["cost_pos_weight_offroad"] = suggested_pos_weight(
-            balance["train"]["offroad"]["pos"], balance["train"]["offroad"]["neg"], pw_cap)
+        for key in ("collision", "offroad"):
+            pos, neg = balance["train"][key]["pos"], balance["train"][key]["neg"]
+            if sample_weights is not None:  # the positive share the loss sees under incident sampling
+                share = incident_frac * pos / (n_incident * horizon)
+                pos, neg = share, 1.0 - share
+            tc[f"cost_pos_weight_{key}"] = suggested_pos_weight(pos, neg, pw_cap)
     cost_pos_weight = {"mode": pw_mode, "cap": pw_cap,
                        "collision": float(tc["cost_pos_weight_collision"]),
                        "offroad": float(tc["cost_pos_weight_offroad"])}
@@ -334,9 +353,15 @@ def _run(args, config_path: Path, label: str) -> int:
     if nw > 0:  # spawn, not fork: see _SpawnSafeDataset
         loader_kw["multiprocessing_context"] = "spawn"
         train_src, val_src = _SpawnSafeDataset(train_ds), _SpawnSafeDataset(val_ds)
-    train_loader = DataLoader(train_src, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
+    if sample_weights is None:
+        train_loader = DataLoader(train_src, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
+    else:
+        sampler = torch.utils.data.WeightedRandomSampler(torch.as_tensor(sample_weights), len(train_ds), generator=gen)
+        train_loader = DataLoader(train_src, batch_size=bs, sampler=sampler, drop_last=False, **loader_kw)
+    # Validation windows spread evenly over the split. (p6run1 took the first val_max_windows: 256 of 8 908 windows, about
+    # two of the fifty validation maps.)
     n_val_cap = int(cfg["train"]["val_max_windows"])
-    val_idx = list(range(min(len(val_ds), n_val_cap)))
+    val_idx = np.unique(np.linspace(0, len(val_ds) - 1, min(len(val_ds), n_val_cap)).round().astype(int)).tolist()
     val_loader = DataLoader(torch.utils.data.Subset(val_src, val_idx), batch_size=bs, shuffle=False, **loader_kw)
 
     if args.mode == "wm":
@@ -420,6 +445,10 @@ def _run(args, config_path: Path, label: str) -> int:
         "batch_size": bs, "drop_first_frame": drop_first, "dropped_first_frames": {
             "train": train_ds.dropped_first_frames, "val": val_ds.dropped_first_frames},
         "label_balance": balance, "cost_pos_weight": cost_pos_weight,
+        "nav_mode": cfg["train"].get("nav_mode"), "terminal_absorbing": absorbing,
+        "incident_sampling": ({"frac": incident_frac, "incident_windows": n_incident}
+                              if sample_weights is not None else None),
+        "val_selection": "evenly spaced over the split's windows",
         "cost_label_horizon_k": label_k, "cost_label_definition": "horizon: event on outcome rows q-1..q+k-2 of state q",
         "label_warnings": label_warnings,
         "selection": {"key": sel_key, "patience": selector.patience, "min_delta": selector.min_delta,

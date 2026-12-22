@@ -86,7 +86,8 @@ def candidate_breakdown(planner, z_hist: torch.Tensor, nav, actions: torch.Tenso
 
     Uses the planner's own world model, heads, cost weights and CEM smoothing weight. Returns numpy float64 arrays:
     ``total (K,)``, the four discounted terms ``collision / offroad / progress / smooth (K,)`` (``progress`` is the
-    negative reward term, so lower is better like the others), and the per-step probabilities used by the warning
+    negative reward term, so lower is better like the others; ``uncertainty`` and ``prior`` are added only when their
+    weights are set), and the per-step probabilities used by the warning
     flag: ``collision_prob (K, H)``, ``offroad_prob (K, H)``, plus ``progress_step (K, H)`` in metres.
     """
     cost = planner.cost
@@ -106,9 +107,8 @@ def candidate_breakdown(planner, z_hist: torch.Tensor, nav, actions: torch.Tenso
     z_roll = wm.rollout(hist, actions, nav_seq)  # (K, H, S, d)
     s, d = z_roll.shape[-2], z_roll.shape[-1]
     out = heads(z_roll.reshape(k * horizon, s, d), nav_seq.reshape(k * horizon, -1))
-    col_p = torch.sigmoid(out["collision_logit"]).reshape(k, horizon)
-    off_p = torch.sigmoid(out["offroad_logit"]).reshape(k, horizon)
-    prog = out["progress"].reshape(k, horizon)
+    col_p, off_p, prog = cost.step_terms(*(out[n].reshape(k, horizon) for n in (
+        "collision_logit", "offroad_logit", "progress")))
     disc = cost.gamma ** torch.arange(horizon, dtype=col_p.dtype)  # (H,)
     use_col = 1.0 if cost.use_collision else 0.0
     use_off = 1.0 if cost.use_offroad else 0.0
@@ -118,7 +118,15 @@ def candidate_breakdown(planner, z_hist: torch.Tensor, nav, actions: torch.Tenso
     sq = (actions[:, 1:] - actions[:, :-1]).square().sum(dim=(1, 2))
     term_smooth = cost.w_smooth * sq + cem.smooth_weight * sq
     total = term_col + term_off + term_prog + term_smooth
+    extra = {}
+    if cost.w_uncertainty:
+        extra["uncertainty"] = cost.w_uncertainty * (cost.uncertainty(out, k, horizon) * disc).sum(dim=1)
+    if cost.w_prior:
+        extra["prior"] = cost.w_prior * cost.prior_gap(z_hist, z_roll, nav_t, actions)
+    for v in extra.values():
+        total = total + v
     return {
+        **{name: v.double().cpu().numpy() for name, v in extra.items()},
         "total": total.double().cpu().numpy(),
         "collision": term_col.double().cpu().numpy(),
         "offroad": term_off.double().cpu().numpy(),

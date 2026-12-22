@@ -152,7 +152,7 @@ PLANNER_OVERRIDE_KINDS: Dict[str, type] = {
     "population": int, "elites": int, "iterations": int, "horizon": int, "seed": int, "top_k": int,
     "init_std": float, "min_std": float, "gamma": float,
     "w_collision": float, "w_offroad": float, "w_progress": float,
-    "disable_safety": bool,
+    "disable_safety": bool, "absorbing": bool, "w_uncertainty": float, "w_prior": float,
 }
 
 

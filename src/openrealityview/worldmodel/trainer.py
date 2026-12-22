@@ -8,6 +8,7 @@ Operates on in-memory batch dicts (no disk I/O). Keys (window of T = history + H
     nav        (B, T, nav_dim)
     collision  (B, T) float, offroad (B, T) float, progress (B, T) float (metres per step)   [optional cost targets]
     occupancy  (B, T, 2, 240, 160) uint8   [optional probe target]
+    state_valid (B, T) bool, expert_valid (B, T-1) bool, scene_index (B,)   [absorbing windows / ensemble / prior]
 
 Training targets for the cost heads and probe are taken at the rollout frames h .. T-1 (what the planner later
 evaluates). Gradients from the cost heads flow into the latent; probe gradients do not (detach_input=True).
@@ -25,7 +26,7 @@ import yaml
 from .bc import BCPolicy
 from .diagnostics import embedding_stats
 from ..methods.tdmpc_style.value import ValueHead, value_td_loss
-from .heads import CostHeads, OccupancyProbe
+from .heads import CostHeads, EnsembleCostHeads, OccupancyProbe, PolicyHead
 from .losses import bc_loss, cost_losses, downsample_bev_targets, probe_loss
 from .model import WorldModel, ema_update
 from .planner import CEMPlanner, WorldModelCost, WorldModelPlanner
@@ -53,7 +54,10 @@ DEFAULT_CONFIG = {
         "dropout": 0.0, "target_mode": "sigreg", "stopgrad_target": False, "ema_momentum": 0.996,
         "lambda_sigreg": 0.01, "sigreg_slices": 256, "sigreg_max_samples": 512,
     },
-    "heads": {"n_queries": 4, "hidden": 128, "nav_hidden": 32},
+    # ensemble > 1: a K-fold committee of cost heads (its disagreement can be a planner cost, planner.w_uncertainty)
+    "heads": {"n_queries": 4, "hidden": 128, "nav_hidden": 32, "ensemble": 1},
+    # behaviour prior in latent space (heads.PolicyHead), used by the planner when enabled (planner.w_prior)
+    "prior": {"enabled": False, "hidden": 256},
     "probe": {"grid_hw": [60, 40], "dq": 32, "detach_input": True, "factor": 4},
     "train": {
         "H_train": 3, "batch_size": 16, "lr": 3.0e-4, "weight_decay": 0.01, "grad_clip": 1.0,
@@ -68,6 +72,12 @@ DEFAULT_CONFIG = {
         # control steps (the step producing q included). k = 1 is the slice-2 label, which has no positives on p6v2
         # (terminal flags sit on the last row of each episode). See worldmodel/data.py.
         "cost_label_horizon_k": 5,
+        # nav of the imagined steps: "current" = the nav at planning time, held (what the planner can know); "future" =
+        # the logged nav of each step (p6run1; leaks the later ego speed, docs/P6_REPORT.md 5.1).
+        "nav_mode": "current",
+        # v2: windows may run past an incident (absorbed states, worldmodel/data.py); incident_sample_frac > 0 draws that
+        # share of the training windows from those with an incident label.
+        "terminal_absorbing": False, "incident_sample_frac": 0.0, "w_prior": 1.0,
         # collapse gates (H3): z_mean_std >= min after warm-up (fraction of steps); effective rank >= frac x init.
         "collapse_warmup_frac": 0.1, "collapse_min_z_mean_std": 0.5, "collapse_min_erank_frac": 0.25,
         # best-checkpoint selection on val total (bc: val bc). patience 0 = no early stop (equal-budget ablations).
@@ -77,6 +87,9 @@ DEFAULT_CONFIG = {
         "horizon": 10, "population": 256, "elites": 32, "iterations": 6, "action_low": -1.0, "action_high": 1.0,
         "init_std": 0.5, "min_std": 0.05, "smooth_weight": 0.0, "seed": 0, "top_k": 5, "gamma": 0.95,
         "w_collision": 1.0, "w_offroad": 1.0, "w_progress": 0.5, "w_smooth": 0.0, "disable_safety": False,
+        # v2 (all off by default): absorbing = an imagined incident lasts to the end of the plan and stops progress;
+        # w_uncertainty x std of the step cost over the cost-head ensemble; w_prior x mean ||a_k - prior(z_k)||^2.
+        "absorbing": False, "w_uncertainty": 0.0, "w_prior": 0.0,
     },
     "bc": {"hidden": 256, "chunk": 1, "n_queries": 4, "nav_hidden": 32, "lr": 1.0e-3},
 }
@@ -146,8 +159,10 @@ class WorldModelSystem(nn.Module):
             seed=int(cfg.get("seed", 0)),
         )
         s = n_cams * n_tokens
-        self.heads = CostHeads(n_tokens=s, d=wm_c["d"], nav_dim=wm_c["nav_dim"], n_queries=cfg["heads"]["n_queries"],
-                               hidden=cfg["heads"]["hidden"], nav_hidden=cfg["heads"]["nav_hidden"])
+        heads_kw = dict(n_tokens=s, d=wm_c["d"], nav_dim=wm_c["nav_dim"], n_queries=cfg["heads"]["n_queries"],
+                        hidden=cfg["heads"]["hidden"], nav_hidden=cfg["heads"]["nav_hidden"])
+        n_ens = int(cfg["heads"].get("ensemble", 1))
+        self.heads = CostHeads(**heads_kw) if n_ens == 1 else EnsembleCostHeads(n_ens, **heads_kw)
         self.probe = OccupancyProbe(n_tokens=s, d=wm_c["d"], grid_hw=tuple(probe_c["grid_hw"]), dq=probe_c["dq"],
                                     detach_input=probe_c["detach_input"])
         self.factor = int(probe_c["factor"])
@@ -160,6 +175,15 @@ class WorldModelSystem(nn.Module):
             self.value = ValueHead(n_tokens=s, d=wm_c["d"], nav_dim=wm_c["nav_dim"],
                                    n_queries=cfg["heads"]["n_queries"], hidden=int(val_c.get("hidden", 128)),
                                    nav_hidden=cfg["heads"]["nav_hidden"])
+        prior_c = cfg.get("prior") or {}
+        self.prior: Optional[PolicyHead] = None
+        if bool(prior_c.get("enabled", False)):
+            self.prior = PolicyHead(n_tokens=s, d=wm_c["d"], nav_dim=wm_c["nav_dim"],
+                                    n_queries=cfg["heads"]["n_queries"], hidden=int(prior_c.get("hidden", 256)),
+                                    nav_hidden=cfg["heads"]["nav_hidden"], action_dim=wm_c["action_dim"])
+        if self.value is not None and train_c.get("terminal_absorbing", False):
+            raise ValueError("value.enabled with train.terminal_absorbing is not supported (no TD target is defined for "
+                             "absorbed states)")
 
     # ----------------------------------------------------------------- inputs
     def _tokens(self, batch: dict) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
@@ -188,25 +212,20 @@ class WorldModelSystem(nn.Module):
         b, t = tokens.shape[0], tokens.shape[1]
         h = self.h
         k = t - h
-        out = self.wm(tokens, batch["actions"], batch["nav"], target_tokens=target_tokens)
+        nav_mode = tc.get("nav_mode", "future")  # a config without the key is from p6run1
+        state_valid = batch.get("state_valid")
+        out = self.wm(tokens, batch["actions"], batch["nav"], target_tokens=target_tokens, nav_mode=nav_mode,
+                      state_valid=state_valid)
         z_roll = out["z_roll"]  # (B, K, S, d)
         s, d = z_roll.shape[-2], z_roll.shape[-1]
         zero = z_roll.new_zeros(())
-        nav_roll = batch["nav"][:, h:t]
+        nav_roll = batch["nav"][:, h - 1:h].expand(b, k, -1) if nav_mode == "current" else batch["nav"][:, h:t]
 
         heads_out = self.heads(z_roll.reshape(b * k, s, d), nav_roll.reshape(b * k, -1))
         cost_total = zero
         cost_parts = {}
         if all(key in batch for key in ("collision", "offroad", "progress")):
-            cl = cost_losses(
-                heads_out,
-                batch["collision"][:, h:t].reshape(-1),
-                batch["offroad"][:, h:t].reshape(-1),
-                batch["progress"][:, h:t].reshape(-1),
-                pos_weight_collision=tc["cost_pos_weight_collision"],
-                pos_weight_offroad=tc["cost_pos_weight_offroad"],
-                progress_huber_delta=tc["progress_huber_delta"],
-            )
+            cl = self._cost_losses(heads_out, batch, h, t)
             cost_total = cl["total"]
             cost_parts = {"cost_collision": cl["collision"], "cost_offroad": cl["offroad"],
                           "cost_progress": cl["progress"]}
@@ -217,6 +236,10 @@ class WorldModelSystem(nn.Module):
             occ = batch["occupancy"][:, h:t].reshape(b * k, *batch["occupancy"].shape[2:])
             cls, drv = downsample_bev_targets(occ, factor=self.factor)
             occ_logits, drv_logit = self.probe(z_roll.reshape(b * k, s, d))  # probe reads z.detach()
+            if state_valid is not None:  # an absorbed state has no BEV target
+                v = state_valid[:, h:t].reshape(-1)
+                v = v if bool(v.any()) else torch.ones_like(v)
+                occ_logits, drv_logit, cls, drv = occ_logits[v], drv_logit[v], cls[v], drv[v]
             pl = probe_loss(occ_logits, drv_logit, cls, drv, drv_pos_weight=tc["drv_pos_weight"])
             probe_total = pl["total"]
             probe_parts = {"probe_occ_ce": pl["occ_ce"], "probe_drv_bce": pl["drv_bce"]}
@@ -225,11 +248,17 @@ class WorldModelSystem(nn.Module):
         if self.value is not None and t - h >= 2 and all(key in batch for key in ("collision", "offroad", "progress")):
             value_total = value_td_loss(self.value, self.cfg, out["z_online"], batch, h, t)
 
+        prior_total = zero
+        if self.prior is not None and "expert_actions" in batch:
+            prior_total = self._prior_loss(out["z_online"], z_roll, batch, h, t)
+
         pred = tc["w_pred"] * out["pred_1step"] + tc["w_rollout"] * out["pred_rollout"]
         sig = self.wm.lambda_sigreg * out["sigreg_raw"]
         total = pred + sig + tc["w_cost"] * cost_total + tc["w_probe"] * probe_total
         if self.value is not None:
             total = total + float(tc.get("w_value", 1.0)) * value_total
+        if self.prior is not None:
+            total = total + float(tc.get("w_prior", 1.0)) * prior_total
         result = {
             "total": total,
             "pred": pred,
@@ -244,11 +273,46 @@ class WorldModelSystem(nn.Module):
         result.update(probe_parts)
         if self.value is not None:
             result["value_td"] = value_total
+        if self.prior is not None:
+            result["prior_bc"] = prior_total
         with torch.no_grad():
-            st = embedding_stats(out["z_online"])
+            z_on = out["z_online"]
+            st = embedding_stats(z_on if state_valid is None else z_on[state_valid].unsqueeze(1))
         for key, val in st.items():
             result[f"z_{key}"] = val
         return result
+
+    def _cost_losses(self, heads_out: dict, batch: dict, h: int, t: int) -> dict:
+        tc = self.train_cfg
+        y = [batch[key][:, h:t].reshape(-1) for key in ("collision", "offroad", "progress")]
+        kw = dict(pos_weight_collision=tc["cost_pos_weight_collision"], pos_weight_offroad=tc["cost_pos_weight_offroad"],
+                  progress_huber_delta=tc["progress_huber_delta"])
+        members = heads_out.get("members")
+        if members is None:
+            return cost_losses(heads_out, *y, **kw)
+        m = members["progress"].shape[0]
+        parts = []
+        for i in range(m):
+            keep = slice(None)
+            if self.training and "scene_index" in batch:  # K-fold committee: member i never sees fold i
+                keep = (batch["scene_index"] % m != i).repeat_interleave(t - h)
+            parts.append(cost_losses({key: v[i][keep] for key, v in members.items()}, *(a[keep] for a in y), **kw))
+        return {key: torch.stack([p[key] for p in parts]).mean() for key in parts[0]}
+
+    def _prior_loss(self, z: torch.Tensor, z_roll: torch.Tensor, batch: dict, h: int, t: int) -> torch.Tensor:
+        """MSE of the latent prior to the expert action, on real states (rows h-1 .. t-2, each with its own nav) and on the
+        imagined states of the same rows h .. t-2 (nav of the current frame, as in planning)."""
+        expert, nav = batch["expert_actions"], batch["nav"]
+        ok = batch.get("expert_valid")
+        ok = torch.ones(expert.shape[:2], dtype=torch.bool, device=expert.device) if ok is None else ok
+        n_im = t - 1 - h
+        zs = torch.cat([z[:, h - 1:t - 1], z_roll[:, :n_im]], dim=1)
+        navs = torch.cat([nav[:, h - 1:t - 1], nav[:, h - 1:h].expand(-1, n_im, -1)], dim=1)
+        y = torch.cat([expert[:, h - 1:t - 1], expert[:, h:t - 1]], dim=1)
+        keep = torch.cat([ok[:, h - 1:t - 1], ok[:, h:t - 1]], dim=1)
+        if not bool(keep.any()):
+            return zs.new_zeros(())
+        return bc_loss(self.prior(zs[keep], navs[keep]), y[keep])
 
     @torch.no_grad()
     def update_target(self) -> None:
@@ -323,6 +387,8 @@ def build_planner(cfg: dict, system: WorldModelSystem) -> WorldModelPlanner:
     cost = WorldModelCost(system.wm, system.heads, gamma=pc["gamma"], w_collision=pc["w_collision"],
                           w_offroad=pc["w_offroad"], w_progress=pc["w_progress"], w_smooth=pc["w_smooth"],
                           use_collision=not pc["disable_safety"], use_offroad=not pc["disable_safety"],
-                          value_head=getattr(system, "value", None), w_value=float(pc.get("w_value", 1.0)))
+                          value_head=getattr(system, "value", None), w_value=float(pc.get("w_value", 1.0)),
+                          absorbing=bool(pc.get("absorbing", False)), w_uncertainty=float(pc.get("w_uncertainty", 0.0)),
+                          prior=getattr(system, "prior", None), w_prior=float(pc.get("w_prior", 0.0)))
     return WorldModelPlanner(system.wm, system.heads, cost, cem, probe=system.probe, encoder=system.encoder,
                              nav_dim=int(cfg["world_model"]["nav_dim"]), top_k=int(pc["top_k"]))

@@ -185,8 +185,13 @@ class WorldModel(nn.Module):
 
     # ------------------------------------------------------------------ training forward
     def forward(self, tokens: torch.Tensor, actions: torch.Tensor, nav: torch.Tensor,
-                target_tokens: Optional[torch.Tensor] = None) -> dict:
+                target_tokens: Optional[torch.Tensor] = None, *, nav_mode: str = "future",
+                state_valid: Optional[torch.Tensor] = None) -> dict:
         """Teacher-forced one-step loss and H-step rollout loss over a window of T = history + H frames.
+
+        ``nav_mode`` of the multi-step rollout: "current" holds the nav of frame h-1 for every step, as the planner does;
+        "future" feeds the logged nav of each step (p6run1), which leaks the later ego speed (docs/P6_REPORT.md 5.1).
+        ``state_valid`` (B, T) bool: frames without a real observation (absorbed states) are left out of every loss here.
 
         tokens (B, T, 6, K, D); actions (B, T-1, 2); nav (B, T, nav_dim); target_tokens optional (B, T, 6, K, D)
         (used by the EMA-scratch ablation; defaults to ``tokens``). Returns tensors (losses keep their graph).
@@ -196,6 +201,8 @@ class WorldModel(nn.Module):
         n_roll = t - h
         if n_roll < 1:
             raise ValueError(f"need T >= history + 1 (T={t}, history={h})")
+        if nav_mode not in ("current", "future"):
+            raise ValueError(f"nav_mode must be 'current' or 'future', got {nav_mode!r}")
         if actions.shape[1] != t - 1 or nav.shape[1] != t:
             raise ValueError("actions must be (B, T-1, 2) and nav (B, T, nav_dim)")
         z = self.latent(tokens)  # (B, T, S, d)
@@ -210,14 +217,15 @@ class WorldModel(nn.Module):
         pred1 = self.predict_next(hist_w.reshape(b * n_roll, h, self.S, self.d),
                                   act_w.reshape(b * n_roll, -1), nav_w.reshape(b * n_roll, -1))
         pred1 = pred1.reshape(b, n_roll, self.S, self.d)
-        loss_1 = prediction_loss(pred1, tgt)
+        tgt_valid = None if state_valid is None else state_valid[:, h:t]
+        loss_1 = prediction_loss(pred1, tgt, tgt_valid)
 
         # multi-step rollout from the first h ground-truth frames
-        z_roll = self.rollout(z[:, :h], act_w, nav_w)  # (B, K, S, d)
-        loss_roll = prediction_loss(z_roll, tgt)
+        z_roll = self.rollout(z[:, :h], act_w, nav[:, h - 1] if nav_mode == "current" else nav_w)  # (B, K, S, d)
+        loss_roll = prediction_loss(z_roll, tgt, tgt_valid)
 
         if self.target_mode == "sigreg":
-            sig = self.sigreg(z)  # raw SIGReg; lambda is applied by the trainer
+            sig = self.sigreg(z if state_valid is None else z[state_valid])  # raw; lambda is applied by the trainer
         else:
             sig = z.new_zeros(())
         return {

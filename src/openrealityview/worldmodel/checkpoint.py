@@ -200,7 +200,8 @@ def _as_image_batch(obs) -> torch.Tensor:
 
 #: CEM settings that may be changed at EVAL time without touching the trained weights (planner section only).
 PLANNER_EVAL_KEYS = ("population", "elites", "iterations", "horizon", "init_std", "min_std", "seed", "top_k", "gamma",
-                     "w_collision", "w_offroad", "w_progress", "disable_safety")
+                     "w_collision", "w_offroad", "w_progress", "disable_safety", "absorbing", "w_uncertainty",
+                     "w_prior")
 
 
 def load_policy(path: Union[str, Path], device: str = "cpu", planner_overrides: Optional[Mapping[str, Any]] = None

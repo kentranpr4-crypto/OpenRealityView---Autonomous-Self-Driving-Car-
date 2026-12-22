@@ -37,6 +37,7 @@ regex mismatch, or a dataset directory that already holds another renderer; noth
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import resource
@@ -185,7 +186,12 @@ def main(argv=None) -> int:
 
     from openrealityview.datasets.p6_validate import renderer_from_generator
     from openrealityview.geometry.warp import BevGridSpec
-    from openrealityview.sim.expert import ExecutedActionSampler, P6NoiseConfig
+    from openrealityview.sim.expert import (
+        ExecutedActionSampler,
+        ManeuverActionSampler,
+        ManeuverConfig,
+        P6NoiseConfig,
+    )
     from openrealityview.sim.gl_backend import (
         HEADLESS_GL_ENV, RendererGuardError, check_hardware_egl_vendor, check_render_backend, check_renderer_regex,
     )
@@ -239,6 +245,11 @@ def main(argv=None) -> int:
         noise_cfg["burst_prob"] = float(args.noise_burst_prob)
     noise = P6NoiseConfig(**{k: noise_cfg[k] for k in ("sigma", "burst_prob", "burst_len_steps", "burst_sigma")
                              if k in noise_cfg})
+    try:
+        maneuvers = ManeuverConfig.from_mapping(noise_cfg.get("maneuvers"))
+    except (TypeError, ValueError) as exc:
+        print(f"error: noise.maneuvers: {exc}", file=sys.stderr)
+        return EXIT_USAGE
 
     bev = BevGridSpec.from_yaml(REPO / "configs" / "bev.yaml")
     occ_res = float(cfg.get("dataset", {}).get("occupancy_resolution_m", bev.resolution))
@@ -341,8 +352,10 @@ def main(argv=None) -> int:
             # Metadata carries the renderer actually used, so it is written here, after the reset.
             scene_dir = writer.begin(scene_metadata(scene_id, args.split, seed, env.cfg.map, env.dt,
                                                     env.render_method))
-            sampler = ExecutedActionSampler(noise, episode_seed=10_007 * (seed + 1) + split_index,
-                                            max_steps=env.cfg.max_steps)
+            ep_seed = 10_007 * (seed + 1) + split_index
+            sampler = (ExecutedActionSampler(noise, episode_seed=ep_seed, max_steps=env.cfg.max_steps)
+                       if maneuvers is None else
+                       ManeuverActionSampler(noise, maneuvers, episode_seed=ep_seed, max_steps=env.cfg.max_steps))
             t_expert = t_step = t_md = t_obs = t_write = 0.0
             step_totals = []
             n = 0
@@ -407,6 +420,9 @@ def main(argv=None) -> int:
                                                               burst_sigma=noise.burst_sigma),
                 row=row,
             )
+            if maneuvers is not None:
+                done_record["noise"]["maneuvers"] = dataclasses.asdict(maneuvers)
+                done_record["maneuver_schedule"] = [list(m) for m in sampler.schedule if m[0] < n]
             writer.finish_scene(done_record)
             rows.append(row)
             print("[p6] " + json.dumps(row, sort_keys=True), flush=True)

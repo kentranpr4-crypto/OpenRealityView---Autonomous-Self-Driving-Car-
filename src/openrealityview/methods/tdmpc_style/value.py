@@ -48,6 +48,8 @@ def value_td_loss(value: nn.Module, cfg: dict, z: torch.Tensor, batch: dict, h: 
     cost = (float(pc["w_collision"]) * batch["collision"][:, h + 1:t] + float(pc["w_offroad"]) * batch["offroad"][:, h + 1:t]
             - float(pc["w_progress"]) * batch["progress"][:, h + 1:t])  # (B, n)
     nav = batch["nav"]
+    if (cfg.get("train") or {}).get("nav_mode", "future") == "current":  # nav of frame h-1 held, as in the planner
+        nav = nav[:, h - 1:h].expand(b, t, -1)
     v = value(z[:, h:t - 1].reshape(b * n, s, d), nav[:, h:t - 1].reshape(b * n, -1)).reshape(b, n)
     with torch.no_grad():
         v_next = value(z[:, h + 1:t].reshape(b * n, s, d), nav[:, h + 1:t].reshape(b * n, -1)).reshape(b, n)

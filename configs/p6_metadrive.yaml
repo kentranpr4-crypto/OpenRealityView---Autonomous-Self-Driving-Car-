@@ -70,6 +70,12 @@ splits:
     # OOD option: denser traffic than train/val (0.2 vs 0.1). Same map generator.
     env:
       traffic_density: 0.2
+  # Test maps of the world-model v2 comparison (EVALUATION ONLY, never collected; added 2026-12-22 before any v2 training,
+  # docs/P6_V2_PLAN.md). Same generator and density as test_heldout, whose results informed the design of v2.
+  test_v2:
+    seeds: [5000, 5099]
+    env:
+      traffic_density: 0.2
   # Vietnam-style stress test (EVALUATION ONLY, never collected; added after the p6v3 collection finished, 2026-12-19;
   # approximation, not real Vietnamese traffic): denser, aggressive IDM
   # traffic (short gaps, close cut-ins) and 8 scripted motorbike proxies (bicycle mesh, 8-13 m/s, weaving, cutting

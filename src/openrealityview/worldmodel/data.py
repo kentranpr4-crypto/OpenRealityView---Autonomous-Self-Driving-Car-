@@ -42,6 +42,21 @@ with length W = history + horizon holds rows r = s .. s+W-1, indexed by j = 0..W
 * The rollout targets are states h..W-1 (h = history), matching ``WorldModelSystem.compute`` (which reads
   ``collision[:, h:]`` etc. against ``z_roll``).
 
+Terminal-absorbing windows (v2, ``terminal_absorbing=True``, default off = the p6run1 windows)
+---------------------------------------------------------------------------------------------
+An episode that ends in a collision or off the road stops at its last row N-1, so the state the incident produces (row
+N) is never recorded, and a window can show an incident only in its last k-1 rollout steps. With absorbing windows a
+window of such a scene may start as late as row N-h: its rows >= N repeat the last frame as ABSORBED states. For state
+q >= N the label of the incident type is 1, progress is progress_m of row N-1 at q = N and 0 afterwards, and
+
+* ``state_valid[j]`` is False: the latent-prediction, SIGReg and probe losses skip it (no real observation exists);
+* ``actions[j]`` of the transition N-1 -> N is the executed action that caused the incident; later ones are uniform in
+  [-1, 1], drawn from a generator seeded by (scene id, start row): after an incident no action changes the outcome;
+* ``expert_valid[j]`` is False (there is no expert label for an absorbed state).
+
+Scenes that end by the step limit or at the destination have no absorbed rows. Off-by-one check: the state at q = N gets
+the label of outcome row N-1, exactly the k = 1 label of the step into q.
+
 Split rules: only scenes whose cache entry AND scene metadata say ``split`` are loaded. ``test_heldout`` is refused
 unless ``purpose="eval"`` (explicit error, :class:`HeldoutSplitError`).
 
@@ -76,6 +91,7 @@ from .tokens import grid_tuple, pool_tokens
 
 __all__ = [
     "suggested_pos_weight",
+    "incident_sampling_weights",
     "CACHE_MANIFEST_NAME",
     "CACHE_FORMAT",
     "DEFAULT_COST_LABEL_HORIZON_K",
@@ -139,6 +155,18 @@ def horizon_event_labels(flag: np.ndarray, state_rows: np.ndarray, k: int) -> np
     return hit.any(axis=-1)
 
 
+def incident_sampling_weights(is_incident: np.ndarray, frac: float) -> np.ndarray:
+    """Per-window sampling weights: incident windows get total probability ``frac``, the others 1 - frac (each group
+    uniform). ``is_incident``: (W,) bool. Returns weights that sum to 1. Both groups must be non-empty."""
+    is_incident = np.asarray(is_incident, dtype=bool)
+    n_pos, n = int(is_incident.sum()), int(is_incident.size)
+    if not 0.0 < float(frac) < 1.0:
+        raise ValueError("incident_sample_frac must be in (0, 1)")
+    if n_pos == 0 or n_pos == n:
+        raise ValueError(f"incident sampling needs both kinds of windows ({n_pos} incident of {n})")
+    return np.where(is_incident, float(frac) / n_pos, (1.0 - float(frac)) / (n - n_pos))
+
+
 def window_label_counts(scenes: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], *, history: int, length: int,
                         k: int) -> Dict[str, object]:
     """Positive / negative counts of the horizon cost labels at the positions the objective reads.
@@ -195,6 +223,56 @@ def build_window(*, start: int, length: int, feats: np.ndarray, nav: np.ndarray,
     return out
 
 
+def build_absorbing_window(*, start: int, length: int, scene_key: int, **scene) -> Dict[str, np.ndarray]:
+    """:func:`build_window` for a scene that ended in an incident, with rows >= N absorbed (module docstring).
+
+    Takes build_window's scene arrays; ``scene_key`` seeds the actions after the incident. Adds ``state_valid`` (W,) and
+    ``expert_valid`` (W-1,). A window that needs no absorbed row equals build_window's (plus the two all-True masks).
+    """
+    n = scene["feats"].shape[0]
+    n_abs = max(0, start + length - n)
+    if start < 0 or start >= n:
+        raise IndexError(f"window start {start} outside {n} rows")
+    if n_abs and not (scene["crash"][-1] or scene["offroad"][-1]):
+        raise ValueError("absorbed rows need a scene that ended in a collision or off the road")
+
+    def pad(a: np.ndarray, value=None) -> np.ndarray:
+        tail = a[start:]
+        if not n_abs:
+            return tail[:length]
+        fill = np.repeat(a[-1:], n_abs, axis=0) if value is None else np.full((n_abs, *a.shape[1:]), value, a.dtype)
+        return np.concatenate([tail, fill], axis=0)
+
+    # build_window on the real rows only, then extend every key
+    real = length - n_abs
+    crash, offroad, progress = scene["crash"], scene["offroad"], scene["progress"]
+    k = scene["cost_label_horizon_k"]
+    rows = np.arange(start, start + length)
+    col = horizon_event_labels(crash, rows, k) | ((rows >= n) & bool(crash[-1]))
+    off = horizon_event_labels(offroad, rows, k) | ((rows >= n) & bool(offroad[-1]))
+    prev = rows - 1
+    prog = np.where((prev >= 0) & (prev < n), progress[np.clip(prev, 0, n - 1)], 0.0)
+    actions = pad(scene["executed"], 0.0)[:length - 1].astype(np.float32)
+    n_after = max(0, start + length - 1 - n)  # transitions that start in an absorbed row
+    if n_after:
+        rng = np.random.default_rng([int(scene_key), int(start)])
+        actions = np.concatenate([actions[:length - 1 - n_after], rng.uniform(-1.0, 1.0, (n_after, 2))]).astype(np.float32)
+    occ = [np.asarray(scene["occupancy_row"](int(r)), dtype=np.uint8) for r in rows[:real]]
+    return {
+        "feats": np.asarray(pad(scene["feats"]), dtype=np.float32),
+        "nav": pad(scene["nav"]).astype(np.float32),
+        "actions": actions,
+        "expert_actions": pad(scene["expert"], 0.0)[:length - 1].astype(np.float32),
+        "collision": col.astype(np.float32),
+        "offroad": off.astype(np.float32),
+        "progress": prog.astype(np.float32),
+        "outcome_valid": prev >= 0,
+        "occupancy": np.stack(occ + [occ[-1]] * n_abs),
+        "state_valid": rows < n,
+        "expert_valid": rows[:-1] < n,
+    }
+
+
 @dataclass
 class _Scene:
     scene_id: str
@@ -229,7 +307,8 @@ class P6WindowDataset(Dataset):
                  expected_enc_dim: Optional[int] = None, max_scenes: Optional[int] = None,
                  subset_seed: Optional[int] = None,
                  drop_first_frame: bool = True,
-                 cost_label_horizon_k: int = DEFAULT_COST_LABEL_HORIZON_K) -> None:
+                 cost_label_horizon_k: int = DEFAULT_COST_LABEL_HORIZON_K,
+                 terminal_absorbing: bool = False) -> None:
         if split not in P6_SPLITS:
             raise ValueError(f"split must be one of {P6_SPLITS}, got {split!r}")
         if split == "test_heldout" and purpose != "eval":
@@ -249,6 +328,7 @@ class P6WindowDataset(Dataset):
         self.k_grid = grid_tuple(k_grid)
         self.drop_first_frame = bool(drop_first_frame)
         self.cost_label_horizon_k = int(cost_label_horizon_k)
+        self.terminal_absorbing = bool(terminal_absorbing)
         self.dataset_dir = Path(dataset_dir)
         self.cache_dir = Path(cache_dir)
 
@@ -273,13 +353,22 @@ class P6WindowDataset(Dataset):
         self._scenes: List[_Scene] = [self._load_scene(sid, meta) for sid, meta in scenes_meta]
         self._index: List[Tuple[int, int]] = []
         for si, sc in enumerate(self._scenes):
-            for s in contiguous_window_starts(sc.frame_ids, self.length):
+            for s in self._window_starts(sc):
                 self._index.append((si, s))
         self.dropped_first_frames: Dict[str, int] = {
             sc.scene_id: sc.dropped_frame_id for sc in self._scenes if sc.dropped_frame_id is not None}
         if not self._index:
             raise ValueError(f"no windows of length {self.length} in split {split!r} "
                              f"({len(self._scenes)} scenes)")
+
+    def _window_starts(self, sc: _Scene) -> List[int]:
+        starts = contiguous_window_starts(sc.frame_ids, self.length)
+        n = sc.frame_ids.shape[0]
+        if self.terminal_absorbing and n >= self.history and bool(sc.crash[-1] or sc.offroad[-1]):
+            # starts whose window runs past the last row; its history frames must still be real and consecutive
+            starts += [s for s in range(max(0, n - self.length + 1), n - self.history + 1)
+                       if np.all(np.diff(sc.frame_ids[s:]) == 1)]
+        return starts
 
     # ------------------------------------------------------------------ loading
     def _check_dataset_manifest(self, manifest: dict) -> None:
@@ -349,10 +438,28 @@ class P6WindowDataset(Dataset):
         for si, s in self._index:
             by_scene.setdefault(si, []).append(s)
         scenes = [(by_scene.get(si, []), sc.crash, sc.offroad) for si, sc in enumerate(self._scenes)]
+        if self.terminal_absorbing:  # the absorbed states: extend the flags by the horizon (an incident stays set)
+            scenes = [(st, *(np.concatenate([f, np.repeat(f[-1:], self.length)]) for f in (c, o))) for st, c, o in scenes]
         counts = window_label_counts(scenes, history=self.history, length=self.length, k=self.cost_label_horizon_k)
         out = {"split": self.split, "windows": len(self._index), **counts,
                "history": self.history, "horizon": self.horizon, "drop_first_frame": self.drop_first_frame,
                "dropped_first_frames": dict(self.dropped_first_frames)}
+        return out
+
+    def incident_windows(self) -> np.ndarray:
+        """(len(self),) bool: windows with a positive collision or off-road label at a position the objective reads."""
+        out = np.zeros(len(self._index), dtype=bool)
+        for i, (si, s) in enumerate(self._index):
+            sc = self._scenes[si]
+            n = sc.frame_ids.shape[0]
+            if s + self.length + self.cost_label_horizon_k <= n:  # incident flags sit on the last row of an episode
+                if not (sc.crash[s:s + self.length + self.cost_label_horizon_k].any()
+                        or sc.offroad[s:s + self.length + self.cost_label_horizon_k].any()):
+                    continue
+            rows = np.arange(s + self.history, s + self.length)
+            for flag in (sc.crash, sc.offroad):
+                out[i] |= bool((horizon_event_labels(flag, rows, self.cost_label_horizon_k)
+                                | ((rows >= n) & bool(flag[-1]))).any())
         return out
 
     # ------------------------------------------------------------------ API
@@ -372,12 +479,17 @@ class P6WindowDataset(Dataset):
     def __getitem__(self, i: int) -> Dict[str, torch.Tensor]:
         si, s = self._index[int(i)]
         sc = self._scenes[si]
-        arrays = build_window(
-            start=s, length=self.length, feats=sc.feats, nav=sc.nav, executed=sc.executed,
+        scene = dict(
+            feats=sc.feats, nav=sc.nav, executed=sc.executed,
             expert=sc.expert, crash=sc.crash, offroad=sc.offroad, progress=sc.progress,
             occupancy_row=lambda r: load_occupancy(sc.scene_dir, int(sc.frame_ids[r]))[0],
             cost_label_horizon_k=self.cost_label_horizon_k,
         )
+        if self.terminal_absorbing:
+            key = int.from_bytes(hashlib.sha256(sc.scene_id.encode("utf-8")).digest()[:4], "little")
+            arrays = build_absorbing_window(start=s, length=self.length, scene_key=key, **scene)
+        else:
+            arrays = build_window(start=s, length=self.length, **scene)
         out = {k: torch.as_tensor(v) for k, v in arrays.items()}
         out["scene_index"] = torch.tensor(si, dtype=torch.long)
         out["start_row"] = torch.tensor(s, dtype=torch.long)

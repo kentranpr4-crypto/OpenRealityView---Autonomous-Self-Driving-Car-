@@ -50,7 +50,8 @@ EXIT_ABORT = 1
 EXIT_USAGE = 2
 EXIT_REFUSED = 3
 EXIT_RENDER_REFUSED = 23  # a hardware request met a software renderer (closed_loop.render.RenderRefused)
-ALL_SPLITS = ("val", "test_heldout", "test_vn_stress")  # test_vn_stress: Vietnam-style stress (eval only)
+# eval only, never collected: test_vn_stress (Vietnam-style stress), test_v2 (fresh maps for world model v2)
+ALL_SPLITS = ("val", "test_heldout", "test_vn_stress", "test_v2")
 LABEL_EXPERT = "EXPERT_PRIVILEGED_REFERENCE"
 LABEL_BASELINE = "NON_LEARNED_BASELINE"
 

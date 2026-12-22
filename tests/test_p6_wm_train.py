@@ -206,7 +206,9 @@ def _overfit(mode, steps, lr, batch_size, lam=None):
     over = {"target_mode": mode}
     if lam is not None:
         over["lambda_sigreg"] = lam
-    cfg = smoke_cfg(world_model=over)
+    # nav_mode "future": make_batch gives every frame its own random nav, and these thresholds were measured with the
+    # predictor reading it (a per-frame key to memorise). tests/test_p6_v2.py covers nav_mode "current".
+    cfg = smoke_cfg(world_model=over, train={"nav_mode": "future"})
     system = WorldModelSystem(cfg)
     opt = build_optimizer(system, lr=lr)
     batch = make_batch(b=batch_size)
@@ -258,7 +260,7 @@ def test_overfit_one_batch_sigreg_default_lambda_is_not_a_single_seed_fluke():
     drops, spreads = [], []
     for seed in (0, 1, 2):
         seed_everything(seed)
-        cfg = smoke_cfg(world_model={"target_mode": "sigreg", "seed": seed})
+        cfg = smoke_cfg(world_model={"target_mode": "sigreg", "seed": seed}, train={"nav_mode": "future"})
         system = WorldModelSystem(cfg)
         opt = build_optimizer(system, lr=1e-2)
         batch = make_batch(b=2)

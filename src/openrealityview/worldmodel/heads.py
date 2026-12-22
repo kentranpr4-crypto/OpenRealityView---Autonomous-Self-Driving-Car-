@@ -2,6 +2,11 @@
 
 CostHeads(z (N, S, d), nav (N, nav_dim)) -> dict:
     collision_logit (N,), offroad_logit (N,), progress (N,)   progress in metres per control step.
+EnsembleCostHeads: M CostHeads with separate weights. forward returns the committee mean under the same three keys
+    (probabilities are averaged, then turned back into logits) plus ``members``: the same keys with shape (M, N).
+    Member m is trained without the scenes with scene_index % M == m (WorldModelSystem.compute), a K-fold committee.
+PolicyHead(z (N, S, d), nav (N, nav_dim)) -> (N, 2) in [-1, 1]: behaviour prior in latent space. It reads z.detach(), so
+    it never shapes the latent; unlike the BC baseline it can be evaluated on imagined states.
 OccupancyProbe(z (N, S, d)) -> (occ_logits (N, 3, gh, gw), drivable_logit (N, 1, gh, gw)), gh x gw = 60 x 40 at 1 m.
     Probe ``detach_input=True`` (default): it reads z.detach(), so the probe loss never shapes the latent.
     ``upsample(logits, factor=4)`` gives the 240 x 160 visualisation grid (nearest).
@@ -20,7 +25,7 @@ import torch.nn.functional as F
 
 from .model import AttentionPool
 
-__all__ = ["CostHeads", "OccupancyProbe"]
+__all__ = ["CostHeads", "EnsembleCostHeads", "PolicyHead", "OccupancyProbe"]
 
 
 class CostHeads(nn.Module):
@@ -37,6 +42,35 @@ class CostHeads(nn.Module):
         h = torch.cat([self.pool(z), self.nav(nav)], dim=-1)
         o = self.out(self.mlp(h))
         return {"collision_logit": o[..., 0], "offroad_logit": o[..., 1], "progress": o[..., 2]}
+
+
+class EnsembleCostHeads(nn.Module):
+    def __init__(self, n_members: int, **kw) -> None:
+        super().__init__()
+        if int(n_members) < 2:
+            raise ValueError("an ensemble needs at least 2 members (use CostHeads)")
+        self.members = nn.ModuleList([CostHeads(**kw) for _ in range(int(n_members))])
+
+    def forward(self, z: torch.Tensor, nav: torch.Tensor) -> Dict[str, torch.Tensor]:
+        outs = [m(z, nav) for m in self.members]
+        stack = {k: torch.stack([o[k] for o in outs]) for k in ("collision_logit", "offroad_logit", "progress")}
+        out = {k: torch.logit(torch.sigmoid(stack[k]).mean(dim=0), eps=1e-6) for k in ("collision_logit", "offroad_logit")}
+        out["progress"] = stack["progress"].mean(dim=0)
+        out["members"] = stack
+        return out
+
+
+class PolicyHead(nn.Module):
+    def __init__(self, *, n_tokens: int, d: int, nav_dim: int = 11, n_queries: int = 4, hidden: int = 256,
+                 nav_hidden: int = 32, action_dim: int = 2) -> None:
+        super().__init__()
+        self.pool = AttentionPool(n_tokens, d, n_queries)
+        self.nav = nn.Sequential(nn.Linear(nav_dim, nav_hidden), nn.GELU())
+        self.mlp = nn.Sequential(nn.Linear((n_queries + 1) * d + nav_hidden, hidden), nn.GELU(),
+                                 nn.Linear(hidden, hidden), nn.GELU(), nn.Linear(hidden, action_dim))
+
+    def forward(self, z: torch.Tensor, nav: torch.Tensor) -> torch.Tensor:
+        return torch.tanh(self.mlp(torch.cat([self.pool(z.detach()), self.nav(nav)], dim=-1)))
 
 
 class OccupancyProbe(nn.Module):

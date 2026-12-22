@@ -82,10 +82,15 @@ class SIGReg(nn.Module):
         return stat.mean()
 
 
-def prediction_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """Mean squared error between predicted and target latents (shapes must match)."""
+def prediction_loss(pred: torch.Tensor, target: torch.Tensor, valid: Optional[torch.Tensor] = None) -> torch.Tensor:
+    """Mean squared error between predicted and target latents (shapes must match). ``valid``: bool mask over the leading
+    dims; only those entries count (0 if none does)."""
     if pred.shape != target.shape:
         raise ValueError(f"shape mismatch: {tuple(pred.shape)} vs {tuple(target.shape)}")
+    if valid is not None:
+        if not bool(valid.any()):
+            return pred.sum() * 0.0
+        pred, target = pred[valid], target[valid]
     return F.mse_loss(pred, target)
 
 
@@ -129,7 +134,11 @@ def probe_loss(occ_logits: torch.Tensor, drv_logit: torch.Tensor, occ_cls: torch
 def cost_losses(logits: dict, collision: torch.Tensor, offroad: torch.Tensor, progress: torch.Tensor,
                 pos_weight_collision: float = 1.0, pos_weight_offroad: float = 1.0,
                 progress_huber_delta: float = 1.0) -> dict:
-    """Safety cost losses. ``logits`` is the CostHeads output; targets are float tensors shaped like its outputs."""
+    """Safety cost losses. ``logits`` is the CostHeads output; targets are float tensors shaped like its outputs.
+    An empty batch gives zero losses (an ensemble member may skip every scene of a small batch)."""
+    if collision.numel() == 0:
+        zero = logits["progress"].sum() * 0.0
+        return {"collision": zero, "offroad": zero, "progress": zero, "total": zero}
     pw_c = torch.tensor([float(pos_weight_collision)], device=collision.device)
     pw_o = torch.tensor([float(pos_weight_offroad)], device=offroad.device)
     l_col = F.binary_cross_entropy_with_logits(logits["collision_logit"], collision.float(), pos_weight=pw_c)
