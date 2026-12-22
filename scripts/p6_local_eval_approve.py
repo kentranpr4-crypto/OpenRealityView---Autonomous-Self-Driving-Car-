@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Typed-phrase approval for GPU work on THIS workstation: closed-loop evaluation (default, scope p6_eval) or world-model
-training (--train, scope p6_train). It feeds the ORV gate.
+training (--train, scope p6_train) or feature caching (--cache-features, scope p6_cache). It feeds the ORV gate.
 
     .venv-cuda/bin/python scripts/p6_local_eval_approve.py [--train] [--max-gpu-hours 72] [--approved-by NAME]
     .venv-cuda/bin/python scripts/p6_local_eval_approve.py --check
@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from openrealityview.closed_loop.gpu_gate import (  # noqa: E402
+    SCOPE_CACHE,
     SCOPE_EVAL,
     SCOPE_TRAIN,
     approval_file_for_scope,
@@ -53,15 +54,22 @@ def gate_env(path: Path) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--train", action="store_true", help="approve training (scope p6_train) instead of evaluation")
-    ap.add_argument("--config", type=Path, default=None, help="default: the eval config, or the model config with --train")
+    ap.add_argument("--cache-features", action="store_true", help="approve DINOv2 feature caching (scope p6_cache)")
+    ap.add_argument("--config", type=Path, default=None,
+                    help="default: the eval config; the model config with --train / --cache-features")
     ap.add_argument("--approval-dir", type=Path, default=DEFAULT_DIR)
     ap.add_argument("--max-gpu-hours", type=float, default=72.0)
     ap.add_argument("--approved-by", default=None)
     ap.add_argument("--check", action="store_true", help="read-only: run the gate on the existing file")
     args = ap.parse_args(argv)
-    scope, what = (SCOPE_TRAIN, "TRAIN") if args.train else (SCOPE_EVAL, "EVAL")
+    if args.train and args.cache_features:
+        print("error: one scope per approval", file=sys.stderr)
+        return 2
+    scope, what, name = ((SCOPE_TRAIN, "TRAIN", "training") if args.train else
+                         (SCOPE_CACHE, "CACHE", "feature caching") if args.cache_features else
+                         (SCOPE_EVAL, "EVAL", "closed-loop evaluation"))
     if args.config is None:
-        args.config = DEFAULT_TRAIN_CONFIG if args.train else DEFAULT_CONFIG
+        args.config = DEFAULT_CONFIG if scope == SCOPE_EVAL else DEFAULT_TRAIN_CONFIG
     if not args.config.is_file():
         print(f"error: {args.config} not found", file=sys.stderr)
         return 2
@@ -85,7 +93,7 @@ def main(argv=None) -> int:
         return 3
     sha = sha256_file(args.config)
     phrase = expected_phrase(sha, args.max_gpu_hours, what)
-    print(f"Local GPU {'training' if args.train else 'closed-loop evaluation'} approval (scope {scope})")
+    print(f"Local GPU {name} approval (scope {scope})")
     print(f"  config      {args.config}  sha256 {sha[:12]}...")
     print(f"  cap         {args.max_gpu_hours:g} GPU-hours on this workstation (no rental, no cost)")
     print(f"  writes      {path} (mode 0600)")
@@ -105,7 +113,7 @@ def main(argv=None) -> int:
     if not d.approved:
         print("REFUSED by the gate (see above); the file was written but does not pass", file=sys.stderr)
         return 3
-    print("APPROVED." if args.train else "APPROVED. Run: DEVICE=cuda bash scripts/p6_eval_local.sh <RUN_DIR>")
+    print("APPROVED." if scope != SCOPE_EVAL else "APPROVED. Run: DEVICE=cuda bash scripts/p6_eval_local.sh <RUN_DIR>")
     return 0
 
 

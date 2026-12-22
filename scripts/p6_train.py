@@ -352,7 +352,8 @@ def _run(args, config_path: Path, label: str) -> int:
     train_src, val_src = train_ds, val_ds
     if nw > 0:  # spawn, not fork: see _SpawnSafeDataset
         loader_kw["multiprocessing_context"] = "spawn"
-        train_src, val_src = _SpawnSafeDataset(train_ds), _SpawnSafeDataset(val_ds)
+        if train_ds.pack is None:  # a pack is memory-mapped: its workers reopen the files
+            train_src, val_src = _SpawnSafeDataset(train_ds), _SpawnSafeDataset(val_ds)
     if sample_weights is None:
         train_loader = DataLoader(train_src, batch_size=bs, shuffle=True, generator=gen, drop_last=False, **loader_kw)
     else:
@@ -410,6 +411,9 @@ def _run(args, config_path: Path, label: str) -> int:
             selector.load_state_dict(meta_ck["selection"])
         collapse_init_erank = meta_ck.get("collapse_init_erank")
         print(f"resumed from {args.resume} at step {start_step}")
+
+    if start_step:  # a resumed run draws new batches instead of replaying the first ones
+        gen.manual_seed(seed + 1_000_003 * start_step)
 
     eval_every = int(cfg["train"]["eval_every"])
     ckpt_every = int(cfg["train"]["checkpoint_every"])

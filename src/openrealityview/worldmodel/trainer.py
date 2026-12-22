@@ -7,7 +7,7 @@ Operates on in-memory batch dicts (no disk I/O). Keys (window of T = history + H
     actions    (B, T-1, 2)           a_t between frames t and t+1
     nav        (B, T, nav_dim)
     collision  (B, T) float, offroad (B, T) float, progress (B, T) float (metres per step)   [optional cost targets]
-    occupancy  (B, T, 2, 240, 160) uint8   [optional probe target]
+    occupancy  (B, T, 2, 240, 160) uint8   [optional probe target; or (B, T, 2, gh, gw) already on the probe grid]
     state_valid (B, T) bool, expert_valid (B, T-1) bool, scene_index (B,)   [absorbing windows / ensemble / prior]
 
 Training targets for the cost heads and probe are taken at the rollout frames h .. T-1 (what the planner later
@@ -234,7 +234,10 @@ class WorldModelSystem(nn.Module):
         probe_parts = {}
         if "occupancy" in batch:
             occ = batch["occupancy"][:, h:t].reshape(b * k, *batch["occupancy"].shape[2:])
-            cls, drv = downsample_bev_targets(occ, factor=self.factor)
+            if tuple(occ.shape[-2:]) == self.probe.grid_hw:  # a training pack: reduced to the probe grid already
+                cls, drv = occ[:, 0].long(), occ[:, 1].float()
+            else:
+                cls, drv = downsample_bev_targets(occ, factor=self.factor)
             occ_logits, drv_logit = self.probe(z_roll.reshape(b * k, s, d))  # probe reads z.detach()
             if state_valid is not None:  # an absorbed state has no BEV target
                 v = state_valid[:, h:t].reshape(-1)

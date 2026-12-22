@@ -297,6 +297,13 @@ profiles:
       w_uncertainty: 1.0       # UNTUNED: chosen on validation maps (docs/P6_V2_PLAN.md)
       w_prior: 3.0             # UNTUNED: chosen on validation maps
 
+  gpu_v2_noabsorb:
+    # Ablation of gpu_v2: windows stop at the incident as in p6run1, with p6run1's look-ahead label (k = 5) because k = 1
+    # has no positive without absorbed states, and the planner does not carry an incident forward.
+    <<: *gpu_v2
+    train: {<<: *gpu_v2_train, terminal_absorbing: false, cost_label_horizon_k: 5}
+    planner: {absorbing: false, w_uncertainty: 1.0, w_prior: 3.0}
+
   gpu_v2_bench:
     # Timing only (scripts/p6_bench_local_train.sh): gpu_v2 with a short run and a small validation set. Not a result.
     <<: *gpu_v2

@@ -57,6 +57,10 @@ q >= N the label of the incident type is 1, progress is progress_m of row N-1 at
 Scenes that end by the step limit or at the destination have no absorbed rows. Off-by-one check: the state at q = N gets
 the label of outcome row N-1, exactly the k = 1 label of the step into q.
 
+Training packs: ``cache_dir`` may be a pack (scripts/p6_pack_training.py: features and targets of one or more datasets in
+a few arrays). It is memory-mapped, so nothing is loaded up front; worker processes reopen the files. Items equal those of
+the unpacked dataset except that ``occupancy`` is (W, 2, 60, 40): class and drivable target already on the probe grid.
+
 Split rules: only scenes whose cache entry AND scene metadata say ``split`` are loaded. ``test_heldout`` is refused
 unless ``purpose="eval"`` (explicit error, :class:`HeldoutSplitError`).
 
@@ -74,6 +78,7 @@ balance can be reported for a dataset before any feature cache exists.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from dataclasses import dataclass
@@ -106,6 +111,9 @@ __all__ = [
 ]
 
 OCC_SHAPE = (2, 240, 160)
+PACK_FORMAT = "orv-p6-training-pack-1"
+PACK_JSON = "pack.json"
+PACK_FACTOR = 4  # BEV reduction stored in a pack; must equal probe.factor of the model config
 #: Control steps of the horizon cost labels (``train.cost_label_horizon_k``). 5 control steps = 1 s at dt 0.2 s.
 DEFAULT_COST_LABEL_HORIZON_K = 5
 
@@ -287,6 +295,8 @@ class _Scene:
     progress: np.ndarray  # (N,) float32   [oracle]
     scene_dir: Path
     dropped_frame_id: Optional[int] = None  # first accepted frame, removed by drop_first_frame
+    pack_rows: Optional[Tuple[int, int]] = None  # rows of this scene in the pack arrays
+    occ: Optional[np.ndarray] = None  # (N, 2, 60, 40) uint8 view into the pack  [oracle]
 
 
 def scene_subset_key(scene_id: str, subset_seed: int) -> str:
@@ -341,6 +351,15 @@ class P6WindowDataset(Dataset):
             raise ValueError(f"cache enc_dim {manifest['enc_dim']} != expected {expected_enc_dim}")
         self._check_dataset_manifest(manifest)
         self.cache_grid = cache_grid
+        self.pack: Optional[dict] = None
+        if (self.cache_dir / PACK_JSON).is_file():
+            self.pack = json.loads((self.cache_dir / PACK_JSON).read_text(encoding="utf-8"))
+            if self.pack.get("format") != PACK_FORMAT:
+                raise ValueError(f"unknown training pack format {self.pack.get('format')!r}")
+            if self.k_grid != cache_grid:
+                raise ValueError("a training pack cannot be pooled to another token grid at load time")
+            with np.load(self.cache_dir / "steps.npz", allow_pickle=False) as z:
+                self._pack_steps = {k: z[k] for k in z.files}
 
         scenes_meta = sorted((s for s in manifest["scenes"].items() if s[1]["split"] == split), key=lambda kv: kv[0])
         if max_scenes is not None:
@@ -350,7 +369,12 @@ class P6WindowDataset(Dataset):
                 # so every noise block is represented in proportion).
                 scenes_meta = sorted(scenes_meta, key=lambda kv: scene_subset_key(kv[0], int(subset_seed)))
             scenes_meta = sorted(scenes_meta[: int(max_scenes)], key=lambda kv: kv[0])
-        self._scenes: List[_Scene] = [self._load_scene(sid, meta) for sid, meta in scenes_meta]
+        if self.pack is not None:
+            self._scenes: List[_Scene] = [self._pack_scene(sid) for sid, _ in scenes_meta]
+            del self._pack_steps
+            self._attach_pack()
+        else:
+            self._scenes = [self._load_scene(sid, meta) for sid, meta in scenes_meta]
         self._index: List[Tuple[int, int]] = []
         for si, sc in enumerate(self._scenes):
             for s in self._window_starts(sc):
@@ -369,6 +393,42 @@ class P6WindowDataset(Dataset):
             starts += [s for s in range(max(0, n - self.length + 1), n - self.history + 1)
                        if np.all(np.diff(sc.frame_ids[s:]) == 1)]
         return starts
+
+    # ------------------------------------------------------------------ training pack
+    def _pack_scene(self, scene_id: str) -> _Scene:
+        rec, z = self.pack["scenes"][scene_id], self._pack_steps
+        if rec["split"] != self.split:
+            raise ValueError(f"scene {scene_id}: pack split {rec['split']!r} != requested {self.split!r}")
+        a, b = int(rec["start"]), int(rec["stop"])
+        dropped = None
+        if self.drop_first_frame and b - a > 1:
+            if np.any(np.diff(z["frame_ids"][a:b]) != 1):
+                raise ValueError(f"{scene_id}: frame ids are not contiguous; cannot apply the frame-0 rule safely")
+            dropped = int(z["frame_ids"][a])
+            a += 1
+        part = {k: v[a:b].copy() for k, v in z.items()}
+        return _Scene(scene_id=scene_id, split=self.split, frame_ids=part["frame_ids"], feats=None, nav=part["nav"],
+                      executed=part["executed"], expert=part["expert"], crash=part["crash"], offroad=part["offroad"],
+                      progress=part["progress"], scene_dir=self.cache_dir, dropped_frame_id=dropped, pack_rows=(a, b))
+
+    def _attach_pack(self) -> None:
+        feats = np.load(self.cache_dir / "feats.npy", mmap_mode="r")
+        occ = np.load(self.cache_dir / "occ.npy", mmap_mode="r")
+        for sc in self._scenes:
+            a, b = sc.pack_rows
+            sc.feats, sc.occ = feats[a:b], occ[a:b]
+
+    def __getstate__(self) -> dict:
+        """For worker processes: a pack is reopened there (pickling a memory map would copy all of it)."""
+        state = dict(self.__dict__)
+        if self.pack is not None:
+            state["_scenes"] = [dataclasses.replace(sc, feats=None, occ=None) for sc in self._scenes]
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        if self.pack is not None:
+            self._attach_pack()
 
     # ------------------------------------------------------------------ loading
     def _check_dataset_manifest(self, manifest: dict) -> None:
@@ -482,7 +542,8 @@ class P6WindowDataset(Dataset):
         scene = dict(
             feats=sc.feats, nav=sc.nav, executed=sc.executed,
             expert=sc.expert, crash=sc.crash, offroad=sc.offroad, progress=sc.progress,
-            occupancy_row=lambda r: load_occupancy(sc.scene_dir, int(sc.frame_ids[r]))[0],
+            occupancy_row=((lambda r: sc.occ[r]) if sc.occ is not None else
+                           (lambda r: load_occupancy(sc.scene_dir, int(sc.frame_ids[r]))[0])),
             cost_label_horizon_k=self.cost_label_horizon_k,
         )
         if self.terminal_absorbing:
