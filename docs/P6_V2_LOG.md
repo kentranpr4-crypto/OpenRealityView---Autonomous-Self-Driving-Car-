@@ -12,3 +12,8 @@ the run and wait for the user.
 * **12:58** v4 collection finished: 440 episodes (400 train, 40 validation), 53,602 frames, 4.3 GB; `check_p6_dataset.py` PASS.
   Train endings: 203 vehicle collisions (51%), 82 off-road (21%), 104 step limit, 11 arrived. Validation: 17 collisions,
   13 off-road, 10 step limit. p6all had 123 collision scenes in 1,000, so the training set now has about 326.
+* **13:19** `abl_nov4_s0` finished: 20,000 steps in 97 min (0.28 s/step). Last validation (50 p6v3 maps): total 0.853, latent
+  prediction 0.165, collision 0.079, off-road 0.027, progress 0.012, prior 0.051, latent std 0.89, effective rank 40.8;
+  best checkpoint at step 14,500. These are losses, not driving results.
+* **13:19** Feature caching of the v4 data started on the GPU, about 16 frames/s, so 55-60 min against the approved 60. If the
+  hour runs out, the last scenes are encoded on the CPU (same script, `--resume`) and the queue restarts by itself.
