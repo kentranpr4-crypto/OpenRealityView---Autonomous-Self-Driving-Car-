@@ -33,3 +33,7 @@ the run and wait for the user.
   offline check: it says nothing yet about driving.
 * **16:30** `bc_v2_s0` finished: 20,000 steps in 13 min, validation action MSE 0.048, best checkpoint at step 19,700.
   `wm_v2_s1` started.
+* **18:22** `wm_v2_s1` finished: 20,000 steps in 112 min. Last validation: total 0.883, latent prediction 0.169, collision
+  0.052, off-road 0.076, progress 0.017, prior 0.059, latent std 0.91, effective rank 42.3; best checkpoint at step 18,000.
+  Gate 1 PASS: throttle 1.61 against 0.33 m/step, collision AUROC 0.992, median pre-crash P(collision) 0.70 (22 scenes).
+  `bc_v2_s1` started.
