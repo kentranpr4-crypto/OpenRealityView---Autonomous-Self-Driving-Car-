@@ -45,3 +45,21 @@ It is false if the probe in step 1 shows no gain, or if closed-loop collisions d
 * Oracle rule: flow and ego-motion removal may use only camera images, calibration and the ego speed the model already gets. No
   simulator flow, depth or object motion as an input (`tests/test_no_oracle_leak.py`).
 * The raw images are needed: do not delete `p6all` (external drive) or `runs/p6/data/p6v4` before the flow is cached.
+
+## Result of step 1 (2026-12-23, CPU): PASS, with a modest gain
+
+`scripts/p6_flow_probe.py`, 440 p6v4 scenes (220 with a collision), 12,124 sampled frames, 5-fold cross-validation by scene, mean score
+of 2 seeds; `runs/p6/flow/probe.json`. Average precision (AP), differences with a scene-bootstrap 95% CI:
+
+| Collision within | Frames positive | A: tokens | B: tokens + flow | C: tokens + shuffled flow | D: flow only | B − A | B − C |
+|---|---|---|---|---|---|---|---|
+| 2 s (primary) | 4.3% | 0.323 | 0.361 | 0.331 | 0.115 | +0.038 [0.015, 0.059] | +0.030 [0.007, 0.052] |
+| 1 s | 2.1% | 0.358 | 0.410 | 0.365 | 0.078 | +0.051 [0.019, 0.082] | +0.045 [0.014, 0.076] |
+
+* The gain is real on these scenes (both intervals are above 0) but the primary one is close to the +0.03 threshold, and its interval
+  reaches below it. Flow alone is far worse than the tokens: it adds to them and cannot replace them.
+* It is a probe on logged frames. It does not show that a world model with flow drives better.
+* DIS flow on these images: warping halves the photometric error between frames (front camera 7.05 to 3.64 grey levels, 100 frame
+  pairs), about 5 ms per camera including JPEG decoding on one CPU thread, so about 30 ms per step for six cameras.
+* Hint from the unfinished gate 2 of v2: the v2 planner drives faster than BC where it crashes. If that is the main cause, better motion
+  input alone will not fix it. Settle that before spending GPU time on step 2.
