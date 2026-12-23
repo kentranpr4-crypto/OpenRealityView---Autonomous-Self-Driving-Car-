@@ -55,3 +55,8 @@ the run and wait for the user.
   driving (`p6_v2_drive.py select --wait-queue`, already waiting).
 * The driving script did not enforce the approved evaluation hours. It now stops at the cap, like the queue. The local evaluation of
   2026-12-21 (11:37 to 16:13, wall time of the GPU) was missing from the ledger and is charged as 4.6 h: 19.4 of 24 h remain.
+* **10:43** `abl_noabsorb_s0` finished (resumed from 16,000). Last validation: total 0.892, latent prediction 0.171, collision 0.057,
+  off-road 0.046, progress 0.026, prior 0.058, latent std 0.90, effective rank 42.6; best checkpoint at step 18,500.
+  Gate 1 (recorded only) FAIL: throttle 1.54 against 0.31 m/step, collision AUROC 0.896, median pre-crash P(collision) 0.0002
+  (22 scenes, the same as for `wm_v2`: 0.59 and 0.70). One seed: without windows that run past the incident, the collision head
+  hardly reacts before a crash. `wm_v2_s2` started.
