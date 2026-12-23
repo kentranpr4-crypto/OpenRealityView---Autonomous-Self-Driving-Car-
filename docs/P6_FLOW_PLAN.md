@@ -1,7 +1,7 @@
 # P6 next step: optical flow as an input of the world model
 
-**Status: SAVED FOR LATER (asked by the user on 2026-12-23). Nothing is built or measured.** Start only after the v2 gates
-(`docs/P6_V2_PLAN.md`) have a result. This file does not change v2: its configs, gates and test split stay as they are.
+**Status: steps 2-4 SAVED FOR LATER (asked by the user on 2026-12-23), only after the v2 gates (`docs/P6_V2_PLAN.md`) have a
+result. Step 1, the offline CPU probe, runs while v2 is driving; it touches nothing of v2.** This file does not change v2: its configs, gates and test split stay as they are.
 
 ## Why it could help
 
@@ -18,7 +18,17 @@ It is false if the probe in step 1 shows no gain, or if closed-loop collisions d
    scenes with OpenCV (DIS or Farneback, already installed). Pool it per token cell: mean (u, v), magnitude, expansion (divergence),
    and the residual after removing ego motion. Compare small probes on DINOv2 features of two frames, with and without flow, for:
    a collision within 1 and 2 s, and the closing speed to the nearest vehicle (labels from `targets/`, for scoring only).
-   *Go on* only if flow clearly improves them on validation scenes. Fix the exact threshold before running it.
+   *Go on* only if flow clearly improves them on held-out scenes. The rule, fixed on 2026-12-23 before any probe was trained:
+
+   * Data: the 440 p6v4 scenes (dense traffic, the only set with many crashes), 5-fold cross-validation by scene. The 40 validation
+     scenes alone hold too few crashes. DINOv2 is frozen and never saw them, so no trained world model is involved.
+   * Label: a vehicle collision within the next 10 steps (2 s, primary) and 5 steps (1 s, secondary).
+   * Arms, same probe otherwise, all with the nav vector and ego speed of both frames: DINOv2 tokens of frames t-1 and t (A); A + flow
+     pooled to the token grid (B); A + the same flow taken from other frames (C, control for the extra inputs); flow only (D).
+     Flow is OpenCV DIS; channels per cell: mean u, v, mean magnitude, spread, expansion.
+   * PASS if average precision at 2 s of B minus A is at least +0.03 with a scene-bootstrap 95% CI above 0, and B minus C has a CI above 0.
+   * Dropped from the plan above: the closing-speed target (the BEV labels are too coarse for a speed over 0.2 s) and ego-motion removal
+     (it needs yaw rate and depth, which the model does not get; the probe sees the ego speed instead).
 2. **Model.** Append the pooled flow channels to each token before the projector (384 -> 384 + n); everything else as in v2. The
    predictor then also has to predict future motion. Cache flow next to the features.
 3. **Training.** Same data, steps and seeds (0, 1, 2) as `wm_v2`, one change only. Also give the BC baseline the flow input,
