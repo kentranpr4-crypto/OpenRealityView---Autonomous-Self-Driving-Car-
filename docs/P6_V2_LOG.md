@@ -60,3 +60,8 @@ the run and wait for the user.
   Gate 1 (recorded only) FAIL: throttle 1.54 against 0.31 m/step, collision AUROC 0.896, median pre-crash P(collision) 0.0002
   (22 scenes, the same as for `wm_v2`: 0.59 and 0.70). One seed: without windows that run past the incident, the collision head
   hardly reacts before a crash. `wm_v2_s2` started.
+* **12:35** `wm_v2_s2` finished: 20,000 steps in 111 min. Last validation: total 0.900, latent prediction 0.171, collision 0.054,
+  off-road 0.062, progress 0.015, prior 0.059, latent std 0.90, effective rank 41.9; best checkpoint at step 15,500.
+  Gate 1 PASS: throttle 1.53 against 0.24 m/step, collision AUROC 0.991, median pre-crash P(collision) 0.54 (22 scenes).
+* **12:47** `bc_v2_s2` finished: 20,000 steps in 12 min, validation action MSE 0.049, best checkpoint at step 14,900. All training of
+  the v2 plan is done; gate 1 passed for the three `wm_v2` seeds. Gate 2 driving started at 12:47 (BC first, about 30 s per map).
