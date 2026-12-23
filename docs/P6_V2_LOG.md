@@ -83,3 +83,11 @@ the run and wait for the user.
   **PASS: gate 2 only picks a setting; it does not say v2 is good.** Every v2 setting is worse than BC on both numbers. The pure
   planner leaves the road or crashes on every map. One planning step takes 1.0 s (median, RTX 3050), five times the 0.2 s step.
 * **19:19** Gate 3 started: `w_prior` 10, `w_uncertainty` 0 against BC on maps 1020-1049. 13.0 of 24 evaluation hours were left.
+* **20:06** Shift 2 stopped at the user's request, right after an episode was written. Gate 3 stands at 28 of 60 episodes (BC 15,
+  v2 13): **no verdict**. 12.2 of 24 evaluation hours are left.
+
+**Shift 2 summary.** Finished: the no-absorb ablation, `wm_v2_s2` (gate 1 PASS), `bc_v2_s2`, all of gate 2, step 1 of the optical-flow
+plan (`docs/P6_FLOW_PLAN.md`). No failure.
+
+**Next.** `.venv/bin/python scripts/p6_v2_drive.py confirm` (detached; finished episodes are skipped; about 1 h), then the gate 3
+verdict. If it fails: no test run; look for the cause of the pure planner's failures.

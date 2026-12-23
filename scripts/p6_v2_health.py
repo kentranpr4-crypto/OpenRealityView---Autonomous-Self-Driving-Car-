@@ -70,7 +70,7 @@ def main() -> int:
         eps = {g.name: {s.name: len(list(s.glob("episodes/*.json"))) for s in sorted(g.iterdir()) if s.is_dir()}
                for g in sorted((V2 / "drive").glob("gate*")) if g.is_dir()}
         print("driving", "running" if drive_on else "stopped", "|", dlog[-1] if dlog else "waiting for the queue", "|", eps)
-        ended = any(re.search(r"DRIVE_DONE|stopped at the deadline", x) for x in dlog[-1:])
+        ended = any(re.search(r"DRIVE_DONE|stopped at the deadline|stopped by the user", x) for x in dlog[-1:])
         if not drive_on and not ended:
             bad.append("driving stopped unexpectedly: see runs/p6/v2/drive.log")
         err = [str(f.relative_to(V2)) for f in (V2 / "drive").glob("gate*/*/episodes/*.json") if json.loads(f.read_text()).get("error")]

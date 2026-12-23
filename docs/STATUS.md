@@ -5,10 +5,11 @@ Data: `examples/fixture` (one scene, a procedural **SYNTHETIC_FIXTURE**, 20 fram
 
 Machine: Ubuntu, Python 3.10.12, 16 CPU threads, 15.3 GB RAM, RTX 3050 Laptop 4 GB (**not used**; `CUDA_VISIBLE_DEVICES=''` for every command). Node v20.20.2 / npm 11.15. **torch 2.14.1+cpu is installed in `.venv`** (CPU wheel; P25-E; setuptools in `.venv` was upgraded 59.6.0 → 84.2.1 by that install, `docs/logs/p25_e_post_install_pip_list.log`). No CARLA module or server. Load average (1-min) was about 3.4-6.4 in the pre-fix eval run and 2.9-3.5 in the post-fix eval run (`docs/P25_METRICS.json`, `splits.eval` and `splits.eval_postfix`); timings are advisory, not a controlled benchmark.
 
-## P6 world model v2: trained on this laptop, gate 1 passed, gate 2 running (2026-12-23; log `docs/P6_V2_LOG.md`)
+## P6 world model v2: trained on this laptop, gates 1 and 2 passed, gate 3 paused (2026-12-23; log `docs/P6_V2_LOG.md`)
 * **Training (RTX 3050, approved, `runs/p6/v2/gpu_ledger.tsv`):** `wm_v2` and `bc_v2` seeds 0, 1, 2 and two ablations, 20,000 steps each, no failed run.
 * **Gate 1 (offline, validation maps): PASS for the three `wm_v2` seeds.** Collision AUROC on imagined states 0.991 / 0.992 / 0.991; median P(collision) in the 3 steps before a real collision 0.59 / 0.70 / 0.54 over 22 scenes (threshold 0.30). Without windows that run past the incident (`abl_noabsorb`, one seed) it FAILS: 0.896 and 0.0002.
-* **Gates 2, 3, 4 (closed loop): NOT DECIDED.** Gate 2 is driving. No claim about how v2 drives.
+* **Gate 2 (validation maps 1000-1019, seed 0): PASS as a selection step**, `w_prior` 10, `w_uncertainty` 0: route completion 0.714, incidents 45%. BC on the same maps: 0.815 and 15%. All eight v2 settings are worse than BC; the pure planner (`w_prior` 0) has an incident on every map. A planning step takes 1.0 s (RTX 3050), not real time.
+* **Gate 3: NOT DECIDED** (28 of 60 episodes driven, paused 2026-12-23 20:06). **Gate 4: NOT_RUN.**
 
 ## P6 world model v2: code and data plan (2026-12-22, CPU only; `docs/P6_V2_PLAN.md`)
 * **Status on 2026-12-22: CODE READY, NOT TRAINED** (trained since, see above). Profile `gpu_v2`: held nav, terminal-absorbing windows, incident sampling, a 5-member cost-head committee, a latent behaviour prior, H_train 10. The p6run1 profiles keep their behaviour; 4 p6run1 checkpoints give bit-identical actions under the old and new code.
