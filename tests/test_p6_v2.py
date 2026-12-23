@@ -432,3 +432,26 @@ def test_driving_gates_apply_the_rules_of_the_plan(tmp_path, monkeypatch, capsys
     (tmp_path / "gate2.json").unlink()
     d.report()
     assert "no verdict" in capsys.readouterr().out and not (tmp_path / "gate2.json").exists()
+
+
+def test_driving_stops_at_the_approved_gpu_hours(tmp_path, monkeypatch, capsys):
+    import calendar
+    import importlib.util
+    import json
+
+    spec = importlib.util.spec_from_file_location("p6_v2_drive", Path(CONFIG).parents[1] / "scripts" / "p6_v2_drive.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    approval = {"approved_at_utc": "2026-12-21T04:37:47Z", "max_gpu_hours": 24.0, "token": "x"}
+    t0 = calendar.timegm((2026, 12, 21, 4, 37, 47))
+    ledger = tmp_path / "ledger.tsv"
+    assert d.cap_seconds_left(approval, ledger) == 24 * 3600
+    ledger.write_text(f"p6_eval\told\t{t0 - 1}\t9999\np6_train\twm\t{t0 + 5}\t9999\np6_eval\ta\t{t0}\t3600\n")
+    assert d.cap_seconds_left(approval, ledger) == 23 * 3600  # only p6_eval rows started since the approval count
+
+    (tmp_path / "a.json").write_text(json.dumps({**approval, "max_gpu_hours": 1.0}))
+    for k, v in {"APPROVAL": tmp_path / "a.json", "LEDGER": ledger, "OUT": tmp_path}.items():
+        monkeypatch.setattr(d, k, v)
+    monkeypatch.setattr(d.subprocess, "Popen", lambda *a, **k: pytest.fail("started past the cap"))
+    assert d.drive("gate2", d.SELECT, [None], None) is False
+    assert "used up" in capsys.readouterr().out

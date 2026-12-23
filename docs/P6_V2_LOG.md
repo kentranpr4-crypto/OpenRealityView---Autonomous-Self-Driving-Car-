@@ -48,3 +48,10 @@ the run and wait for the user.
 
 **Next.** `bash scripts/p6_v2_local_queue.sh start [HH:MM]` (rest of the ablation, then seed 2 of both), and
 `.venv/bin/python scripts/p6_v2_drive.py select --wait-queue [--until HH:MM]` (gate 2).
+
+## Shift 2 (2026-12-23)
+
+* **10:22** Queue restarted without a time limit; `abl_noabsorb_s0` resumed at step 16,000. Next: `wm_v2_s2`, `bc_v2_s2`, then gate 2
+  driving (`p6_v2_drive.py select --wait-queue`, already waiting).
+* The driving script did not enforce the approved evaluation hours. It now stops at the cap, like the queue. The local evaluation of
+  2026-12-21 (11:37 to 16:13, wall time of the GPU) was missing from the ledger and is charged as 4.6 h: 19.4 of 24 h remain.

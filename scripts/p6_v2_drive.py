@@ -6,7 +6,8 @@
     .venv/bin/python scripts/p6_v2_drive.py report                                   # tables and verdicts from the episode files
 
 Policies run on the RTX 3050 (approval/local/gpu_approval_p6_eval.json), cameras on the Intel iGPU. Finished episodes are
-skipped, so it can be stopped at any time; at --until the running episode is dropped. Settings are visited in turn, five
+skipped, so it can be stopped at any time; at --until the running episode is dropped. It also stops when the approved GPU
+hours are used up (runs/p6/v2/gpu_ledger.tsv, scope p6_eval, since the approval was typed). Settings are visited in turn, five
 maps at a time, so that a partial night compares all of them on the same maps. The rules are coded here
 (choose_setting, confirm_verdict) and applied only to complete sets. The test split is not reachable from this script.
 """
@@ -14,6 +15,7 @@ maps at a time, so that a partial night compares all of them on the same maps. T
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 import json
 import os
@@ -74,6 +76,13 @@ def command(setting, stage: dict, maps: int, out: Path) -> list:
     return cmd
 
 
+def cap_seconds_left(approval: dict, ledger: Path) -> float:
+    """Approved GPU seconds of p6_eval still unused under this approval, from the ledger rows started since it was typed."""
+    since = calendar.timegm(time.strptime(approval["approved_at_utc"], "%Y-%m-%dT%H:%M:%SZ"))
+    rows = [r.split("\t") for r in ledger.read_text().splitlines()] if ledger.is_file() else []
+    return approval["max_gpu_hours"] * 3600 - sum(int(r[3]) for r in rows if r[0] == "p6_eval" and int(r[2]) >= since)
+
+
 def chosen() -> tuple | None:
     f = OUT / "gate2.json"
     c = json.loads(f.read_text()).get("chosen") if f.is_file() else None
@@ -88,8 +97,13 @@ def drive(stage_name: str, stage: dict, settings: list, deadline: float | None) 
             out = OUT / stage_name / name_of(s)
             if summarize(out / "episodes")["n"] >= maps:
                 continue
-            left = None if deadline is None else deadline - time.time()
-            if left is not None and left < 120:
+            left = cap_seconds_left(json.loads(APPROVAL.read_text()), LEDGER)
+            if left < 120:
+                print("STOP: the approved p6_eval GPU hours are used up", flush=True)
+                return False
+            if deadline is not None:
+                left = min(left, deadline - time.time())
+            if left < 120:
                 return False
             t0 = time.time()
             print(f"[{time.strftime('%T')}] {stage_name} {name_of(s)}: first {maps} maps", flush=True)
@@ -161,7 +175,7 @@ def main(argv=None) -> int:
             return 2
         done = drive("gate3", CONFIRM, [None, chosen()], deadline)
     report()
-    print(f"[{time.strftime('%T')}] " + ("DRIVE_DONE" if done else "stopped at the deadline; rerun to continue"), flush=True)
+    print(f"[{time.strftime('%T')}] " + ("DRIVE_DONE" if done else "stopped at the deadline or the GPU-hour cap; rerun to continue"), flush=True)
     return 0
 
 

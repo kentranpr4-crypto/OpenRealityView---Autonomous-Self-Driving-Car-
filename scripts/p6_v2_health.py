@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-screen health report of the local v2 work (collection, queue, training). Read-only.
+"""One-screen health report of the local v2 work (collection, queue, training, driving). Read-only.
 
 Prints facts, then one line per problem starting with "PROBLEM". Exit code 1 if there is any.
     .venv/bin/python scripts/p6_v2_health.py
@@ -65,6 +65,20 @@ def main() -> int:
             bad.append(f"{d.parent.name}: no new step for {(now - (d.parent / 'metrics.jsonl').stat().st_mtime) / 60:.0f} min")
         if m["mode"] == "wm" and step > 2000 and v.get("val_z_mean_std", 1) < 0.5:
             bad.append(f"{d.parent.name}: latent collapse (std {v['val_z_mean_std']:.2f})")
+    dlog, drive_on = last(V2 / "drive.log", 40), alive(r"scripts/p6_v2_drive\.py (select|confirm)")
+    if dlog or drive_on:
+        eps = {g.name: {s.name: len(list(s.glob("episodes/*.json"))) for s in sorted(g.iterdir()) if s.is_dir()}
+               for g in sorted((V2 / "drive").glob("gate*")) if g.is_dir()}
+        print("driving", "running" if drive_on else "stopped", "|", dlog[-1] if dlog else "waiting for the queue", "|", eps)
+        ended = any(re.search(r"DRIVE_DONE|stopped at the deadline", x) for x in dlog[-1:])
+        if not drive_on and not ended:
+            bad.append("driving stopped unexpectedly: see runs/p6/v2/drive.log")
+        err = [str(f.relative_to(V2)) for f in (V2 / "drive").glob("gate*/*/episodes/*.json") if json.loads(f.read_text()).get("error")]
+        if err:
+            bad.append(f"{len(err)} driving episode(s) with an error, first {err[0]}")
+        busy = [f.stat().st_mtime for f in (V2 / "drive").glob("gate*/*/episodes/*.json")] + [(V2 / "drive.log").stat().st_mtime]
+        if drive_on and not queue_on and now - max(busy) > 1800:
+            bad.append(f"driving: no new episode for {(now - max(busy)) / 60:.0f} min")
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,utilization.gpu,temperature.gpu,power.draw",
                           "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
     mem = {x.split(":")[0]: int(x.split()[1]) / 1e6 for x in Path("/proc/meminfo").read_text().splitlines()}
