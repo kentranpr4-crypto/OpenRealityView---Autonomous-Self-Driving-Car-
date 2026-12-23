@@ -65,3 +65,21 @@ the run and wait for the user.
   Gate 1 PASS: throttle 1.53 against 0.24 m/step, collision AUROC 0.991, median pre-crash P(collision) 0.54 (22 scenes).
 * **12:47** `bc_v2_s2` finished: 20,000 steps in 12 min, validation action MSE 0.049, best checkpoint at step 14,900. All training of
   the v2 plan is done; gate 1 passed for the three `wm_v2` seeds. Gate 2 driving started at 12:47 (BC first, about 30 s per map).
+* **19:10** **Gate 2 finished** (validation maps 1000-1019, training seed 0, 180 episodes, no error; `runs/p6/v2/drive/gate2.json`).
+  Threshold: route completion of at least 0.652 (80% of BC). Rule: lowest incident rate among the settings above it.
+
+  | Policy | Route completion | Incidents | Collision | Off-road |
+  |---|---|---|---|---|
+  | BC | 0.815 | 15% | 15% | 0% |
+  | v2, w_prior 0, w_uncertainty 0 (pure planner) | 0.266 | 100% | 5% | 95% |
+  | v2, 0, 1 | 0.344 | 100% | 20% | 80% |
+  | v2, 3, 0 | 0.528 | 85% | 80% | 5% |
+  | v2, 3, 1 | 0.604 | 70% | 70% | 0% |
+  | **v2, 10, 0 (chosen)** | **0.714** | **45%** | 45% | 0% |
+  | v2, 10, 1 | 0.694 | 55% | 55% | 0% |
+  | v2, 30, 0 | 0.696 | 50% | 50% | 0% |
+  | v2, 30, 1 | 0.706 | 55% | 55% | 0% |
+
+  **PASS: gate 2 only picks a setting; it does not say v2 is good.** Every v2 setting is worse than BC on both numbers. The pure
+  planner leaves the road or crashes on every map. One planning step takes 1.0 s (median, RTX 3050), five times the 0.2 s step.
+* **19:19** Gate 3 started: `w_prior` 10, `w_uncertainty` 0 against BC on maps 1020-1049. 13.0 of 24 evaluation hours were left.
