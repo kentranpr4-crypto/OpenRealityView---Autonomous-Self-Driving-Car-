@@ -84,8 +84,10 @@ def main() -> int:
     mem = {x.split(":")[0]: int(x.split()[1]) / 1e6 for x in Path("/proc/meminfo").read_text().splitlines()}
     free = shutil.disk_usage("/").free / 1e9
     ac = [p.read_text().strip() for p in Path("/sys/class/power_supply").glob("A*/online")]
+    bat = [(int((p / "capacity").read_text()), (p / "status").read_text().strip()) for p in Path("/sys/class/power_supply").glob("BAT*")]
     print(f"gpu {gpu} | RAM available {mem['MemAvailable']:.1f} GB, swap used {mem['SwapTotal'] - mem['SwapFree']:.1f} GB | "
-          f"disk {free:.1f} GB | charger {'on' if '1' in ac else 'OFF'}")
+          f"disk {free:.1f} GB | charger {'on' if '1' in ac else 'OFF'}, battery "
+          + ", ".join(f"{c}% {st}" for c, st in bat))
     if free < 4:
         bad.append(f"internal disk low: {free:.1f} GB")
     if mem["MemAvailable"] < 1.0:

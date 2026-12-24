@@ -91,3 +91,9 @@ plan (`docs/P6_FLOW_PLAN.md`). No failure.
 
 **Next.** `.venv/bin/python scripts/p6_v2_drive.py confirm` (detached; finished episodes are skipped; about 1 h), then the gate 3
 verdict. If it fails: no test run; look for the cause of the pure planner's failures.
+
+## Shift 3 (2026-12-24)
+
+* **10:05** Gate 3 resumed at 28 of 60 episodes.
+* **10:11** Paused at 32 of 60: the charger had no power and the battery was at 0%. The machine was restarted.
+* **10:19** Resumed on mains power. The health report now shows the battery level.
