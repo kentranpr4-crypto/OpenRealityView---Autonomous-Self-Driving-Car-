@@ -263,16 +263,61 @@ def auroc(positive, negative) -> float:
     return float((a > b).mean() + 0.5 * (a == b).mean())
 
 
-def ranking(rows: list, s: int) -> dict:
+def ranking(rows: list, key: str) -> dict:
     """Does the model order the choices right? Unlike the probabilities, this does not depend on a common shift of the logits (class
     weights, incident sampling). States 2 s and 1 s before an incident; choices: the own course (it did end in the incident), hard
     braking, gentle braking. own_riskier: 2 s before, states where hard braking was safe and the own course was scored riskier."""
     near = [b for b in rows if b["kind"] in ("pre10", "pre5") and b["action"] != "brake_steer"]
-    pos = list({(b["run"], b["seed"], b["kind"]): b[f"s{s}"]["p"][2] for b in near}.values())
-    pos += [b[f"s{s}"]["p"][0] for b in near if b["result"] in INCIDENTS]
-    neg = [b[f"s{s}"]["p"][0] for b in near if b["result"] not in INCIDENTS]
-    safe = [b[f"s{s}"]["p"] for b in near if b["kind"] == "pre10" and b["action"] == "brake" and b["result"] not in INCIDENTS]
+    pos = list({(b["run"], b["seed"], b["kind"]): b[key]["p"][2] for b in near}.values())
+    pos += [b[key]["p"][0] for b in near if b["result"] in INCIDENTS]
+    neg = [b[key]["p"][0] for b in near if b["result"] not in INCIDENTS]
+    safe = [b[key]["p"] for b in near if b["kind"] == "pre10" and b["action"] == "brake" and b["result"] not in INCIDENTS]
     return {"auroc": auroc(pos, neg), "incidents": len(pos), "safe": len(neg), "own_riskier": sum(p[2] > p[0] for p in safe), "states": len(safe)}
+
+
+def predict(pl, z_hist, nav, plans) -> dict:
+    """Predicted terms of ``plans`` (n, 10, 2) from one state (z_hist: (1, history, ...) latents; nav: the current nav, held)."""
+    import torch
+
+    n, a = len(plans), torch.from_numpy(np.asarray(plans, np.float32))
+    nv = torch.from_numpy(np.asarray(nav, np.float32)).reshape(1, -1)
+    nvs = nv.unsqueeze(1).expand(n, 10, -1)
+    with torch.no_grad():
+        roll = pl.world_model.rollout(z_hist.expand(n, -1, -1, -1), a, nvs)
+        o = pl.heads(roll.flatten(0, 1), nvs.reshape(n * 10, -1))
+        c, f, p = (x.numpy() for x in pl.cost.step_terms(*(o[k].reshape(n, 10) for k in ("collision_logit", "offroad_logit", "progress"))))
+        gap = pl.cost.prior_gap(z_hist, roll, nv, a).numpy()
+    gamma = 0.95 ** np.arange(10)
+    return {"p": np.maximum(c, f).max(1).tolist(), "incident_cost": ((c + f) @ gamma).tolist(),
+            "progress_cost": (-0.5 * p @ gamma).tolist(), "prior_gap": gap.tolist()}
+
+
+def logged(actions, t: int) -> np.ndarray:
+    """The 10 recorded actions from step t; the last one is repeated when the drive ends earlier."""
+    x = np.asarray(actions, np.float32)[t:t + 10]
+    return np.concatenate([x, np.repeat(x[-1:], 10 - len(x), 0)])
+
+
+def predict_drives(pl, rows: list, key: str) -> None:
+    """Adds row[key] = predictions of (branch action, chosen plan, own course) to the rows of ``branch``."""
+    import torch
+
+    wm, latents = pl.world_model, {}
+    for b in rows:
+        d = (b["run"], b["seed"])
+        if d not in latents:
+            r = np.load(OUT / d[0] / f"record_{d[1]}.npz")
+            with torch.no_grad():
+                latents[d] = wm.latent(torch.from_numpy(r["tokens"].astype(np.float32))), r["nav"], r["action"], r["plan"]
+        z, nav, act, plan = latents[d]
+        t = b["t"]
+        hist = torch.stack([z[max(0, t - k)] for k in range(wm.history - 1, -1, -1)]).unsqueeze(0)
+        b[key] = predict(pl, hist, nav[t], [np.tile(np.float32(branch_action(b["action"], act[t, 0])), (10, 1)), plan[t], logged(act, t)])
+
+
+def branch_rows() -> tuple:
+    files = [json.loads(f.read_text()) for f in sorted((OUT / "branch").glob("*.json"))]
+    return files, [dict(r, run=f["run"], seed=f["seed"]) for f in files for r in f["rows"][1:]]
 
 
 def compare() -> int:
@@ -282,36 +327,13 @@ def compare() -> int:
     from openrealityview.worldmodel.checkpoint import load_policy
 
     torch.set_num_threads(6)
-    files = [json.loads(f.read_text()) for f in sorted((OUT / "branch").glob("*.json"))]
+    files, rows = branch_rows()
     replays = [(f, f["rows"][0]) for f in files]
     exact = sum(r["nav_error"] == 0 and r["k"] == f["steps"] and r["result"] in (f["termination"], "none") for f, r in replays)
     print(f"replay identical to the recorded drive: {exact} of {len(files)}")
-    rows = [dict(r, run=f["run"], seed=f["seed"]) for f in files for r in f["rows"][1:]]
     gamma = 0.95 ** np.arange(10)
     for s in range(3):
-        pl = load_policy(REPO / f"runs/p6/v2/runs/wm_v2_s{s}/checkpoints/best.pt")._planner
-        wm, latents = pl.world_model, {}
-        for b in rows:
-            key = (b["run"], b["seed"])
-            with torch.no_grad():
-                if key not in latents:
-                    r = np.load(OUT / key[0] / f"record_{key[1]}.npz")
-                    latents[key] = wm.latent(torch.from_numpy(r["tokens"].astype(np.float32))), r["nav"], r["action"], r["plan"]
-                z, nav, act, plan = latents[key]
-                t = b["t"]
-                done = act[t:t + 10]
-                done = np.concatenate([done, np.repeat(done[-1:], 10 - len(done), 0)])
-                a = torch.from_numpy(np.stack([np.tile(np.float32(branch_action(b["action"], act[t, 0])), (10, 1)), plan[t], done]))
-                hist = torch.stack([z[max(0, t - k)] for k in range(wm.history - 1, -1, -1)]).unsqueeze(0)
-                nv = torch.from_numpy(nav[t]).reshape(1, -1)
-                nvs = nv.unsqueeze(1).expand(3, 10, -1)
-                roll = wm.rollout(hist.expand(3, -1, -1, -1), a, nvs)
-                o = pl.heads(roll.flatten(0, 1), nvs.reshape(30, -1))
-                c, f, p = (x.numpy() for x in pl.cost.step_terms(*(o[k].reshape(3, 10) for k in (
-                    "collision_logit", "offroad_logit", "progress"))))
-                gap = pl.cost.prior_gap(hist, roll, nv, a).numpy()
-            b[f"s{s}"] = {"p": np.maximum(c, f).max(1).tolist(), "incident_cost": ((c + f) @ gamma).tolist(),
-                          "progress_cost": (-0.5 * p @ gamma).tolist(), "prior_gap": gap.tolist()}  # branch, plan, executed
+        predict_drives(load_policy(REPO / f"runs/p6/v2/runs/wm_v2_s{s}/checkpoints/best.pt")._planner, rows, f"s{s}")
     table = []
     for run in BRANCH_RUNS:
         for kind in ("safe", "pre15", "pre10", "pre5"):
@@ -335,7 +357,7 @@ def compare() -> int:
                 print(f"{run:4s}{kind:6s}{a:12s} n={len(x):2d} real {row['real']:.2f} predicted "
                       + " ".join(f"{v:.2f}" for v in row["predicted_s0_s1_s2"])
                       + f" | own course {row['executed_predicted_s0']:.2f}, seen {row['executed_seen_s0']} | {row.get('chosen', '')}")
-    order = {f"s{s}": ranking(rows, s) for s in range(3)}
+    order = {f"s{s}": ranking(rows, f"s{s}") for s in range(3)}
     for s, o in order.items():
         print(f"ranking {s}: AUROC {o['auroc']:.2f} ({o['incidents']} incidents, {o['safe']} safe) | 2 s before, own course scored riskier "
               f"than hard braking: {o['own_riskier']} of {o['states']}")

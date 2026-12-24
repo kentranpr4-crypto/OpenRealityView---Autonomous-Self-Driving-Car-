@@ -36,5 +36,5 @@ def test_ranking_ignores_a_common_shift_but_sees_a_wrong_order():
 
     wrong = [row("pre10", "brake", "none", .9, .2), row("pre10", "mild", "none", .5, .2)]
     right = [row("pre10", "brake", "none", .1, .2), row("pre10", "mild", "crash_vehicle", .3, .2)]
-    assert d.ranking(wrong, 0) == {"auroc": 0.0, "incidents": 1, "safe": 2, "own_riskier": 0, "states": 1}
-    assert d.ranking(right, 0) == {"auroc": 1.0, "incidents": 2, "safe": 1, "own_riskier": 1, "states": 1}
+    assert d.ranking(wrong, "s0") == {"auroc": 0.0, "incidents": 1, "safe": 2, "own_riskier": 0, "states": 1}
+    assert d.ranking(right, "s0") == {"auroc": 1.0, "incidents": 2, "safe": 1, "own_riskier": 1, "states": 1}

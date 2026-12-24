@@ -1,6 +1,6 @@
 # P6 world model v3: teach the model what braking does (plan and rules, written before any v3 code, data or training)
 
-2026-12-24. **Status: steps 0 and 1 PASS, data `p6v5` collected (results at the end); training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
+2026-12-24. **Status: steps 0 and 1 PASS, data `p6v5` collected, step 2 prepared (results at the end); training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
 ESTIMATE are not measured. All rules below are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -97,6 +97,22 @@ If step 0 or gate 1 fails, at most 2.9 GPU hours are spent.
 over, because the new profile changes the hash of `configs/p6_worldmodel.yaml`. Gates 2 and 3 need up to 8.6 h of the 9.8 evaluation hours left; the test
 needs a new approval. The new validation maps are added as a split in `configs/p6_metadrive.yaml`; `configs/p6_eval.yaml` stays as it is.
 
+## How to run step 2 (written 2026-12-24, before any v3 model exists)
+
+`configs/p6_worldmodel.yaml` has the profile `gpu_v3`: `gpu_v2` without any change, so that only the data differs. The user types the two approvals
+(`scripts/p6_local_eval_approve.py`), then `bash scripts/p6_v3_local_queue.sh start [HH:MM]` makes the p6v5 features, the combined pack and
+`wm_v3_s0`, scores gate 1 on the CPU and **stops**. `rest` trains seeds 1 and 2 and BC and is refused unless gate 1 passed.
+
+How `scripts/p6_v3_gate.py` reads the rules, fixed before training:
+
+* (a) runs `scripts/p6_v2_gate.py` unchanged on `pack_v2`, the 90 maps on which v2 was judged.
+* (b), (c), (d) use the 21 validation drives of p6v5 and the 19 drives of v2, 40 states each at 2 s and 1 s before. The pooled numbers decide. The two
+  parts have different sizes: p6v5 has gentle braking in only a third of its states.
+* The probability of a choice is the highest predicted incident probability within the 2 s of the plan, as in the diagnosis. An incident later than 2 s counts as none.
+* Swerving branches and the expert's takeover are not part of the rule, as in the diagnosis.
+* `best.pt` is chosen by the validation loss, and the validation set now contains the p6v5 validation branches. They are never trained on, but the choice of the
+  checkpoint sees them. The 19 drives of v2 are not in any training or validation set.
+
 ## Risks
 
 * **The branches start from perturbed expert drives, not from v2's own driving.** Gate 1 therefore includes the 19 states v2 really got into.
@@ -143,3 +159,16 @@ whole kinds of branches, among them hard braking 10 steps before. Sampling now c
 * Within 2 s, 240 of the 1,851 training branches and 11 of the 166 validation branches end in an incident. **Gate 1 has few validation incidents from the
   branches**; the 19 states of v2's own driving add more, and both parts are reported apart as planned.
 * 3 h 12 min with 2 processes. Three processes left only 0.4 GB of memory free, so 2 is the limit on this laptop.
+
+**Step 2, preparation (2026-12-24, CPU only): READY, waits for the user's approvals.** Features of 56 validation branches made on the CPU, a small pack, six
+training steps with `gpu_v3` and the gate script ran through without an error (plumbing only, no result). The baseline to beat, v2 under the new gate 1 (all three seeds pass (a) and **fail** (b), (c) and (d)):
+
+| v2, seeds 0 / 1 / 2 | Pooled (decides) | p6v5 validation branches | v2's 19 incident drives |
+|---|---|---|---|
+| (b) AUROC, min 0.80 | 0.46 / 0.60 / 0.53 | 0.55 / 0.77 / 0.66 | 0.38 / 0.45 / 0.42 |
+| (c) own course riskier, min 80% | 11 / 20 / 12 of 40 | 11 / 16 / 9 of 21 | 0 / 4 / 3 of 19 |
+| (d) danger seen 1 s before, min 70% | 23 / 26 / 25 of 40 | 16 / 17 / 17 of 21 | 7 / 9 / 8 of 19 |
+
+* The numbers for the 19 drives equal those of the diagnosis. v2 is less wrong in the states of p6v5 than in the states it drove itself into, so the third column is the harder
+  test and must be read next to the pooled number.
+* These features come from the CPU; the ones for the real gate come from the GPU and can differ in the last digits.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One-screen health report of the local v2 work (collection, queue, training, driving). Read-only.
+"""One-screen health report of the local v2 or v3 work (collection, queue, training, driving). Read-only.
 
 Prints facts, then one line per problem starting with "PROBLEM". Exit code 1 if there is any.
-    .venv/bin/python scripts/p6_v2_health.py
+    .venv/bin/python scripts/p6_v2_health.py [v3]
 """
 
 from __future__ import annotations
@@ -12,11 +12,13 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-V2 = REPO / "runs/p6/v2"
+VERSION = "v3" if sys.argv[1:] == ["v3"] else "v2"
+V2 = REPO / "runs/p6" / VERSION
 DRIVE = Path("/media/dinh_tran/New Volume/OpenRealityView_p6")
 
 
@@ -32,17 +34,20 @@ def alive(pattern: str) -> bool:
 def main() -> int:
     bad, now = [], time.time()
     q = [x for x in last(V2 / "queue.log", 200) if x.startswith("[")]
-    queue_on = alive(r"p6_v2_local_queue\.sh run")
+    queue_on = alive(rf"p6_{VERSION}_local_queue\.sh run")
     ended = bool(q) and re.search(r"shift over|QUEUE_DONE", q[-1]) is not None
     print("time", time.strftime("%F %T"), "| queue", "running" if queue_on else "stopped", "|", q[-1] if q else "no log")
     if not queue_on and not ended:
         bad.append(f"queue stopped unexpectedly: {q[-1] if q else 'no log'}")
-    out = last(V2 / "collect_p6v4.out")
-    done = bool(out) and "COLLECT_DONE" in out[-1]
-    log = (V2 / "collect_p6v4.log").read_text(errors="replace") if (V2 / "collect_p6v4.log").is_file() else ""
-    print("collection:", log.count('"scene_id"'), "of 440 episodes |", out[-1] if out else "")
-    if not done and not alive(r"bash scripts/p6_collect_p6v4\.sh"):
-        bad.append("the v4 collection stopped before COLLECT_DONE")
+    if VERSION == "v2":
+        out = last(V2 / "collect_p6v4.out")
+        done = bool(out) and "COLLECT_DONE" in out[-1]
+        log = (V2 / "collect_p6v4.log").read_text(errors="replace") if (V2 / "collect_p6v4.log").is_file() else ""
+        print("collection:", log.count('"scene_id"'), "of 440 episodes |", out[-1] if out else "")
+        if not done and not alive(r"bash scripts/p6_collect_p6v4\.sh"):
+            bad.append("the v4 collection stopped before COLLECT_DONE")
+    else:
+        print("p6v5 features:", len(list((DRIVE / "cache_v5").glob("*.npz"))), "of 2017 scenes | pack", "done" if (DRIVE / "pack_v3").is_dir() else "not yet")
     for d in sorted((V2 / "runs").glob("*/run_manifest.json")):
         m = json.loads(d.read_text())
         rows = [json.loads(x) for x in last(d.parent / "metrics.jsonl", 2500)]

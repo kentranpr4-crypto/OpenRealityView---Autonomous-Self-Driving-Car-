@@ -304,6 +304,11 @@ profiles:
     train: {<<: *gpu_v2_train, terminal_absorbing: false, cost_label_horizon_k: 5}
     planner: {absorbing: false, w_uncertainty: 1.0, w_prior: 3.0}
 
+  gpu_v3:
+    # World model v3 (docs/P6_V3_PLAN.md): the settings of gpu_v2, unchanged on purpose, trained with the p6v5 branches added.
+    # The name only marks the data. The planner weights are chosen on validation maps and set when driving.
+    <<: *gpu_v2
+
   gpu_v2_bench:
     # Timing only (scripts/p6_bench_local_train.sh): gpu_v2 with a short run and a small validation set. Not a result.
     <<: *gpu_v2
