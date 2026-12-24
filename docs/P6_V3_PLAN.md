@@ -172,3 +172,9 @@ training steps with `gpu_v3` and the gate script ran through without an error (p
 * The numbers for the 19 drives equal those of the diagnosis. v2 is less wrong in the states of p6v5 than in the states it drove itself into, so the third column is the harder
   test and must be read next to the pooled number.
 * These features come from the CPU; the ones for the real gate come from the GPU and can differ in the last digits.
+
+**Step 2, shift 1 (2026-12-24, 18:38-20:08, RTX 3050).** Approvals typed by the user: features 1.5 h, training 8 h. No result yet.
+
+* Features of all 2,017 branches: 41 min. Combined pack `pack_v3`: 3,507 scenes, 279,259 frames (`pack_v2` plus p6v5).
+* `wm_v3_s0` stopped as planned at step 6,559 of 20,000 (0.63 GPU hours used) and resumes from there; the checkpoint loads, is finite and holds the optimiser
+  state. The charger was off from about 20:00 for a few minutes. Next: `bash scripts/p6_v3_local_queue.sh start [HH:MM]`, about 1 h 20 min to gate 1 (ESTIMATE).
