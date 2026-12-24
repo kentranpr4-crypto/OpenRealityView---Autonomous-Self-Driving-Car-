@@ -19,6 +19,19 @@ CAMERAS_YAML = REPO_ROOT / "configs" / "cameras_6.yaml"
 BEV_YAML = REPO_ROOT / "configs" / "bev.yaml"
 
 
+@pytest.fixture(autouse=True)
+def _restore_torch_threads():
+    """Command-line entry points run inside a test set torch's thread count for the whole process, which changes the numbers of the
+    tests that follow. Only when torch is already imported: a test must not import it for this."""
+    import sys
+
+    torch = sys.modules.get("torch")
+    n = torch.get_num_threads() if torch is not None else None
+    yield
+    if n is not None and torch.get_num_threads() != n:
+        torch.set_num_threads(n)
+
+
 @pytest.fixture(scope="session")
 def repo_root() -> Path:
     return REPO_ROOT

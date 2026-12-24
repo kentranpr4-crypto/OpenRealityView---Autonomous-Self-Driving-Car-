@@ -111,3 +111,40 @@ verdict. If it fails: no test run; look for the cause of the pure planner's fail
 
 **Shift 3 summary.** World model v2 is finished: better offline (gate 1 passed for three seeds), worse than BC in the closed loop.
 11.3 of 24 evaluation hours and 10.3 of 20 training hours are left.
+
+## Why v2 has more incidents (2026-12-24, after gate 3; a diagnosis, not a gate)
+
+`scripts/p6_v2_diagnose.py`; output in `runs/p6/v2/diagnose/`; validation maps only, no training, 1.5 GPU hours (`p6_eval`). Maps on
+which v2 had failed were driven again with the planner's inputs recorded: the 12 gate 3 incident maps with `w_prior` 10, maps 1000-1007
+with `w_prior` 0. This gave 11 and 8 incidents (map 1047 arrived this time). These maps are chosen because v2 failed on them, so the
+counts say nothing about the general incident rate. Every recorded drive was then replayed in the simulator without rendering (20 of 20
+identical) and, at chosen steps, the car **really braked** for the 2 s of the plan. "Seen" means a predicted incident probability of at least 0.3.
+
+| `w_prior` 10, 11 incidents | Real incidents if it brakes hard | Predicted if it brakes hard (seeds 0 / 1 / 2) | Own course: mean predicted, seen (seed 0) |
+|---|---|---|---|
+| 2 s before the incident | 0 of 11 | 0.77 / 0.53 / 0.68 | 0.16, 3 of 11 |
+| 1 s before the incident | 2 of 11 | 0.88 / 0.67 / 0.75 | 0.39, 6 of 11 |
+| calm driving (48 states) | 1 of 48 | 0.29 / 0.15 / 0.37 | 0.07, 4 of 48 |
+
+With `w_prior` 0, 2 s before the incident: 0 of 8 real, 0.34 / 0.49 / 0.71 predicted; its own course is seen in 1 of 8, and 1 s before
+also in 1 of 8. An incident later than those 2 s is not counted.
+
+* **Main cause: the model is wrong about actions it rarely saw.** It believes that hard braking leads to an incident when it is the way
+  out, and it often does not see the incident on its own course. All three training seeds do this.
+* **The cost adds to it.** At `w_prior` 10, hard braking costs 12-13 points of distance to the prior; a certain collision over the whole plan
+  costs at most 8. So even with perfect predictions the planner would never brake hard (0 of 11, 2 s before); it would brake
+  gently (throttle -0.3) in 10 of the 10 states where that is safe. With the real predictions it picks neither (0 of 11, 0 of 10).
+* **Neither first guess holds.** "Progress is worth more than a collision": in none of the 35 incidents did the model see the danger and
+  consider braking safe. "The optimiser finds plans that only look safe": the plan looked safe while the executed actions
+  looked dangerous in 5 of 35.
+* **Higher incident weights are not the fix.** Ten times `w_collision` and `w_offroad` on the same maps: 9 incidents instead of 11 (of 12),
+  7 instead of 8 (of 8). One run per map, and runs vary, so this small change may be chance.
+* **Likely reason, not proven:** of 219,337 one-second training windows only 401 (0.18%) brake hard from 5 m/s or more. An incident follows
+  within 2 s in 5.7% of them (1.7% over all windows), far below what the model predicts.
+* **Not just inflated probabilities.** v2 samples incidents more often and gives them class weight 10, which raises all probabilities. But the
+  order of the choices is wrong too, and a common shift cannot change an order: 2 s before the 19 incidents the model scores its own course
+  riskier than hard braking in 0 / 4 / 3 of 19 (seeds 0 / 1 / 2). AUROC over own course, hard and gentle braking: 0.38 / 0.45 / 0.42.
+* Gate 1 could not show this: it scores the actions that were logged, and those almost never brake hard.
+
+**Next.** Before optical flow: training data in which the car brakes and evades from the same states in which it would otherwise crash,
+and the table above as an offline gate before any driving. Plan: `docs/P6_V3_PLAN.md`. `test_v2` is still unused.

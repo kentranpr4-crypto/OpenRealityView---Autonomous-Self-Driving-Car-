@@ -63,3 +63,5 @@ of 2 seeds; `runs/p6/flow/probe.json`. Average precision (AP), differences with 
   pairs), about 5 ms per camera including JPEG decoding on one CPU thread, so about 30 ms per step for six cameras.
 * Hint from the unfinished gate 2 of v2: the v2 planner drives faster than BC where it crashes. If that is the main cause, better motion
   input alone will not fix it. Settle that before spending GPU time on step 2.
+* **Settled on 2026-12-24 (last section of `docs/P6_V2_LOG.md`):** the model wrongly predicts that hard braking causes an incident, probably because
+  its data has almost no hard braking. Flow does not add that data. Order: data with braking and evasion first (`docs/P6_V3_PLAN.md`), flow after.

@@ -1,0 +1,106 @@
+# P6 world model v3: teach the model what braking does (plan and rules, written before any v3 code, data or training)
+
+2026-12-24. **Status: PLAN, nothing built, nothing approved.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
+ESTIMATE are not measured. All rules below are fixed now; a failed gate stops the run and is written up as it is.
+
+## The problem, in one table
+
+States shortly before 19 real incidents of v2 on validation maps (11 with `w_prior` 10, 8 with `w_prior` 0). The simulator says what really
+happens over the next 2 s, the model says what it expects (`scripts/p6_v2_diagnose.py compare`):
+
+| | Truth | v2, seeds 0 / 1 / 2 |
+|---|---|---|
+| 2 s before: is the own course riskier than hard braking? | yes in 19 of 19 | yes in 0 / 4 / 3 of 19 |
+| AUROC over own course, hard and gentle braking (53 incidents, 61 safe) | 1 is perfect, 0.5 is guessing | 0.38 / 0.45 / 0.42 |
+
+The **order** is wrong, not only the size of the probabilities. So no recalibration and no common change of the class weights at
+planning time can repair v2. Higher incident weights alone were tried: 9 incidents instead of 11 on the same 12 maps.
+
+**Hypothesis.** The model has not seen what braking and evading lead to in dangerous states (hard braking from 5 m/s or more: 401 of 219,337
+one-second training windows), so it links them with the danger around them. With such data it orders the choices correctly, and the
+planner then has fewer incidents than v2. **It is false** if gate 1 fails with the new data in the training set.
+
+## What changes
+
+1. **Data `p6v5`: branches.** Replay a recorded p6v4 drive up to shortly before its incident, then do something else and record what
+   happens, with cameras. The model sees the same state with different actions and different endings.
+
+   | From each p6v4 drive with an incident | Action, held 10 steps; then the expert drives, 20 steps in total |
+   |---|---|
+   | 15, 10 and 5 steps before the incident | hard brake (throttle -1) |
+   | the same three states | in turn: gentle brake (-0.3), or brake -0.5 with a steering offset of 0.3 to the left or right |
+   | 10 steps before | the expert takes over at once |
+   | one calm state, at least 25 steps before | hard brake (so that braking is not tied to danger) |
+
+   Training: the 284 usable incident drives of maps 4000-4399, about 2,270 branches, at most 50,000 frames (p6v4 has 53,602). Validation:
+   the same from the 28 of maps 4400-4439. Each branch is its own scene, starts 2 frames before the change of action, and records the
+   expert action as the label, as in p6v4. A branch belongs to the split of its source map.
+2. **Planner cost.** At `w_prior` 10, hard braking costs 12-13 points and a certain collision at most 8, so v2 could not brake hard even
+   with perfect predictions. v3 tries incident weights (`w_collision` = `w_offroad`) of 3 and 10. No code change.
+
+**Nothing else changes:** architecture, 20,000 steps, incident sampling, class weights, seeds 0, 1, 2. v3 against `wm_v2` then shows the
+effect of the data alone. BC is retrained on the same data, because the expert's actions in the new states help it too.
+Optical flow stays out: it does not supply the missing data and would mix two changes (`docs/P6_FLOW_PLAN.md`, after v3).
+
+## Steps and gates
+
+**Step 0, CPU: can the drives be replayed?** Checked on 8 drives so far: 4 of 4 from p6v4 end in the same incident at the same step
+(largest nav difference 0.064); **only 1 of 4 from p6v3 does, so p6v3 is not used**. Replay all 312 p6v4 incident drives. A drive that does
+not repeat its incident at the same step is dropped. *Go on* with at least 200 training and 20 validation drives. Also check on 10 drives
+that replay is the same with cameras on.
+
+**Step 1: collect.** New script plus tests (split of a branch, leak test, short scenes in the window builder), then a pilot of 40 branches: look at
+the images, measure time and disk, run `check_p6_dataset.py`. Then the full set. *Go on* if hard braking 10 steps before the incident is
+free of incidents in at least 70% of the training branches; otherwise the data does not hold the lesson and the branch times are wrong.
+
+**Step 2: train WM seed 0 only, then gate 1 (offline).** States: the validation branches of p6v5 pooled with the 19 drives above; both parts are also
+reported apart. All must hold:
+
+| | Measure | Rule |
+|---|---|---|
+| a | the three criteria of v2's gate 1 (`docs/P6_V2_PLAN.md`) | still pass |
+| b | AUROC over own course, hard and gentle braking, 2 s and 1 s before | >= **0.80** (v2: 0.38 / 0.45 / 0.42) |
+| c | 2 s before, where hard braking is safe: own course scored riskier than hard braking | >= **80%** of states (v2: 0 / 21 / 16%) |
+| d | 1 s before: own course gets at least 0.3 | >= **70%** of states (v2 seed 0: 7 of 19) |
+
+Pass: train seeds 1 and 2 and BC seeds 0-2; seeds 1 and 2 are reported against the same rules. Fail: stop. It would mean that data alone does
+not fix the model; the next suspects are the incident sampling with class weight 10 and the 2-frame history.
+
+**Step 3, gate 2: planner weights.** 20 **new** validation maps, 6000-6019, seed 0. Maps 1000-1049 are used up: they led to this plan. Density 0.2, as in
+the final test (v2 was validated at 0.1). Grid: `w_prior` {3, 10} x incident weight {3, 10}, `w_uncertainty` 0. The v2 rule:
+lowest incident rate among settings with at least 80% of BC's route completion; ties: higher route completion.
+
+**Step 4, gate 3: confirmation.** 50 new maps, 6020-6069 (v2 used 30, and its interval was 40 points wide), chosen setting, against the new BC. The v2 rule:
+route completion at least BC - 0.10 and incidents at most BC + 10 points. Reported but not part of the rule: `wm_v2_s0` with the same planner
+weights on the first 30 maps, to separate the data from the cost.
+
+**Step 5, gate 4: test, once.** `test_v2` (maps 5000-5099), never used so far, with the rule of `docs/P6_V2_PLAN.md`: collision rate WM - BC with
+the 95% CI below 0, route completion with a lower bound above -0.05, seeds 0, 1, 2. Only after asking the user.
+
+## Cost
+
+| Step | Where | Time | Basis |
+|---|---|---|---|
+| 0 replay 312 drives | CPU | about 10 min | 25 ms per step, 4 processes |
+| 1 collect about 2,500 branches | CPU + Intel iGPU | 4-8 h ESTIMATE | 8 s reset, 100 replayed and 22 rendered steps each; one or two processes, the pilot decides |
+| 1 disk | laptop, 24 GB free | about 4 GB ESTIMATE | p6v4: 4.3 GB |
+| 2 DINOv2 features | RTX 3050 | 1.0 h ESTIMATE | p6v4: 0.90 h |
+| 2 WM seed 0, then the decision | RTX 3050 | 1.9 h | v2 |
+| 2 WM seeds 1, 2 and BC x 3 | RTX 3050 | 4.4 h | v2: 1.9 and 0.2 h each |
+| 3 gate 2 | RTX 3050 | up to 4.2 h | v2: 1.0 h per setting, BC 0.2 h |
+| 4 gate 3, plus v2 on 30 maps | RTX 3050 | 4.4 h | v2: 2.9 min per map, BC 0.6 min |
+| 5 test | RTX 3050 | about 17 h | the same rates, 3 seeds x 100 maps |
+
+If step 0 or gate 1 fails, at most 2.9 GPU hours are spent.
+
+**Approvals the user must type (not before the code and the data are ready):** features 1.5 h and training 8 h. The remaining 10.3 training hours do not carry
+over, because the new profile changes the hash of `configs/p6_worldmodel.yaml`. Gates 2 and 3 need up to 8.6 h of the 9.8 evaluation hours left; the test
+needs a new approval. The new validation maps are added as a split in `configs/p6_metadrive.yaml`; `configs/p6_eval.yaml` stays as it is.
+
+## Risks
+
+* **The branches start from perturbed expert drives, not from v2's own driving.** Gate 1 therefore includes the 19 states v2 really got into.
+* Braking is judged over 2 s. A car that stops may be hit later; the closed-loop gates count that.
+* "Always brake" would pass (c). Rule (a), the calm branches and the route completion rules guard against it.
+* The planner still needs 1.0 s per step, five times real time. v3 does not change that and must not be presented as real-time.
+* Simulator truth is used only for labels and for scoring, never as a model input (`tests/test_no_oracle_leak.py`).

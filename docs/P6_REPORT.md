@@ -167,9 +167,15 @@ latent behaviour prior, and adds 440 denser episodes. BC was retrained on the sa
 | 4, test `test_v2` | **Not run**: a failed gate stops the plan. The split is unused |
 
 So a collision head that is right on logged windows was not enough for a planner that is safe in the closed loop. The less the planner
-is tied to the behaviour prior, the worse it drives. Not explained yet; observations, not causes: v2 drives faster than BC (8.7 against
-8.3 m/s on the gate 3 maps), and the cost gives progress 0.5 per metre against at most 1.0 per step for a collision. The gate 1
-checks use logged actions, not the plans the optimiser picks. One planning step takes 1.0 s, five times real time.
+is tied to the behaviour prior, the worse it drives. One planning step takes 1.0 s, five times real time.
+
+**Why (diagnosed afterwards on maps where v2 failed).** The recorded drives were replayed in the simulator and the car really braked. Two
+seconds before 11 incidents, hard braking avoided all 11 within the 2 s of the plan, but the model gave it an incident probability of 0.77 /
+0.53 / 0.68 (training seeds 0 / 1 / 2). It gave its own course, which did end in the incident, 0.16 (seed 0). The model is wrong about actions
+that are rare in its data: hard braking from 5 m/s or more is 0.18% of the training windows (the likely reason, not proven). The
+behaviour-prior weight makes it worse: hard braking costs more than a certain collision. Ten times higher incident weights did not
+fix it (9 incidents instead of 11 on the same 12 maps). Gate 1 scores logged actions and could not show this.
+Details: the last section of `docs/P6_V2_LOG.md`.
 
 ## 7. Engineering notes
 

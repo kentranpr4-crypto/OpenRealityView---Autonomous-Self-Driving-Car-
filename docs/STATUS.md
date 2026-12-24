@@ -11,6 +11,10 @@ Machine: Ubuntu, Python 3.10.12, 16 CPU threads, 15.3 GB RAM, RTX 3050 Laptop 4 
 * **Gate 2 (validation maps 1000-1019, seed 0): PASS as a selection step**, `w_prior` 10, `w_uncertainty` 0: route completion 0.714, incidents 45%. BC on the same maps: 0.815 and 15%. All eight v2 settings are worse than BC; the pure planner (`w_prior` 0) has an incident on every map. A planning step takes 1.0 s (RTX 3050), not real time.
 * **Gate 3 (validation maps 1020-1049, seed 0): FAIL.** v2 0.794 route completion and 40% incidents, BC 0.865 and 17%; the rule allows 10 points more incidents, v2 has 23 more [+3, +43].
 * **Gate 4: NOT_RUN** (a failed gate stops the plan). `test_v2` is unused.
+* **Diagnosis (validation maps where v2 failed; simulator replays, 20 of 20 identical; `scripts/p6_v2_diagnose.py`):** 2 s before 11 incidents, hard braking really avoids all 11 within the 2 s plan, but the model predicts an incident with 0.77 / 0.53 / 0.68 (seeds 0 / 1 / 2); its own course gets 0.16 (seed 0). Ten times the incident weights: 9 incidents instead of 11 on the same 12 maps.
+
+* **Tests (2026-12-24, all of `make smoke` in three parallel parts, 4 threads each): 1952 passed, 3 failed, 3 skipped**, imports and dataset check PASS. The 3 failures are the known stale P3 pins (`tests/test_p3g0_gpu_bundle.py`). Fixed: a training-CLI test left torch at 6 threads instead of 10, which made a later overfit test fail; `tests/conftest.py` now restores the count.
+* **Next: `docs/P6_V3_PLAN.md`** (data with braking from dangerous states). PLAN only: nothing built, trained or approved.
 
 ## P6 world model v2: code and data plan (2026-12-22, CPU only; `docs/P6_V2_PLAN.md`)
 * **Status on 2026-12-22: CODE READY, NOT TRAINED** (trained since, see above). Profile `gpu_v2`: held nav, terminal-absorbing windows, incident sampling, a 5-member cost-head committee, a latent behaviour prior, H_train 10. The p6run1 profiles keep their behaviour; 4 p6run1 checkpoints give bit-identical actions under the old and new code.
