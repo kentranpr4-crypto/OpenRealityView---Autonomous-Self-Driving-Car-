@@ -1,6 +1,6 @@
 # P6 world model v3: teach the model what braking does (plan and rules, written before any v3 code, data or training)
 
-2026-12-24. **Status: step 0 PASS, pilot of step 1 done (results at the end); full collection, training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
+2026-12-24. **Status: steps 0 and 1 PASS, data `p6v5` collected (results at the end); training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
 ESTIMATE are not measured. All rules below are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -125,3 +125,21 @@ whole kinds of branches, among them hard braking 10 steps before. Sampling now c
 * **Full set: 1,851 training and 166 validation branches**, fewer than estimated because 50 drives were dropped. 74% (train) start at 5 m/s or more; 689 of
   them brake hard. Measured rate: 6.4 s per branch with 3 processes, so about 3.5 h; about 3.5 GB. Each process needs about 4.5 GB of memory:
   at most 3 at once (2.9 GB were free at the lowest point).
+
+**Step 1, full set (2026-12-24, CPU and Intel iGPU): PASS.** `runs/p6/data/p6v5`, 2,017 branches, 40,431 frames, 3.4 GB on disk.
+
+* Every planned branch is there, none dropped: 1,851 training (234 maps, 36,969 frames) and 166 validation (21 maps, 3,462 frames), no map in both.
+  Largest nav difference to the clean replay: 0. `check_p6_dataset.py` PASS, 0 errors, 0 warnings. In 3,000 random pictures none is blank; seven branches looked at: correct.
+* **The "go on" rule is met on the rendered data:** hard braking 10 steps before the incident has no incident within 2 s in **219 of 234** training
+  branches (93.6%; rule: 70%) and 21 of 21 validation branches. All 234 end exactly as in the physics-only run.
+
+  | Training branches without an incident within 2 s | 15 steps before | 10 steps | 5 steps |
+  |---|---|---|---|
+  | hard brake (234 each) | 232 | 219 | 178 |
+  | the expert takes over (234) | not collected | 181 | not collected |
+
+* So braking hard is safer than what the expert does 10 steps before (93.6% against 77.4%). The BC label in these states is the expert's action, so BC learns less
+  from them than the world model can.
+* Within 2 s, 240 of the 1,851 training branches and 11 of the 166 validation branches end in an incident. **Gate 1 has few validation incidents from the
+  branches**; the 19 states of v2's own driving add more, and both parts are reported apart as planned.
+* 3 h 12 min with 2 processes. Three processes left only 0.4 GB of memory free, so 2 is the limit on this laptop.

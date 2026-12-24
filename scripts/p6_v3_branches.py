@@ -39,7 +39,7 @@ MIN_STEPS = 20
 NAV_TOLERANCE = 1e-6  # against the step 0 replay in a new engine, not against the recording: p6v4 ran 20 episodes per engine, and the
 # engine's leftovers make later recorded episodes differ a little from a clean replay
 MIN_FREE_GB = 5
-CHUNK = 8  # branches per process (each process needs about 4.5 GB from the start, so at most 3 at once on 15 GB)
+CHUNK = 8  # branches per process (each process needs about 4.5 GB from the start: 2 at once on 15 GB; 3 once left 0.4 GB free)
 
 
 def plan(steps: int, index: int) -> list:
