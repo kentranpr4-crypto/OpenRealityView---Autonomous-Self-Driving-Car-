@@ -97,3 +97,17 @@ verdict. If it fails: no test run; look for the cause of the pure planner's fail
 * **10:05** Gate 3 resumed at 28 of 60 episodes.
 * **10:11** Paused at 32 of 60: the charger had no power and the battery was at 0%. The machine was restarted.
 * **10:19** Resumed on mains power. The health report now shows the battery level.
+* **11:08** **Gate 3 finished: FAIL** (validation maps 1020-1049, training seed 0, 60 episodes, no error; `runs/p6/v2/drive/gate3.json`).
+
+  | Policy | Route completion | Incidents | Collision | Off-road | Arrived |
+  |---|---|---|---|---|---|
+  | BC | 0.865 | 17% (5 of 30) | 17% | 0% | 11 of 30 |
+  | v2, `w_prior` 10, `w_uncertainty` 0 | 0.794 | 40% (12 of 30) | 37% | 3% | 11 of 30 |
+
+  Rule: route completion at least BC - 0.10 (**met**, -0.071) and incidents at most BC + 10 points (**not met**, +23 points). Paired
+  over maps, bootstrap 95% CI: incidents +23 points [+3, +43], route completion -0.071 [-0.137, -0.008]. On 9 maps only v2 has an
+  incident, on 2 only BC. v2 drives faster on average: 8.7 against 8.3 m/s.
+* **Gate 4 is not run**, as the plan says. `test_v2` was never touched and stays unused.
+
+**Shift 3 summary.** World model v2 is finished: better offline (gate 1 passed for three seeds), worse than BC in the closed loop.
+11.3 of 24 evaluation hours and 10.3 of 20 training hours are left.

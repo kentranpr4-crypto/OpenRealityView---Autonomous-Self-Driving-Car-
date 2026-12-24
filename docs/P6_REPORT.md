@@ -153,6 +153,24 @@ list, with acceptance rules fixed in advance: `docs/P6_V2_PLAN.md`.
 
 Each would be accepted on validation seeds against a criterion fixed before touching the test split.
 
+## 6b. World model v2 (2026-12-22 to 24): the offline failures are fixed, the driving is still worse than BC
+
+Plan and rules, written before training: `docs/P6_V2_PLAN.md`. Log: `docs/P6_V2_LOG.md`. Trained and driven on the RTX 3050 laptop.
+v2 removes the nav leak, lets training windows run past an incident, samples incidents more often, uses five cost heads and a
+latent behaviour prior, and adds 440 denser episodes. BC was retrained on the same data.
+
+| Gate | Result |
+|---|---|
+| 1, offline, three training seeds | **PASS.** Collision AUROC on imagined states 0.991-0.992; median P(collision) in the 3 steps before a real collision 0.54-0.70 (p6run1: at most 0.022, on 5 other scenes). One ablation seed without windows past the incident fails: 0.0002 |
+| 2, planner weights, 20 validation maps, seed 0 | Picks behaviour-prior weight 10, no uncertainty penalty: route completion 0.714, incidents 45% (BC 0.815, 15%). With the prior off, every map ends in an incident |
+| 3, that setting on 30 other validation maps, seed 0 | **FAIL.** Route completion 0.794 against 0.865 (allowed), incidents 40% against 17% (23 points more, 95% CI [3, 43]; at most 10 allowed) |
+| 4, test `test_v2` | **Not run**: a failed gate stops the plan. The split is unused |
+
+So a collision head that is right on logged windows was not enough for a planner that is safe in the closed loop. The less the planner
+is tied to the behaviour prior, the worse it drives. Not explained yet; observations, not causes: v2 drives faster than BC (8.7 against
+8.3 m/s on the gate 3 maps), and the cost gives progress 0.5 per metre against at most 1.0 per step for a collision. The gate 1
+checks use logged actions, not the plans the optimiser picks. One planning step takes 1.0 s, five times real time.
+
 ## 7. Engineering notes
 
 * Limitation: checkpoint selection, the λ table and the H3 numbers used the first 256 of 8,908 validation windows, about 2
