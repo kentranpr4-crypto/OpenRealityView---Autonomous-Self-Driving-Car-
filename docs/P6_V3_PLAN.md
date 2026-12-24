@@ -1,6 +1,6 @@
 # P6 world model v3: teach the model what braking does (plan and rules, written before any v3 code, data or training)
 
-2026-12-24. **Status: PLAN, nothing built, nothing approved.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
+2026-12-24. **Status: step 0 PASS, pilot of step 1 done (results at the end); full collection, training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
 ESTIMATE are not measured. All rules below are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -104,3 +104,24 @@ needs a new approval. The new validation maps are added as a split in `configs/p
 * "Always brake" would pass (c). Rule (a), the calm branches and the route completion rules guard against it.
 * The planner still needs 1.0 s per step, five times real time. v3 does not change that and must not be presented as real-time.
 * Simulator truth is used only for labels and for scoring, never as a model input (`tests/test_no_oracle_leak.py`).
+
+## Results
+
+**Step 0 (2026-12-24, CPU): PASS.** `scripts/p6_v3_branches.py replay`, `runs/p6/v3/replay.json`.
+
+* 234 of 284 training drives and **21 of 28 validation drives** (20 needed: close) repeat their incident at the same step. The rest are dropped.
+* Why some differ: p6v4 was recorded with 20 episodes per engine, and an engine keeps something of the episodes before. The first drive of each batch
+  repeats in 18 of 18 cases, later ones in 237 of 294. The replay in a new engine is itself exact: two full runs agree on all 312 drives, and 10
+  drives give the same result with cameras on. So a branch is compared with the clean replay (nav difference must be 0), not with the recording.
+
+**Step 1, pilot (2026-12-24, CPU and Intel iGPU).** 53 training branches in `runs/p6/data/p6v5`: 40, then 13 more because evenly spaced picks had missed
+whole kinds of branches, among them hard braking 10 steps before. Sampling now covers every kind.
+
+* All 53 agree exactly with the replay up to the change of action. `check_p6_dataset.py` PASS. Pictures of six kinds looked at: correct.
+* Through the stub feature cache, the training pack and the window builder: in 53 of 53 branches the first training window acts at the change of action.
+* **The "go on" rule is met.** Hard braking 10 steps before the incident, all 234 drives, physics only: no incident within 2 s in **93.6%** (rule: 70%);
+  96.5% from 5 m/s or more (171 drives), 85.7% when slower (63 drives, mostly a nearly standing car that is hit). Within 4 s: 88.5%.
+* When the expert takes over 10 steps before, 2 of 11 pilot branches still end in an incident within 2 s.
+* **Full set: 1,851 training and 166 validation branches**, fewer than estimated because 50 drives were dropped. 74% (train) start at 5 m/s or more; 689 of
+  them brake hard. Measured rate: 6.4 s per branch with 3 processes, so about 3.5 h; about 3.5 GB. Each process needs about 4.5 GB of memory:
+  at most 3 at once (2.9 GB were free at the lowest point).

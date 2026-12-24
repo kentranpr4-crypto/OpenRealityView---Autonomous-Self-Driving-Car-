@@ -147,11 +147,14 @@ class P6EpisodeWriter:
         self.jpeg_quality = jpeg_quality
         self.scene_dir: Optional[Path] = None
         self.n_frames = 0
+        self.first_frame = 0
         self.bytes = 0
         self.write_s = 0.0
 
-    def begin(self, meta: SceneMetadata) -> Path:
+    def begin(self, meta: SceneMetadata, first_frame: int = 0) -> Path:
+        """``first_frame``: id of the first frame written (> 0 for a scene that starts in the middle of an episode)."""
         self.scene_dir = self.writer.begin_scene(meta, rig_calibration_from_params(self.rig))
+        self.first_frame = int(first_frame)
         self.n_frames = 0
         self.bytes = 0
         self.write_s = 0.0
@@ -161,8 +164,8 @@ class P6EpisodeWriter:
               noise_burst: bool) -> FrameTiming:
         if self.scene_dir is None:
             raise RuntimeError("begin() must be called before frame()")
-        if obs.frame_id != self.n_frames:
-            raise ValueError(f"frames must be written in order: expected {self.n_frames}, got {obs.frame_id}")
+        if obs.frame_id != self.first_frame + self.n_frames:
+            raise ValueError(f"frames must be written in order: expected {self.first_frame + self.n_frames}, got {obs.frame_id}")
         timing = write_frame(self.scene_dir, obs, sup, self.bev, dt_s, noise_sigma, noise_burst, self.jpeg_quality)
         self.n_frames += 1
         self.bytes += timing.bytes
