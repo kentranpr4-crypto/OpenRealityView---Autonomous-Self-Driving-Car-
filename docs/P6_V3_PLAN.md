@@ -208,4 +208,4 @@ The parts, and for diagnosis only (after the gate, not part of any rule) the sam
   are selected, they are the drives in which v2's planner did not see the danger. That makes them hard for any model with the same features.
 
 **Proposal, needs the user's decision and a new plan with its own gate:** let the planner drive on training maps, and take the branches from the incidents it causes itself (the DAgger
-idea). The gate must then use incident drives on new maps, since these 19 have now been looked at twice.
+idea). The gate must then use incident drives on new maps, since these 19 have now been looked at twice. Written on the user's request: `docs/P6_V4_PLAN.md`.

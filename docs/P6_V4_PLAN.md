@@ -1,0 +1,127 @@
+# P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
+
+2026-12-25. **Status: PLAN ONLY. Nothing is built, driven or trained; the user has not approved any GPU time for it.** Follows gate 1 of
+`docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
+
+## The problem, in one table
+
+`wm_v3_s0`: does it order own course, hard and gentle braking correctly, 2 s and 1 s before an incident? (1 is perfect, 0.5 is guessing)
+
+| States | AUROC | Maps seen in training? | Who drove into the state? | Traffic density |
+|---|---|---|---|---|
+| p6v5 training branches (234 maps) | 0.904 | yes | expert with disturbances | 0.2 |
+| p6v5 validation branches (21 maps) | 0.768 | no | expert with disturbances | 0.2 |
+| 19 incident drives of v2 | 0.522 | no | v2's planner | 0.1 |
+
+The model can fit the lesson but does not carry it over. Between the first and the last row **three things change at once**: the maps, the driver and the
+traffic density. So "the planner gets into states the data does not contain" is a guess so far. Step 0 tests it before most of the money is spent.
+
+**Hypothesis.** The planner drives into dangerous states that a disturbed expert does not reach. With branches from the planner's own incidents in the training set
+(the DAgger idea: collect data where the learned policy goes, label it with the expert) the model orders the choices correctly there too, and the planner has fewer incidents.
+**It is false** if step 0 shows no effect of the driver, or if gate 1 fails.
+
+## What changes
+
+**Data `p6v6` only.** `wm_v3_s0` drives on training maps. For every incident it causes, the scene is replayed and recorded with cameras as in p6v5:
+
+| From each incident drive | Recorded |
+|---|---|
+| 15, 10 and 5 steps before the incident | hard brake; and in turn gentle brake, or brake with steering to the left or right |
+| 10 steps before | the expert takes over |
+| one calm state, at least 25 steps before | hard brake |
+| **new:** the last 30 steps up to the incident | the planner's own course, as it was driven |
+
+In all of them the expert's action is recorded as the label. The planner drives with `w_prior` 3 on three of four maps and 10 on the fourth (`w_uncertainty` 0): with 3, v2 had an
+incident on 85% of the maps, nearly always a collision, and 10 is the setting v2 was judged with. `w_prior` 0 is not used: 95% of its drives simply leave the road.
+
+**Nothing else changes:** architecture, 20,000 steps, incident sampling, class weights, history of 2 frames, seeds. The training set is `pack_v3` plus p6v6; the profile stays
+`gpu_v3`, so `configs/p6_worldmodel.yaml` is not edited. Planner cost: the grid of v3 (`w_prior` {3, 10} x incident weight {3, 10}).
+Optical flow stays out, so that only one thing changes.
+
+## Maps
+
+| Maps (all density 0.2) | Use | State |
+|---|---|---|
+| 40 of the 234 training maps of p6v5 (4000-4399) | step 0, then training | the model was trained on them |
+| 4500-4699 | more training drives | unused |
+| 6100-6199 | states for gate 1 | unused |
+| 6000-6019, 6020-6069 | gates 2 and 3, as reserved in v3 | unused |
+| 5000-5099 (`test_v2`) | gate 4, once | unused |
+
+The 19 drives of v2 have been looked at twice. They are still reported, but no longer decide anything.
+
+## Steps and gates
+
+**Step 0: is it the driver? (about 1.5 GPU hours ESTIMATE, then the decision.)** `wm_v3_s0` drives on 40 maps it was **trained on**. Every incident drive is replayed without
+cameras and the car really brakes, as in the diagnosis of v2. Map and density are then the same as in the first row above, only the driver differs. AUROC (b) on these states:
+
+| Result | Meaning | Next |
+|---|---|---|
+| below 0.85 | the planner's states are harder, even on known maps | go on with step 1 |
+| 0.85 or more | the driver is not the cause; new maps or density are | **stop this plan.** The better data is then more maps with p6v5's method, which needs no GPU driving |
+
+At least 20 incident drives are needed; with fewer, add maps from the same list, up to 60. Reported next to it: the same maps' p6v5 branches, and `wm_v2` seeds 0, 1 and 2 on the same states.
+*Known weakness:* the drives are selected, they are the ones in which v3 did not see the danger, so v3 looks worse here than it is in general. The v2 seeds did not
+drive and show how much of the effect is selection.
+
+**Step 1: collect.** Drive on until there are 100 training incident drives (cap: 6 GPU hours with step 0), then record the branches (CPU and iGPU, 2 processes).
+*Go on* with at least 80 drives that replay exactly (nav difference 0), `check_p6_dataset.py` PASS, and hard braking 10 steps before free of incidents in at least 70% of the branches.
+Then the drives for gate 1: maps from 6100 on, until 40 incident drives (cap 2.5 GPU hours); at least 30 are needed. They never enter a training or validation pack.
+
+**Step 2: train seed 0 only, then gate 1 (offline, CPU).** All must hold for `wm_v4_s0`:
+
+| | Measure | States | Rule | v3 seed 0 |
+|---|---|---|---|---|
+| a | v2's gate 1 | as before | still passes | passes |
+| b | AUROC over own course, hard and gentle braking, 2 s and 1 s before | planner drives from 6100 on | >= **0.80** | 0.52 on v2's drives |
+| c | 2 s before, where hard braking is safe: own course scored riskier | the same | >= **80%** of states | 5 of 19 on v2's drives |
+| d | 1 s before: own course gets at least 0.3 | the same | >= **70%** of states | 6 of 19 on v2's drives |
+| e | AUROC as in b | p6v5 validation branches | not below **0.75** | 0.768 |
+
+(b) to (d) keep the thresholds of v3 but are now decided by the hard states alone, without pooling them with easier ones. (e) guards against forgetting. Also reported: a bootstrap interval over
+maps, and `wm_v3_s0` on the same states. That last comparison favours v4, because these are v3's own failures, so an improvement over v3 is **not** a success by itself.
+
+Pass: train seeds 1 and 2 and BC seeds 0-2 on the same data. Fail: stop.
+
+**Steps 3 to 5: gates 2, 3 and 4** exactly as in `docs/P6_V3_PLAN.md`: planner weights on maps 6000-6019, confirmation against the new BC on 6020-6069, `test_v2` once and only after asking the user.
+These are the real test: there v4 drives itself, and nothing is selected.
+
+## Cost
+
+| Step | Where | Time | Basis |
+|---|---|---|---|
+| Code and tests | CPU | no GPU | small changes to `p6_v2_diagnose.py`, `p6_v3_branches.py`, `p6_v3_gate.py`; new split names |
+| 0 drive on 40 maps | RTX 3050 | 1.5 h ESTIMATE | v2: 2.0 min per map with `w_prior` 3, 3.0 min with 10 |
+| 1 the other training drives | RTX 3050 | 3.5 h ESTIMATE | about 3 min per incident at v2's rates; v3 may differ |
+| 1 drives for gate 1 | RTX 3050 | 2.0 h ESTIMATE | the same |
+| 1 about 900 branches | CPU + iGPU | 1.4 h, 1.5 GB, ESTIMATE | p6v5: 5.7 s per branch with 2 processes; 17 GB are free |
+| 2 features | RTX 3050 | 0.4 h ESTIMATE | p6v5: 41 min for 40,431 frames |
+| 2 seed 0, then the decision | RTX 3050 | 1.9 h | v3 |
+| **Up to gate 1** | | **about 9.3 GPU hours, 11 h in all** | step 0 decides after 1.5 h |
+| after a pass: seeds 1, 2 and BC x 3 | RTX 3050 | 4.4 h | v2 |
+| gates 2 and 3 | RTX 3050 | up to 8.6 h | v3 plan |
+| gate 4 | RTX 3050 | about 17 h | v3 plan |
+
+Everything can stop and continue in shifts: finished drives, branches and training checkpoints are kept.
+
+**Approvals.** Still open under the present ones: 9.8 h evaluation, 6.1 h training, 0.8 h features. That covers everything up to gate 1 (8.5, 1.9 and 0.4 h at most by the caps and estimates above).
+But they were typed for evaluation and for v3, and driving to collect data is neither. **So no GPU work starts before the user agrees to use them for v4.** Seeds 1 and 2 with BC do not fit fully
+(6.3 h needed, 6.1 h left), and gates 2 and 3 do not fit either: new approvals after gate 1.
+
+## Risks
+
+* **It may not work.** From 0.52 to 0.80 is a long way, and one round of the planner's own data may not be enough.
+* The new data is only about a tenth of the training windows and 20,000 steps show each window about once. If the model does not even fit p6v6 (checked with
+  `scripts/p6_v3_fit_check.py` after the gate), the sampling is the first suspect, not the idea.
+* v4 will drive differently from v3 and may find new kinds of mistakes. Only gates 2 and 3 can show that.
+* New maps and planner drives come together in p6v6. A success shows that the package works, step 0 says how much the driver matters.
+* The replay must repeat the planner's drive exactly. It did in 20 of 20 of v2's drives, each in a new engine; drives that do not are dropped.
+* Incident counts from the collection are not a result: the maps are training maps and `w_prior` 3 is chosen to fail often.
+* Simulator truth is used for labels and scoring only, never as a model input. `tests/test_no_oracle_leak.py` stays unchanged and green.
+* The planner still needs about 1.0 s per step, five times real time, and must not be presented as real-time.
+
+## If gate 1 fails
+
+Then two rounds of better data did not teach this model what its actions lead to, and there is **no third round of the same kind**. The result is written up as it is: a world model that predicts
+well offline and drives worse than imitation, with the cause narrowed down step by step. The next idea is then the input: optical flow (`docs/P6_FLOW_PLAN.md`, whose probe
+passed) or a longer history, because two frames at 5 Hz carry little about how fast things approach.
