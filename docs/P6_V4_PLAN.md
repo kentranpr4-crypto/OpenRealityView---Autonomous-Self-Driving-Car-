@@ -1,6 +1,6 @@
 # P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
 
-2026-12-25. **Status: step 0 approved by the user and started; everything after it NOT_RUN.** Follows gate 1 of
+2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); everything after it NOT_RUN.** Follows gate 1 of
 `docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -136,3 +136,29 @@ The user agreed on 2026-12-25 to step 0 on this machine and set no limit on the 
 * Hard **and** gentle braking are tried in every state; p6v5 has gentle braking in a third of its states. So the AUROC is also given for hard braking alone, where both sets are built
   alike. That number is reported; the rule uses the one with both.
 * A drive counts if its incident comes after at least 20 steps and its replay is exact (same step, same ending, nav difference 0).
+
+## Step 0, result (2026-12-25): GO ON
+
+40 maps, 31 incident drives (26 collisions with a vehicle, 5 off the road), **31 of 31 replays exact**, 1.54 GPU hours. Data: `runs/p6/v4/step0/step0.json`.
+
+AUROC over own course, hard and gentle braking, 2 s and 1 s before the incident, with the 95% bootstrap interval over maps:
+
+| Model | Planner's states | p6v5 branches, same maps | Planner's states, hard brake only | p6v5, hard brake only |
+|---|---|---|---|---|
+| `wm_v3_s0` (drove; decides) | **0.638** [0.55, 0.71] | 0.880 [0.80, 0.94] | 0.553 [0.43, 0.66] | 0.892 [0.81, 0.96] |
+| `wm_v2` seed 0 | 0.518 [0.42, 0.59] | 0.634 [0.55, 0.71] | 0.358 [0.25, 0.45] | 0.594 [0.50, 0.69] |
+| `wm_v2` seed 1 | 0.565 [0.46, 0.66] | 0.792 [0.70, 0.87] | 0.437 [0.33, 0.54] | 0.792 [0.70, 0.88] |
+| `wm_v2` seed 2 | 0.541 [0.43, 0.64] | 0.723 [0.61, 0.81] | 0.454 [0.33, 0.57] | 0.739 [0.64, 0.83] |
+
+0.638 is below the limit of 0.85, so by the rule the plan goes on with step 1.
+
+* **Same maps, same density, other driver: the model gets much worse.** The two intervals of `wm_v3_s0` do not overlap. The different share of gentle braking does not explain it: with hard braking alone the gap is larger.
+* **Selection is probably not the whole explanation.** The v2 seeds did not drive here and also lose 0.12 to 0.23 (v3 loses 0.24). They are related models and may share blind spots, so this is a sign and not a proof.
+* **Both kinds of mistake are there** (`wm_v3_s0`, incident means a prediction of at least 0.3): its own course, which ends in an incident every time, is recognised in 16 of 31 states 2 s before and in
+  16 of 31 states 1 s before. Safe hard braking is wrongly called an incident in 21 of 31 states 2 s before and in 10 of 22 states 1 s before.
+* **Braking really helps:** hard braking 2 s before avoids the incident within the 2 s plan in 31 of 31 states, gentle braking in 29 of 31; 1 s before in 22 and 16 of 31. So the recordings of step 1
+  will contain the contrast the model has to learn (its rule asks for 70%).
+* **What it does not show:** that training on such states repairs the model. That is gate 1. It also does not say that the maps play no part: on unseen maps v3 was already lower on p6v5's own branches (0.768).
+* 31 incidents on 40 maps is not a driving result: these are training maps, and `w_prior` 3 is chosen to fail often.
+
+**What step 1 costs at the measured rate** (20 incident drives per GPU hour), ESTIMATE: 69 more training drives 3.4 h and 40 drives for gate 1 2.0 h.
