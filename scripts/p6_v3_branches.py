@@ -148,11 +148,12 @@ def collect_one(job: dict, state: dict) -> dict:
         if problem:
             raise SystemExit(f"renderer refused: {problem}")
         writer = P6EpisodeWriter(out, BevGridSpec.from_yaml(REPO / "configs/bev.yaml"), env.rig)
-        held = held_action(job["action"], actions[t_change][0])
+        own = job["action"] == "own_course"  # v4: the recorded drive itself, up to its incident
+        held = None if own else held_action(job["action"], actions[t_change][0])
         scene_dir, reason, within, info, done = None, "branch_end", None, {}, False
-        for t in range(t_change + TOTAL):
-            before = t < t_change
-            if t <= t_change:
+        for t in range(job["steps"] if own else t_change + TOTAL):
+            before = own or t < t_change
+            if own or t <= t_change:
                 err = max(err, nav_error(obs, navs[t]))
                 if err > NAV_TOLERANCE:
                     if scene_dir is not None:
@@ -170,6 +171,10 @@ def collect_one(job: dict, state: dict) -> dict:
                 reason = info["terminal_reason"]
                 within = t - t_change + 1
                 break
+        if own and (reason, within) != (job["reason"], job["steps"] - t_change):
+            if scene_dir is not None:
+                _discard_scene(out, scene_dir)
+            return {"scene_id": sid, "status": "dropped", "nav_error": err, "wall_s": time.time() - t0}
         incident = reason in INCIDENTS
         row = {"scene_id": sid, "status": "written", "source": job["scene"], "split": job["split"], "seed": job["seed"], "t": t_change,
                "kind": job["kind"], "action": job["action"], "frames": writer.n_frames if render else 0, "reason": reason, "steps_after_change": within,
@@ -193,16 +198,16 @@ def worker(kind: str, path: str) -> int:
     return 0
 
 
-def run(kind: str, jobs: list, processes: int, chunk: int) -> list:
+def run(kind: str, jobs: list, processes: int, chunk: int, script: str = __file__, work: Path = WORK) -> list:
     """Run the jobs in worker processes of ``chunk`` jobs each; returns their rows. A failed worker is reported, not hidden."""
-    tmp = WORK / "jobs"
+    tmp = work / "jobs"
     tmp.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS="2", CUDA_VISIBLE_DEVICES="")
 
     def one(i):
         f = tmp / f"{kind}_{i:04d}.json"
         f.write_text(json.dumps(jobs[i:i + chunk]))
-        p = subprocess.run([sys.executable, __file__, "worker", kind, str(f)], cwd=REPO, env=env, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, script, "worker", kind, str(f)], cwd=REPO, env=env, capture_output=True, text=True)
         (tmp / f"{kind}_{i:04d}.log").write_text(p.stdout + p.stderr)
         rows = [json.loads(line[4:]) for line in p.stdout.splitlines() if line.startswith("ROW ")]
         print(f"[{time.strftime('%T')}] {kind} {i + len(rows)}/{len(jobs)}" + ("" if p.returncode == 0 else f" FAILED (exit {p.returncode}), see {f.with_suffix('.log')}"), flush=True)

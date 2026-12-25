@@ -1,6 +1,6 @@
 # P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
 
-2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); everything after it NOT_RUN.** Follows gate 1 of
+2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); step 1 approved by the user and started; everything after it NOT_RUN.** Follows gate 1 of
 `docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -162,3 +162,14 @@ AUROC over own course, hard and gentle braking, 2 s and 1 s before the incident,
 * 31 incidents on 40 maps is not a driving result: these are training maps, and `w_prior` 3 is chosen to fail often.
 
 **What step 1 costs at the measured rate** (20 incident drives per GPU hour), ESTIMATE: 69 more training drives 3.4 h and 40 drives for gate 1 2.0 h.
+
+## How step 1 is run (written 2026-12-25, before its first drive)
+
+The user agreed on 2026-12-25 to step 1 on this machine, about 5.4 GPU hours of the present evaluation approval (8.3 h left).
+
+* `scripts/p6_v4_collect.py`: `drive` (RTX 3050), `record` (CPU and iGPU, may run beside the drives), `finish` (rest of the branches, manifest, check, verdict). Maps from `configs/p6_metadrive_v6.yaml`,
+  whose environment is the one of p6v4 and p6v5.
+* Training drives: the 31 of step 0, then maps from 4500 upwards until there are 100. Gate 1: maps from 6100 upwards until 40. In both, every fourth map uses `w_prior` 10. The driver is `wm_v3_s0` in both.
+* A drive that does not replay exactly is dropped. Each incident drive gives the branches of p6v5's plan and one scene with the planner's own last 30 frames, which must end in the same incident at the same step.
+* The scenes are named `p6_train_SEED_wmv3_...`, because p6v5 already has branches of the maps of step 0. p6v6 has no validation part.
+* The drives for gate 1 are only replayed without cameras, with real braking, as in step 0. They are never written as a dataset.

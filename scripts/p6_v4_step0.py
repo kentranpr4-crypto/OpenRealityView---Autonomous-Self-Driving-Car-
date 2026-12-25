@@ -43,6 +43,7 @@ DRIVER = REPO / "runs/p6/v3/runs/wm_v3_s0/checkpoints/best.pt"
 MODELS = {"wm_v3_s0": DRIVER, **{f"wm_v2_s{i}": REPO / f"runs/p6/v2/runs/wm_v2_s{i}/checkpoints/best.pt" for i in range(3)}}
 MAPS, MAX_MAPS, MIN_DRIVES, LIMIT = 40, 60, 20, 0.85
 BACK = {"pre10": 10, "pre5": 5}  # steps before the incident
+SPLIT = "train"  # in the names of the episode files; scripts/p6_v4_collect.py also uses branch_one for "gate1"
 
 
 def maps() -> list:
@@ -53,7 +54,7 @@ def maps() -> list:
 
 
 def episode(seed: int) -> dict | None:
-    f = OUT / f"drive/episodes/train_{seed}_wm.json"
+    f = OUT / f"drive/episodes/{SPLIT}_{seed}_wm.json"
     return json.loads(f.read_text()) if f.is_file() and (OUT / f"record_{seed}.npz").is_file() else None
 
 
