@@ -1,6 +1,6 @@
 # P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
 
-2026-12-25. **Status: PLAN ONLY. Nothing is built, driven or trained; the user has not approved any GPU time for it.** Follows gate 1 of
+2026-12-25. **Status: step 0 approved by the user and started; everything after it NOT_RUN.** Follows gate 1 of
 `docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -90,7 +90,7 @@ These are the real test: there v4 drives itself, and nothing is selected.
 
 | Step | Where | Time | Basis |
 |---|---|---|---|
-| Code and tests | CPU | no GPU | small changes to `p6_v2_diagnose.py`, `p6_v3_branches.py`, `p6_v3_gate.py`; new split names |
+| Code and tests | CPU | no GPU | `scripts/p6_v4_step0.py` for step 0; later small changes to `p6_v3_branches.py` and `p6_v3_gate.py` |
 | 0 drive on 40 maps | RTX 3050 | 1.5 h ESTIMATE | v2: 2.0 min per map with `w_prior` 3, 3.0 min with 10 |
 | 1 the other training drives | RTX 3050 | 3.5 h ESTIMATE | about 3 min per incident at v2's rates; v3 may differ |
 | 1 drives for gate 1 | RTX 3050 | 2.0 h ESTIMATE | the same |
@@ -125,3 +125,14 @@ But they were typed for evaluation and for v3, and driving to collect data is ne
 Then two rounds of better data did not teach this model what its actions lead to, and there is **no third round of the same kind**. The result is written up as it is: a world model that predicts
 well offline and drives worse than imitation, with the cause narrowed down step by step. The next idea is then the input: optical flow (`docs/P6_FLOW_PLAN.md`, whose probe
 passed) or a longer history, because two frames at 5 Hz carry little about how fast things approach.
+
+## How step 0 is run (written 2026-12-25, before the first drive)
+
+The user agreed on 2026-12-25 to step 0 on this machine and set no limit on the GPU hours here. The approval file still carries its own limit (9.8 h left), which step 0 respects.
+
+* `scripts/p6_v4_step0.py run`. The maps are 60 of the 234 in a fixed random order (seed 0); 40 are driven, more only while there are fewer than 20 incidents.
+* The maps come from the collection config of p6v4 and are **not** added to the evaluation splits: `tests/test_p6_v2.py` forbids that, rightly.
+* Braking holds the steering of the moment, as in p6v5. The diagnosis of v2 braked with the wheel straight, which was a fourth difference between the rows of the table above.
+* Hard **and** gentle braking are tried in every state; p6v5 has gentle braking in a third of its states. So the AUROC is also given for hard braking alone, where both sets are built
+  alike. That number is reported; the rule uses the one with both.
+* A drive counts if its incident comes after at least 20 steps and its replay is exact (same step, same ending, nav difference 0).
