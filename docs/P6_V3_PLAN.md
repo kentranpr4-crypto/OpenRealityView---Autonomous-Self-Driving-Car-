@@ -178,3 +178,34 @@ training steps with `gpu_v3` and the gate script ran through without an error (p
 * Features of all 2,017 branches: 41 min. Combined pack `pack_v3`: 3,507 scenes, 279,259 frames (`pack_v2` plus p6v5).
 * `wm_v3_s0` stopped as planned at step 6,559 of 20,000 (0.63 GPU hours used) and resumes from there; the checkpoint loads, is finite and holds the optimiser
   state. The charger was off from about 20:00 for a few minutes. Next: `bash scripts/p6_v3_local_queue.sh start [HH:MM]`, about 1 h 20 min to gate 1 (ESTIMATE).
+
+**Step 2, result (2026-12-25): GATE 1 FAILS. The run stops here, as the plan says.** `wm_v3_s0` finished its 20,000 steps at 11:37 (1.90 GPU hours in two shifts;
+with the features 2.59 hours). Best checkpoint: step 18,000. Seeds 1 and 2, BC, and gates 2 to 4: NOT_RUN.
+
+| | Rule | v3 seed 0 | v2 seeds 0 / 1 / 2 | |
+|---|---|---|---|---|
+| (a) v2's gate 1 | pass | AUROC 0.993, median 0.83, throttle sign right | pass | PASS |
+| (b) AUROC, pooled | >= 0.80 | **0.649** | 0.46 / 0.60 / 0.53 | FAIL |
+| (c) own course riskier, pooled | >= 80% | **23 of 40** (57.5%) | 11 / 20 / 12 | FAIL |
+| (d) danger seen, pooled | >= 70% | **25 of 40** (62.5%) | 23 / 26 / 25 | FAIL |
+
+The parts, and for diagnosis only (after the gate, not part of any rule) the same measures on the **training** branches (`scripts/p6_v3_fit_check.py`):
+
+| | (b) AUROC | (c) | (d) |
+|---|---|---|---|
+| v3, training branches (234 maps) | 0.904 | 209 of 219 | 231 of 234 |
+| v3, validation branches (21 maps) | 0.768 | 18 of 21 | 19 of 21 |
+| v3, v2's 19 incident drives | 0.522 | 5 of 19 | 6 of 19 |
+| v2 seed 0, training branches | 0.669 | 125 of 219 | 229 of 234 |
+
+* **By its own rule the hypothesis of this plan is false:** this data alone does not make the order of the choices right.
+* The gain over v2 is not certain. Difference in pooled AUROC, bootstrap over the 40 maps, 1,000 draws: +0.19 [0.13, 0.26], +0.05 [-0.02, 0.11] and +0.12 [0.03, 0.20]
+  against v2 seeds 0, 1 and 2. v3 has one seed only. On the validation branches v3 equals v2 seed 1 (0.77).
+* The model fits the lesson on the maps it was trained on, loses part of it on new maps, and nearly all of it in the states v2 drove itself into, where an AUROC of
+  0.52 is chance. So it **can** represent the lesson with the present history and loss; what is missing is that it carries over. This makes the suspects of step 2 (sampling with
+  class weight 10, 2-frame history) less likely as the first cause, but does not exclude them: a fit on 234 maps can also be memory.
+* A likely reason, NOT tested: every branch starts from an expert drive with noise, none from the driving of a world-model planner. A second one, also not tested: the 19 drives
+  are selected, they are the drives in which v2's planner did not see the danger. That makes them hard for any model with the same features.
+
+**Proposal, needs the user's decision and a new plan with its own gate:** let the planner drive on training maps, and take the branches from the incidents it causes itself (the DAgger
+idea). The gate must then use incident drives on new maps, since these 19 have now been looked at twice.
