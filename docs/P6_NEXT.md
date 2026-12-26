@@ -27,7 +27,7 @@ Branch `feat/p6-jepa-world-model`. Nothing is committed. The pre-existing uncomm
 
 * Packed and verified on the external drive (22:46): `p6all.tar` 10.6 GB (sha256 a541ec16...), `hf_cache.tar` 88 MB
   (9baedaf5...); bundle `runs/p6/bundle/OpenRealityView_P6_Closed.tar.gz` (1abfcc43..., sha256 -c OK).
-* Upload to vast.ai instance 66808258 (mainland China, 156.229.167.217:30367) was far too slow: ping ~226 ms, total
+* Upload to the rented vast.ai box (mainland China) was far too slow: ping ~226 ms, total
   upload ~1.8 Mbit/s over Wi-Fi (about 13-50 h for 10.6 GB); the host side has 3.5 Gbps, so the Vietnam -> mainland
   China route is the bottleneck. rsync stopped by the user's decision; resumable with the same `rsync -avP --partial`.
 * Next time: rent in Singapore / Hong Kong / Japan / Taiwan (avoid mainland China), test the speed with a small file
