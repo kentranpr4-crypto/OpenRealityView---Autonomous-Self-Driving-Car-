@@ -3,7 +3,7 @@
 Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel-view synthesis research
 
 > **Status: research prototype.** Simulator and synthetic data only. P6 trained world models and driving policies on a rented
-> GPU (MetaDrive data, section below); the reconstruction and novel-view track (P3/P4) is still untrained.
+> GPU and a laptop GPU (MetaDrive data, section below); the reconstruction and novel-view track (P3/P4) is still untrained.
 > This is an independent research implementation. It is **not** Tesla's system, code, or training process, and it is not affiliated with Tesla.
 
 | Label | Meaning in this repository |
@@ -19,6 +19,18 @@ Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel
 
 ## P6: a camera-only JEPA world model for driving (December 2026)
 
+**Result: the world-model planner does not beat imitation.** Four versions, each stopped by a rule fixed beforehand, each failure traced with a measurement.
+Start here: [`docs/P6_FINAL_REPORT.md`](docs/P6_FINAL_REPORT.md).
+
+| Version | Stopped at | Key number | Cause found |
+|---|---|---|---|
+| v1 | test, 10 held-out maps | stands still: median route completion 0.008, imitation 0.471 | training leaked the future speed |
+| v2 | driving, 30 validation maps | incidents on 40% of the maps, imitation 17% | expects a crash from hard braking, which really avoided 11 of 11 incidents |
+| v3 | offline gate | AUROC 0.649, 0.80 needed | right on known maps, chance in the states a planner drives into |
+| v4 | offline gate | AUROC 0.755, 0.80 needed | sees its own dangers, still calls safe braking an incident |
+
+v3 and v4 were tested on different states, so their numbers are not comparable. Neither had a driving test. The rest of this section describes v1.
+
 Six surround cameras → frozen DINOv2-S tokens → an action-conditioned JEPA world model with learned collision,
 off-road and progress costs → a CEM planner, against behaviour cloning on the same tokens. MetaDrive simulator,
 1,070 recorded scenes, a 25-stage gated plan (19 training runs) on a rented RTX 4090 (8.6 of 20 approved GPU-h).
@@ -33,7 +45,7 @@ off-road and progress costs → a CEM planner, against behaviour cloning on the 
 * **The world-model planner failed, and the report explains why.** Training leaked the future ego speed into the
   predictor through the nav input, which inverted the throttle-progress relation, so the planner braked. Without the
   leak, it floors the throttle: the collision head is near-blind (0.2% of its training labels were positive) and the
-  planner picks actions the data barely covers. Full write-up: [`docs/P6_REPORT.md`](docs/P6_REPORT.md).
+  planner picks actions the data barely covers. Full write-up of v1: [`docs/P6_REPORT.md`](docs/P6_REPORT.md).
 * **JEPA Drive showcase** (`frontend/showcase.html`): an in-car style replay of what each world model plans, frame by
   frame, over the six camera inputs, with the closed-loop tables and the diagnosis charts. Build:
   `.venv/bin/python scripts/p6_export_showcase.py && (cd frontend && npm run build)`.

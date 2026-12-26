@@ -1,6 +1,6 @@
 # P6 world model v3: teach the model what braking does (plan and rules, written before any v3 code, data or training)
 
-2026-12-24. **Status: steps 0 and 1 PASS, data `p6v5` collected, step 2 prepared (results at the end); training and driving NOT_RUN, no GPU approval yet.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
+2026-12-24. **Status: steps 0 and 1 PASS, data `p6v5` collected, step 2 done and GATE 1 FAILED on 2026-12-25 (results at the end); other seeds, BC and driving NOT_RUN.** Follows the diagnosis at the end of `docs/P6_V2_LOG.md`. Numbers marked
 ESTIMATE are not measured. All rules below are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table

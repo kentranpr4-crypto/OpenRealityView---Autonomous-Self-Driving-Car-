@@ -1,5 +1,7 @@
 # P6 report: a camera-only JEPA world model for driving, and why its planner failed
 
+> This is the report of the first version, `p6run1`, with a section on v2. The whole project, v1 to v4: [`P6_FINAL_REPORT.md`](P6_FINAL_REPORT.md).
+
 Run `p6run1` (December 2026). Simulator data only (MetaDrive 0.4.3). Every number below comes from a run artifact;
 the source is named in each section. Spec and pre-registered hypotheses: `docs/P6_SPEC.md`. Day-to-day status:
 `docs/STATUS.md`. Interactive results: `frontend/showcase.html` (data from `scripts/p6_export_showcase.py`).
