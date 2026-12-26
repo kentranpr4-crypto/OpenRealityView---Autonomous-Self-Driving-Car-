@@ -1,7 +1,7 @@
 # P6 next step: optical flow as an input of the world model
 
 **Status: steps 2-4 SAVED FOR LATER (asked by the user on 2026-12-23), only after the v2 gates (`docs/P6_V2_PLAN.md`) have a
-result. Step 1, the offline CPU probe, runs while v2 is driving; it touches nothing of v2.** This file does not change v2: its configs, gates and test split stay as they are.
+result. Step 1, the offline CPU probe, runs while v2 is driving; it touches nothing of v2.** Step 1b (2026-12-26, after gate 1 of v4 failed) is at the end. This file does not change v2: its configs, gates and test split stay as they are.
 
 ## Why it could help
 
@@ -65,3 +65,35 @@ of 2 seeds; `runs/p6/flow/probe.json`. Average precision (AP), differences with 
   input alone will not fix it. Settle that before spending GPU time on step 2.
 * **Settled on 2026-12-24 (last section of `docs/P6_V2_LOG.md`):** the model wrongly predicts that hard braking causes an incident, probably because
   its data has almost no hard braking. Flow does not add that data. Order: data with braking and evasion first (`docs/P6_V3_PLAN.md`), flow after.
+
+## Step 1b: does flow or a longer history tell whether braking is enough? (rule written 2026-12-26, before any probe of it was trained)
+
+Gate 1 of `docs/P6_V4_PLAN.md` failed because the model still calls safe braking an incident. The guess is that two frames do not show distance and closing speed well enough.
+Step 1 does not answer this: it asked whether a crash is coming, not whether an action avoids it. This probe asks exactly that. CPU only, no world model is trained, no GPU. The user agreed on 2026-12-26.
+
+* **States:** 3, 2 and 1 s before the incident of 355 drives (255 of p6v4 with the branches of p6v5, 100 of the planner in p6v6). Every arm sees the same frames, those of the recorded drive up to the state.
+* **Question (primary score):** the car now brakes hard, brakes gently, or brakes and steers (the branches): is there an incident within 2 s? About 2,130 branches, 261 with an incident. AUROC, out of fold.
+* **Action input:** steering, throttle and whether they are held. The future of the drive is not given: its length would give the answer away.
+* **More training rows:** frames of the recorded drives themselves with their own action, up to 5 s before the incident. They get half of the loss and are not part of the primary score.
+* **5-fold cross-validation by map**, because p6v5 and p6v6 share maps. 3 seeds, mean score. Bootstrap over maps. Network, optimiser and number of steps are those of step 1; nothing is tuned on the result.
+* Branches of p6v5 whose replay differs from the recorded drive by more than 0.05 in the nav vector are dropped, for all arms alike.
+
+| Arm | Images | Every arm also gets |
+|---|---|---|
+| N | none | nav and ego speed of 5 frames, the action |
+| A | tokens of 2 frames, as the model has today | same |
+| B | A + flow between the two | same |
+| C | A + flow of another state (control) | same |
+| H | tokens of 5 frames (0.8 s) | same |
+| K | as H, the 3 older frames from another state (control) | same |
+
+**Rule.** Two ideas are tested, so the intervals are 97.5%.
+
+* Flow PASSES if B - A >= +0.03 with its interval above 0, and B - C has its interval above 0.
+* History PASSES if H - A >= +0.03 with its interval above 0, and H - K has its interval above 0.
+* One passes: a plan for a world model with that input may follow, after asking the user. Both: the one with the larger gain first. **Neither: no GPU time for either.**
+
+Reported, not decisive: only 1 s before; only p6v6; the level of A. The trained world models are scored on braking alone as well. If A is clearly better than they are, the two frames
+do hold the answer and the loss is in how the world model is trained, not in its input.
+
+*Weak points, known before:* a pass shows information in the input, not better driving. The states come from drives that ended in an incident. 261 incidents are few for tokens of 384 numbers, so a small real gain can be missed.
