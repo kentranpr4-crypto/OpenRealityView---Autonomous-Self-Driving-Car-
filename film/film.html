@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OpenRealityView, the film</title>
+<style>
+:root{--bg:#0a0b0d;--ink:#f4efe6;--soft:#b9b3a7;--gold:#cdaa6d;--safe:#4a9fd8;--risk:#e0604c}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Lato,sans-serif;-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0;visibility:hidden}
+canvas.shot{position:absolute;left:0;top:0;filter:saturate(.62) contrast(1.12) brightness(.8) sepia(.1)}
+.shade{position:absolute;inset:0}
+.bar{position:absolute;left:0;width:1920px;height:112px;background:var(--bg);z-index:5}
+.over{position:absolute;z-index:6}
+.serif{font-family:"EB Garamond",serif;font-weight:400;font-feature-settings:"liga","kern"}
+.eyebrow{font-size:19px;font-weight:400;color:var(--gold);letter-spacing:.06em}
+h1{font-family:"EB Garamond",serif;font-weight:400;font-size:92px;line-height:1.04;letter-spacing:-.01em;margin-top:14px}
+p{font-size:27px;line-height:1.5;font-weight:300;color:var(--ink);margin-top:22px}
+.note{font-size:18px;color:var(--soft);font-weight:400;letter-spacing:.01em}
+.hair{position:absolute;height:1px;background:var(--gold)}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.cap{position:absolute;left:130px;width:760px}
+</style></head><body>
+<div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div>
+<div id="stage"></div>
+<script src="../runs/film/data.js"></script>
+<script>
+const FPS=25, F=window.FILM, SRC='../runs/film/';
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t);return t*t*(3-2*t)}, out=t=>1-Math.pow(1-clamp(t),3);
+const win=(f,a,b,c,d)=>Math.min(ease((f-a)/(b-a)),1-ease((f-c)/(d-c)));   // fade in a..b, out c..d
+const stage=document.getElementById('stage');
+function el(tag,parent,css='',html='',cls=''){const e=document.createElement(tag);e.style.cssText=css;e.innerHTML=html;e.className=cls;parent.appendChild(e);return e}
+const cache=new Map();
+async function img(path){ if(!cache.has(path)){const i=new Image();i.src=SRC+path;cache.set(path,i.decode().then(()=>i));if(cache.size>40)cache.delete(cache.keys().next().value)} return cache.get(path)}
+const pad=n=>String(n).padStart(5,'0');
+function shot(parent,w=1920,h=1080,css=''){const c=el('canvas',parent,css,'','shot');c.width=w;c.height=h;return c}
+async function draw(c,take,i,crop=[0,0,1920,1080],zoom=1){const im=await img(`${take}/${pad(i)}.jpg`),g=c.getContext('2d');const[x,y,w,h]=crop,zw=w/zoom,zh=h/zoom;
+  g.imageSmoothingQuality='high';g.drawImage(im,x+(w-zw)/2,y+(h-zh)/2,zw,zh,0,0,c.width,c.height)}
+// projection of a world point into a filmed picture (Panda3D camera: X right, Y forward, Z up; rows of the matrix are the axes and the position)
+function project(fr,p){const m=fr.cam,d=[p[0]-m[3][0],p[1]-m[3][1],p[2]-m[3][2]],dot=r=>d[0]*m[r][0]+d[1]*m[r][1]+d[2]*m[r][2];
+  const y=dot(1),f=960/Math.tan(fr.fov*Math.PI/360);return y<.4?null:[960+f*dot(0)/y,540-f*dot(2)/y]}
+const GROUND=.5;
+function ribbon(g,fr,pts,half,fill,from=0,to=1){ // pts: world xy; drawn between the fractions from..to of its length
+  const L=[],R=[],n=pts.length-1,a=Math.floor(from*n),b=Math.max(a+1,Math.round(to*n));
+  for(let i=a;i<=Math.min(b,n);i++){const p=pts[Math.max(i-1,0)],q=pts[Math.min(i+1,n)];let dx=q[0]-p[0],dy=q[1]-p[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+    const z=fr.ego[2]-GROUND,A=project(fr,[pts[i][0]-dy*half,pts[i][1]+dx*half,z]),B=project(fr,[pts[i][0]+dy*half,pts[i][1]-dx*half,z]);if(A&&B){L.push(A);R.push(B)}}
+  if(L.length<2)return null;g.beginPath();L.concat(R.reverse()).forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=fill;g.fill();return L[L.length-1]}
+const hex=(c)=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+function riskColor(p,a){const lo=hex('#4a9fd8'),mid=[196,190,182],hi=hex('#e0604c'),t=clamp(p);const c=t<.5?lo.map((v,i)=>lerp(v,mid[i],t*2)):mid.map((v,i)=>lerp(v,hi[i],t*2-1));return`rgba(${c.map(Math.round)},${a})`}
+const scenes=[];let total=0;
+function scene(len,build){const root=el('div',stage,'','','scene');const update=build(root);scenes.push({root,start:total,len,update});total+=len}
+function caption(root,eyebrow,title,body,css=''){const c=el('div',root,css,'','cap over');el('div',c,'',eyebrow,'eyebrow');el('h1',c,'',title);if(body)el('p',c,'',body);return c}
+function reveal(c,f,a,o){[...c.children].forEach((e,i)=>{const k=out((f-a-i*7)/28);e.style.opacity=k*(1-ease((f-o)/16));e.style.transform=`translateY(${(1-k)*22}px)`})}
+const note=(root,text,css='')=>el('div',root,'left:130px;bottom:42px;'+css,text,'note over');
+const speed=(root)=>el('div',root,'right:130px;bottom:32px;text-align:right','','over num');
+const setSpeed=(e,v,k)=>{e.style.opacity=k;e.innerHTML=`<span class="serif" style="font-size:46px">${Math.round(v*3.6)}</span> <span class="note">km/h</span>`};
+
+// 1. Title -------------------------------------------------------------------------------------------------------------
+scene(215,root=>{const c=shot(root,1920,1080,'left:430px;top:-20px');const sh=el('div',root,'background:linear-gradient(90deg,#0a0b0d 0%,#0a0b0d 23%,rgba(10,11,13,.72) 38%,rgba(10,11,13,0) 66%)','','shade');
+  const black=el('div',root,'background:var(--bg)','','shade');
+  const t=el('div',root,'left:130px;top:392px;font-size:150px;letter-spacing:-.015em;line-height:1','OpenRealityView','serif over');
+  const l=el('div',root,'left:136px;top:576px','','hair over');const s=el('div',root,'left:136px;top:604px;font-size:33px;font-weight:300','Self-driving research with six cameras<br>and a model that imagines<br>what happens next','over');s.style.lineHeight='1.45';
+  return async f=>{await draw(c,'open',clamp(f-58,0,154)|0,[0,0,1920,1080],1.04+f*.0002);black.style.opacity=1-ease((f-55)/45);
+    t.style.opacity=win(f,8,48,192,212);t.style.letterSpacing=`${lerp(.03,-.015,out(f/90))}em`;l.style.width=620*out((f-34)/50)+'px';l.style.opacity=win(f,34,50,192,212);s.style.opacity=win(f,66,96,192,212);root.style.opacity=1-ease((f-200)/15)}});
+
+// 2. It sees -----------------------------------------------------------------------------------------------------------
+scene(230,root=>{const names=['front_left','front','front_right','rear_left','rear','rear_right'],label=['Front left','Front','Front right','Rear left','Rear','Rear right'],cs=[];
+  const wrap=el('div',root,'left:790px;top:196px;width:1000px','','over');
+  names.forEach((n,i)=>{const w=320,h=180,x=(i%3)*(w+20),y=Math.floor(i/3)*(h+78),b=el('div',wrap,`position:absolute;left:${x}px;top:${y+92}px;width:${w}px`);const c=el('canvas',b,'display:block;filter:saturate(.62) contrast(1.12) brightness(.72) sepia(.1)');c.width=640;c.height=360;c.style.width=w+'px';
+    const g=el('canvas',b,'position:absolute;left:0;top:0');g.width=w;g.height=h;el('div',b,'margin-top:10px',label[i],'note');cs.push([n,c,g,b])});
+  const cap=caption(root,'Perception','It sees with<br>six cameras','360 degrees around the car, with no lidar and no radar. A vision network turns each moment into 48&nbsp;tokens, eight for every camera.','top:286px;width:560px');
+  const n=note(root,'MetaDrive simulator. Cameras are shown sharper than the 256 × 144 pixels the model receives.');
+  return async f=>{const i=clamp(f-12,0,189)|0;for(let k=0;k<6;k++){const[nm,c,g,b]=cs[k];const im=await img(`rig/${pad(i)}_${nm}.jpg`);c.getContext('2d').drawImage(im,0,0);
+      const a=out((f-10-k*6)/30);b.style.opacity=a;b.style.transform=`translateY(${(1-a)*26}px)`;const x=g.getContext('2d');x.clearRect(0,0,320,180);
+      for(let q=0;q<8;q++){const on=win(f,96+k*7+q*3,108+k*7+q*3,214,226);if(on<=0)continue;x.strokeStyle=`rgba(226,190,124,${on})`;x.fillStyle=`rgba(205,170,109,${.2*on})`;const X=(q%4)*80,Y=Math.floor(q/4)*90;x.fillRect(X+3,Y+3,74,84);x.strokeRect(X+3.5,Y+3.5,73,83)}}
+    reveal(cap,f,6,212);n.style.opacity=win(f,40,60,212,226);wrap.style.opacity=1-ease((f-212)/16)}});
+
+// 3. It imagines -------------------------------------------------------------------------------------------------------
+function kinematic(plan,shift,v0){let x=0,y=0,th=0,v=v0;const L=1.05234+1.4166,out=[[0,0]];for(const[s,a]of plan){const d=clamp(s+shift,-1,1)*40*Math.PI/180;for(let k=0;k<4;k++){x+=v*Math.cos(th)*.05;y+=v*Math.sin(th)*.05;th+=v*Math.tan(d)/L*.05;v=clamp(v+a*3200/1100*.05,0,80/3.6);out.push([x,y])}}return out}
+scene(262,root=>{const c=shot(root,1920,1080,'left:330px;top:-60px'),o=shot(root,1920,1080,'left:330px;top:-60px;filter:none');el('div',root,'background:linear-gradient(90deg,#0a0b0d 0%,#0a0b0d 17.5%,rgba(10,11,13,.62) 36%,rgba(10,11,13,0) 56%)','','shade');
+  const cap=caption(root,'World model','It imagines<br>before it moves','At every step the planner tries 128&nbsp;possible plans, two seconds ahead, and refines them six times.','top:270px;width:600px');
+  const leg=el('div',root,'left:130px;top:742px;width:420px',`<div style="height:8px;background:linear-gradient(90deg,#4a9fd8,#c4beb6,#e0604c)"></div><div class="note" style="display:flex;justify-content:space-between;margin-top:10px;color:var(--ink)"><span>Safe</span><span>Predicted risk</span><span>Danger</span></div>`,'over');
+  const n=note(root,'Risk predicted by world model v4 for seven plans. The paths are a sketch from simple car physics.'),sp=speed(root),P=F.pred['6126_20'],T=F.takes.round;
+  return async f=>{const i=clamp(f+4,0,279)|0,fr=T[i];await draw(c,'round',i);const g=o.getContext('2d');g.clearRect(0,0,1920,1080);
+    const k=win(f,52,84,238,256),u=clamp(i/5,0,P.p.length-1.01),a=Math.floor(u),w=u-a,h=fr.ego.slice(3),rear=[fr.ego[0]-h[0]*1.4166,fr.ego[1]-h[1]*1.4166];
+    if(k>0){const list=P.shifts.map((s,j)=>{const A=kinematic(P.plan[a],s,fr.speed),B=kinematic(P.plan[a+1],s,fr.speed);return{risk:lerp(P.p[a][4+j],P.p[a+1][4+j],w),mid:s===0,pts:A.map((p,q)=>{const x=lerp(p[0],B[q][0],w),y=lerp(p[1],B[q][1],w);return[rear[0]+h[0]*x-h[1]*y,rear[1]+h[1]*x+h[0]*y]})}});
+      list.sort((x,y)=>x.mid-y.mid);for(const l of list){const m=l.pts.length-1;let from=0;while(from<m&&Math.hypot(l.pts[from][0]-rear[0],l.pts[from][1]-rear[1])<4)from++;
+        const grow=out((f-52)/40);ribbon(g,fr,l.pts,l.mid?.34:.13,riskColor(l.risk,(l.mid?.92:.72)*k),from/m,Math.max(from/m,lerp(from/m,1,grow)))}}
+    reveal(cap,f,14,240);leg.style.opacity=win(f,84,104,240,256);n.style.opacity=win(f,84,104,240,256);setSpeed(sp,fr.speed,win(f,20,40,240,256));root.style.opacity=win(f,0,16,246,262)}});
+
+// 4. One moment, two futures -------------------------------------------------------------------------------------------
+scene(452,root=>{const c=shot(root,1920,1080,'top:-78px'),o=shot(root,1920,1080,'top:-78px');const X=[400,0,960,1080];
+  const L=shot(root,960,1080,'top:-78px'),R=shot(root,960,1080,'left:960px;top:-78px');const mid=el('div',root,'left:959px;top:112px;width:2px;height:856px;background:var(--bg)','','over');
+  const sh=el('div',root,'background:linear-gradient(180deg,rgba(10,11,13,.86) 0%,rgba(10,11,13,.35) 36%,rgba(10,11,13,0) 55%)','','shade');
+  const t=el('div',root,'left:130px;top:166px','<div class="eyebrow">What if</div><h1>One moment, two futures</h1>','over');
+  const tag=(css,name,color,risk)=>el('div',root,css,`<div style="display:flex;align-items:center;gap:14px"><i style="width:14px;height:14px;background:${color};display:block"></i><span style="font-size:27px">${name}</span></div><div class="serif num" style="font-size:84px;line-height:1.05;margin-top:4px">${risk}</div><div class="note" style="color:var(--ink)">predicted risk</div>`,'over');
+  const ta=tag('left:130px;top:570px','Keep going','var(--risk)','93%'),tb=tag('left:1185px;top:570px','Brake now','var(--safe)','6%');
+  const res=(css,name,what,color)=>el('div',root,css,`<div class="note" style="font-size:22px;color:var(--ink)">${name}</div><div class="serif" style="font-size:66px;line-height:1.1;border-bottom:3px solid ${color};padding-bottom:10px;display:inline-block">${what}</div>`,'over');
+  const ra=res('left:130px;top:166px','Keep going, 93% risk predicted','Collision','var(--risk)'),rb=res('left:1090px;top:166px','Brake now, 6% risk predicted','No collision','var(--safe)');
+  const la=el('div',root,'left:130px;top:166px;font-size:30px','Keep going','over'),lb=el('div',root,'left:1090px;top:166px;font-size:30px','Brake now','over');
+  const n1=note(root,'The drive is replayed exactly in the simulator, then the car really brakes. Shown at half speed.'),n2=note(root,'One example. Over 139 such pairs the model ranks the two choices correctly in 117.');
+  const A=F.takes.own,B=F.takes.brake,P0=A[150].ego,XY=T=>T.slice(150).map(r=>[r.ego[0]+r.ego[3]*2.2,r.ego[1]+r.ego[4]*2.2]).filter(p=>Math.hypot(p[0]-P0[0],p[1]-P0[1])>2.6);
+  const CAR=[[802,1080],[804,812],[830,766],[868,748],[960,741],[1082,749],[1126,768],[1157,850],[1166,1080]];  // outline of the car in the frozen picture: the paths run under it
+  const Z=95,S=195;                                                       // freeze from Z to S, then split screen
+  return async f=>{const split=f>=S;c.style.visibility=o.style.visibility=split?'hidden':'inherit';L.style.visibility=R.style.visibility=mid.style.visibility=split?'inherit':'hidden';
+    if(!split){const i=clamp(55+f,0,150)|0,fr=A[i];await draw(c,'own',i);const g=o.getContext('2d');g.clearRect(0,0,1920,1080);const k=win(f,Z+4,Z+22,S-3,S);
+      if(k>0){g.globalAlpha=k;const gr=out((f-Z-6)/45);ribbon(g,fr,XY(A),.45,'rgb(255,92,66)',0,gr);ribbon(g,fr,XY(B),.3,'rgb(64,176,255)',0,gr);g.globalAlpha=1;g.save();g.beginPath();CAR.forEach((q,m)=>m?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();g.drawImage(await img('own/00150.jpg'),0,0);g.restore();g.globalAlpha=1}
+    }else{const q=f-S,i=Math.min(150+q,249),j=Math.min(150+q,309);await draw(L,'own',i,X);await draw(R,'brake',j,X);const hit=ease((q-100)/14);L.style.filter=`saturate(${lerp(.62,.12,hit)}) contrast(1.12) brightness(${lerp(.8,.62,hit)}) sepia(.1)`}
+    const q=f-S;t.style.opacity=win(f,14,36,S-14,S-2);ta.style.opacity=win(f,Z+24,Z+42,S-8,S);tb.style.opacity=win(f,Z+38,Z+56,S-8,S);
+    la.style.opacity=win(q,0,10,94,102);lb.style.opacity=win(q,0,10,148,158);ra.style.opacity=win(q,102,114,238,252);rb.style.opacity=win(q,158,172,238,252);
+    n1.style.opacity=win(f,Z+20,Z+40,S+150,S+162);n2.style.opacity=win(q,166,182,238,252);root.style.opacity=win(f,0,16,436,452)}});
+
+// 5. It arrives --------------------------------------------------------------------------------------------------------
+scene(180,root=>{const c=shot(root,1920,1080,'top:-78px');el('div',root,'background:linear-gradient(90deg,rgba(10,11,13,.86) 0%,rgba(10,11,13,.4) 36%,rgba(10,11,13,0) 60%)','','shade');
+  const cap=caption(root,'Driving','It reaches<br>its destination','361 metres on a map it has never seen, with the world model choosing every move.','top:270px;width:600px');
+  const n=note(root,'A successful drive (v3, guided by an imitation prior). Across test maps the planner has had more incidents than imitation learning.'),sp=speed(root);
+  return async f=>{const i=clamp(f-8,0,164)|0;await draw(c,'arrive',i);reveal(cap,f,14,160);n.style.opacity=win(f,40,60,160,176);setSpeed(sp,F.takes.arrive[i].speed,win(f,20,40,160,176));root.style.opacity=win(f,0,16,164,180)}});
+
+// 6. The cockpit -------------------------------------------------------------------------------------------------------
+scene(215,root=>{const box=el('div',root,'left:660px;top:196px;width:1130px;height:636px;overflow:hidden;border:1px solid rgba(205,170,109,.55)','','over'),c=el('canvas',box,'position:absolute;left:0;top:0;width:1130px');c.width=1920;c.height=1080;
+  const cap=caption(root,'Interface','See what the<br>model plans','An interactive replay shows the plan, the predicted risk and all six cameras, frame by frame.','top:286px;width:480px');
+  const n=note(root,'The JEPA Drive page of this project, comparing two world models on a recorded drive.');
+  return async f=>{const i=clamp((f-14)/3.2,0,59)|0;const im=await img(`ui/${pad(i)}.jpg`);c.getContext('2d').drawImage(im,0,0);const a=out((f-4)/34);box.style.opacity=a*(1-ease((f-196)/16));box.style.transform=`translateY(${(1-a)*30}px) scale(${1+f*.00012})`;reveal(cap,f,8,196);n.style.opacity=win(f,40,60,196,212)}});
+
+// 7. Evidence ----------------------------------------------------------------------------------------------------------
+scene(270,root=>{const cap=caption(root,'Method','Rules first, then results','','top:172px;width:1500px');
+  const rows=[['v1','Plan with a world model','Stood still','the training data showed it the future speed'],['v2','Remove the leak, learn from incidents','Drove, 40% incidents','it feared braking, which was in fact safe'],['v3','Learn from 2,017 what-if branches','Stopped by the offline check','right on known maps only'],['v4','Learn from 899 of its own mistakes','Stopped, 0.755 of 0.80 needed','still overrates the risk of safe braking']];
+  const tb=el('div',root,'left:130px;top:376px;width:1660px','','over');const R=rows.map(r=>{const d=el('div',tb,'display:grid;grid-template-columns:110px 560px 470px 1fr;align-items:baseline;padding:19px 0;border-top:1px solid rgba(244,239,230,.16);font-size:25px;font-weight:300');
+    d.innerHTML=`<span class="serif num" style="font-size:42px;color:var(--gold);line-height:1">${r[0]}</span><span>${r[1]}</span><span style="font-weight:400">${r[2]}</span><span style="color:var(--soft)">${r[3]}</span>`;return d});
+  const nums=[[2916,'recorded what-if branches',0],[1996,'automated tests',0],[44.6,'GPU hours in total, all versions',1]];
+  const N=nums.map((x,i)=>{const d=el('div',root,`left:${130+i*560}px;top:752px;width:540px`,'','over');return d});
+  const n=note(root,'Every pass mark was written down before the run. No version beats imitation learning yet, and each failure has a measured cause.');
+  return async f=>{reveal(cap,f,4,250);R.forEach((d,i)=>{const k=out((f-34-i*20)/26);d.style.opacity=k*(1-ease((f-250)/14));d.style.transform=`translateY(${(1-k)*16}px)`});
+    N.forEach((d,i)=>{const k=out((f-122-i*10)/46),v=nums[i][0]*k;d.style.opacity=clamp(k*1.4)*(1-ease((f-250)/14));d.innerHTML=`<span class="serif num" style="font-size:88px;line-height:1">${nums[i][2]?v.toFixed(1):Math.round(v).toLocaleString('en-US')}</span><div class="note" style="font-size:22px;color:var(--ink);margin-top:4px">${nums[i][1]}</div>`});n.style.opacity=win(f,150,172,250,264)}});
+
+// 8. For a company -----------------------------------------------------------------------------------------------------
+scene(275,root=>{const c=shot(root),sh=el('div',root,'background:rgba(10,11,13,.85)','','shade');const cap=caption(root,'For a company building self-driving cars','What it is good for','','top:190px;width:1500px');
+  const items=[['Stop weak models early','An offline check takes minutes. It stopped two models that would each have needed an estimated 26 hours of test drives.'],['Test the crash safely','Replay an incident in simulation and try the other choice. No car and no person is at risk.'],['Start small','No lidar and no radar in the input, and the last three versions were trained on one laptop GPU.']];
+  const I=items.map((t,i)=>{const d=el('div',root,`left:${130+i*570}px;top:450px;width:500px`,`<div style="height:1px;background:var(--gold);width:100%"></div><div class="serif" style="font-size:46px;margin-top:26px;line-height:1.12">${t[0]}</div><p style="font-size:26px;margin-top:16px">${t[1]}</p>`,'over');return d});
+  return async f=>{await draw(c,'low',clamp(f*.7,0,189)|0);reveal(cap,f,6,256);I.forEach((d,i)=>{const k=out((f-40-i*26)/34);d.style.opacity=k*(1-ease((f-256)/16));d.style.transform=`translateY(${(1-k)*20}px)`;d.firstChild.style.width=100*k+'%'});root.style.opacity=win(f,0,20,258,275)}});
+
+// 9. End ---------------------------------------------------------------------------------------------------------------
+scene(150,root=>{const t=el('div',root,'left:0;width:1920px;text-align:center;top:420px;font-size:124px;line-height:1','OpenRealityView','serif over'),l=el('div',root,'top:572px','','hair over'),s=el('div',root,'left:0;width:1920px;text-align:center;top:604px;font-size:29px;font-weight:300','Code, reports and every measured number are in the repository','over'),
+  n=el('div',root,'left:0;width:1920px;text-align:center;bottom:42px','Research prototype. All driving is simulated (MetaDrive 0.4.3). Not tested on a road.','note over');
+  return async f=>{const k=1-ease((f-122)/26);t.style.opacity=win(f,6,40,122,148);const w=560*out((f-22)/50);l.style.width=w+'px';l.style.left=960-w/2+'px';l.style.opacity=k;s.style.opacity=win(f,40,62,122,148);n.style.opacity=win(f,54,76,122,148)}});
+
+window.TOTAL=total;window.STARTS=scenes.map(s=>s.start);
+window.renderFrame=async f=>{for(const s of scenes){const on=f>=s.start&&f<s.start+s.len;s.root.style.visibility=on?'visible':'hidden';if(on)await s.update(f-s.start)}await new Promise(r=>requestAnimationFrame(()=>r()));return f};
+document.fonts.ready.then(async()=>{await Promise.all(['16px "EB Garamond"','300 16px Lato','16px Lato'].map(x=>document.fonts.load(x)));window.READY=true;
+  if(location.hash==='#play'){const t0=performance.now();const go=async()=>{await renderFrame(Math.floor((performance.now()-t0)/1000*FPS)%total);go()};go()}});
+</script></body></html>
