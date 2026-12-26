@@ -1,6 +1,6 @@
 # P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
 
-2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); step 1 approved by the user and started; everything after it NOT_RUN.** Follows gate 1 of
+2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); step 1 done, verdict PASS (2026-12-26, results at the end); step 2 (training, gate 1) and everything after it NOT_RUN.** Follows gate 1 of
 `docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -173,3 +173,32 @@ The user agreed on 2026-12-25 to step 1 on this machine, about 5.4 GPU hours of 
 * A drive that does not replay exactly is dropped. Each incident drive gives the branches of p6v5's plan and one scene with the planner's own last 30 frames, which must end in the same incident at the same step.
 * The scenes are named `p6_train_SEED_wmv3_...`, because p6v5 already has branches of the maps of step 0. p6v6 has no validation part.
 * The drives for gate 1 are only replayed without cameras, with real braking, as in step 0. They are never written as a dataset.
+
+## Step 1, result (2026-12-26): PASS
+
+Data: `runs/p6/data/p6v6`; verdict: `runs/p6/v4/collect/step1.json`. The criteria were also recomputed from the scene files, apart from the script that scores them, with the same values.
+
+| Criterion | Rule | Measured |
+|---|---|---|
+| Training incident drives that replay exactly | >= 80 | **100 of 100** (31 of step 0, 69 on maps 4500-4575) |
+| Hard braking 2 s before: no incident within 2 s | >= 70% | **97 of 100** |
+| `check_p6_dataset.py` | PASS | PASS, 0 errors, 0 warnings |
+| Incident drives for gate 1 that replay exactly | >= 30 | **40 of 40** (46 maps driven from 6100 on) |
+
+* 899 branches, 19,201 frames, 1.6 GB, all in the training split. All 100 maps lie in the two training ranges; largest nav error 0. One calm state is missing (99 of 100).
+* The 100 training drives end in 88 collisions with a vehicle and 12 times off the road. This is **not** a driving result: training maps, and `w_prior` 3 is chosen to fail often.
+* GPU: 4.56 h for the training drives with step 0 (cap 6 h), 1.96 h for gate 1 (cap 2.5 h).
+* Recording: the last 642 branches took 4,157 s with 2 processes (6.5 s each). The laptop was shut down during the recording on 2026-12-25; finished branches were kept and nothing was damaged.
+
+Incidents within 2 s, by the state and the action taken (branches with an incident / all):
+
+| Action | 3 s before | 2 s before | 1 s before |
+|---|---|---|---|
+| Hard brake | 1 / 100 | 3 / 100 | 23 / 100 |
+| Gentle brake | 1 / 34 | 2 / 33 | 12 / 33 |
+| Brake and steer left | 1 / 33 | 0 / 34 | 8 / 33 |
+| Brake and steer right | 2 / 33 | 2 / 33 | 11 / 34 |
+| Expert takes over | not recorded | 13 / 100 | not recorded |
+
+* The planner's own course ends in the incident in 100 of 100 scenes, so the contrast the model has to learn is in the data.
+* **What it does not show:** that training on it repairs the model. That is gate 1.
