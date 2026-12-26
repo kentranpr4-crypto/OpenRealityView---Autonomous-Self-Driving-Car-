@@ -195,7 +195,9 @@ The torch-gated tests use `pytest.importorskip("torch")` (for example `tests/tes
 
 ### Reproducibility caveat
 
-Several tests read local run artifacts under `runs/` and `docs/logs/`. Those are not published (see [Local-only artifacts](#local-only-artifacts)). On a checkout without them, those tests fail or skip, so `make smoke` is expected to pass only on a workstation that has them. Measured at publication on a clean export with torch installed: 807 passed, 28 failed, 14 errors, 6 skipped (P3 trainer tests need the ~320 MB P3 scene data; split-integrity, wheel-audit and GPU-bundle tests need local logs and `ROLLBACK.md`). The CI workflow in `.github/workflows/ci.yml` runs `make smoke` on a clean checkout and is therefore expected to fail until these tests skip cleanly when their local inputs are absent.
+Several tests read local run artifacts under `runs/` and `docs/logs/`. Those are not published (see [Local-only artifacts](#local-only-artifacts)). On a checkout without them, `tests/conftest.py` deselects those tests and lists each one with its reason at the end of the run, and tests that need MetaDrive are skipped.
+
+The CI workflow (`.github/workflows/ci.yml`) runs `make smoke` on such a checkout with the CPU build of torch. It leaves out one test on purpose: `test_code_tree_pin_matches_src` compares the source tree with the one the P3 GPU bundle was approved for. The source has changed since, so the check fails until that bundle is pinned and approved again. It still fails in a local run, together with two other checks of the same bundle that need local files.
 
 ---
 
