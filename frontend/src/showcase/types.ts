@@ -90,10 +90,21 @@ export interface Studies {
   gpu_budget?: { used_h: number; cap_h: number; entries: number };
 }
 
+export interface Versions {
+  v2_drive: Record<'wm' | 'bc', { n: number; rc: number; incident: number; collision: number; offroad: number }>;
+  need: number;
+  drives: number;
+  v3_own_gate: number;
+  same_drives: Record<'wm_v3_s0' | 'wm_v4_s0', { auroc: number; interval: [number, number] }>;
+  calls: Record<'wm_v3_s0' | 'wm_v4_s0', { danger_seen: number; dangers: number; false_alarms: number; safe_brakes: number }>;
+  local_gpu_h: number;
+}
+
 export interface Showcase {
   format: string;
   created_utc: string;
   drive: Drive;
   closed_loop: { groups: ClosedLoopGroup[] };
   studies: Studies;
+  versions?: Versions | null;
 }

@@ -80,8 +80,9 @@ def test_hf_cache_flag_refuses_a_missing_directory_and_sets_offline_mode(tmp_pat
     assert rc == mod.EXIT_USAGE
     hf = tmp_path / "hf_cache"
     hf.mkdir()
-    monkeypatch.delenv("HF_HUB_CACHE", raising=False)
-    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    for name in ("HF_HUB_CACHE", "HF_HUB_OFFLINE"):
+        monkeypatch.setenv(name, "")  # so that monkeypatch also removes what the call sets; it leaked into later tests
+        monkeypatch.delenv(name)
     mod.main(["--data", str(data), "--encoder", "stub", "--out", str(tmp_path / "c2"), "--hf-cache", str(hf)])
     import os
 

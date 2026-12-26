@@ -244,10 +244,13 @@ def test_overfit_one_batch_sigreg_total_drops_and_latent_does_not_collapse():
 def test_overfit_one_batch_sigreg_default_lambda_pred_drops_by_80_percent():
     """Default lambda_sigreg (0.01, ENGINEERING_DECISION a1; see configs/p6_worldmodel.yaml): seed-0 pred drop >= 80%
     (measured 88.5%), latent spread in [0.5, 1.5] (measured 0.96), and effective rank >= 0.2 * d (measured 8.1 of 32;
-    a floor chosen by the author, the init value is 18.9). The collapse gates use z_mean_std / effective rank."""
+    a floor chosen by the author, the init value is 18.9). The collapse gates use z_mean_std / effective rank.
+
+    300 steps, not 200: rounding differs between CPUs. With the same seed, 12 settings of instruction set and threads gave
+    drops of 82-88% after 200 steps and 90-97% after 300; one CI machine ended at 79% after 200. The thresholds are unchanged."""
     cfg = smoke_cfg()
     assert cfg["world_model"]["lambda_sigreg"] == pytest.approx(0.01)
-    first, last = _overfit("sigreg", steps=200, lr=1e-2, batch_size=2)
+    first, last = _overfit("sigreg", steps=300, lr=1e-2, batch_size=2)
     assert last["pred"] <= 0.2 * first["pred"], (first["pred"], last["pred"])
     assert 0.5 <= last["z_mean_std"] <= 1.5, last["z_mean_std"]
     d = cfg["world_model"]["d"]

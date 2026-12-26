@@ -5,7 +5,7 @@
 import './showcase.css';
 import { DriveScene, MODEL_COLORS } from './driveScene';
 import { ENV_PRESETS } from './environment';
-import { SERIES, closedLoopTable, lambdaChart, sensitivityChart } from './charts';
+import { SERIES, closedLoopTable, lambdaChart, rankingChart, sensitivityChart } from './charts';
 import type { ClosedLoopGroup, DriveFrame, SceneData, Showcase, Variant } from './types';
 
 const DATA = 'showcase/data';
@@ -287,7 +287,7 @@ function kpi(value: string, label: string, note: string, color?: string): HTMLEl
 }
 
 function results(data: Showcase): HTMLElement {
-  const s = section('results', 'Closed-loop evaluation · MetaDrive',
+  const s = section('results', 'Version 1, closed-loop evaluation · MetaDrive',
     'Behaviour cloning drives. The world-model planner does not, yet.',
     'Route completion and incidents per policy. Bars are the median route completion over episodes; hover a row for '
     + 'the mean, the distance and the exact seeds. Every number is read from the episode files.');
@@ -328,8 +328,43 @@ function results(data: Showcase): HTMLElement {
   return s;
 }
 
+function versions(data: Showcase): HTMLElement | null {
+  const v = data.versions;
+  if (!v) return null;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const { wm, bc } = v.v2_drive;
+  const [c3, c4] = [v.calls.wm_v3_s0, v.calls.wm_v4_s0];
+  const s = section('versions', 'Versions 2 to 4', 'It learned to see its own danger. It still fears a safe brake.',
+    'Version 2 was driven. After it, a model first had to rank real choices: keep the course, brake hard, brake gently. The car really '
+    + 'did each of them in the simulator, so the right order is known. Versions 3 and 4 missed the mark and were stopped before a driving test.');
+  const tiles = h('div', 'sc-kpis');
+  tiles.append(kpi(pct(wm.incident), 'v2: maps with an incident', `imitation ${pct(bc.incident)}, ${wm.n} validation maps`, SERIES.navfix),
+    kpi(v.same_drives.wm_v4_s0.auroc.toFixed(3), 'v4: ranking score', `${v.need.toFixed(2)} needed, ${v.drives} incident drives on unseen maps`, SERIES.navfix),
+    kpi(`${c4.danger_seen}/${c4.dangers}`, 'v4: own dangers seen', `v3 saw ${c3.danger_seen} of ${c3.dangers}`, SERIES.bc),
+    kpi(`${c4.false_alarms}/${c4.safe_brakes}`, 'v4: safe brakes called unsafe', `v3 did so in ${c3.false_alarms} of ${c3.safe_brakes}`, SERIES.orig));
+  s.appendChild(tiles);
+  const grid = h('div', 'sc-grid2');
+  const a = h('div', 'sc-card glass');
+  a.append(h('h3', '', `Ranking dangerous and safe choices, the same ${v.drives} drives (95% interval)`), rankingChart(v),
+    h('p', 'sc-note', `The comparison favours v4, because these drives are v3's own failures. In its own check, on other drives, v3 had ${v.v3_own_gate.toFixed(3)}.`));
+  const b = h('div', 'sc-card glass');
+  b.append(h('h3', '', 'What changed, and what was found'));
+  const list = h('dl', 'sc-versions');
+  for (const [t, d] of [
+    ['v2', 'Speed leak removed, five cost heads, a behaviour prior, training past an incident. It drives, but expects a crash from hard braking that is in fact safe.'],
+    ['v3', '2,017 "what if" branches added. Right on known maps, guessing in the states a planner drives into.'],
+    ['v4', '899 branches from the planner\'s own incidents. Sees most of its dangers, still overrates the risk of braking.'],
+    ['Probe', 'Optical flow and a longer image history: no gain. Neither was built into the model.']]) {
+    list.append(h('dt', '', t), h('dd', '', d));
+  }
+  b.appendChild(list);
+  grid.append(a, b);
+  s.appendChild(grid);
+  return s;
+}
+
 function diagnosis(data: Showcase): HTMLElement {
-  const s = section('diagnosis', 'Diagnosis', 'Why the planner brakes, then why it floors it.',
+  const s = section('diagnosis', 'Diagnosis of version 1', 'Why the planner brakes, then why it floors it.',
     'The planner ranks constant plans by the progress its cost head predicts. The pre-registered model was trained '
     + 'with the logged future nav vector, which contains the ego speed after each step. Given that speed, more '
     + 'throttle means less progress in the data (coefficient −0.125); given only the speed before the step, the sign '
@@ -363,8 +398,8 @@ function architecture(): HTMLElement {
     ['DINOv2-S (frozen)', '2×4 pooled tokens / cam → 48 × 384', 'enc'],
     ['Projector', '384 → 128, SIGReg on the latent', 'enc'],
     ['JEPA predictor', '4-layer transformer, history 2, action + nav conditioned', 'wm'],
-    ['Imagined rollout', '10 steps × 0.2 s, 256 candidates × 6 CEM iterations', 'wm'],
-    ['Cost heads', 'collision · off-road · progress  (+ BEV occupancy probe, detached)', 'wm'],
+    ['Imagined rollout', '10 steps × 0.2 s, 128 candidates (v1: 256) × 6 CEM iterations', 'wm'],
+    ['Cost heads', 'collision · off-road · progress, five heads from v2 on  (+ BEV occupancy probe, detached)', 'wm'],
     ['Action', 'steer, throttle/brake — first step of the best plan', 'out'],
   ];
   const flow = h('div', 'sc-flow');
@@ -396,7 +431,9 @@ function journey(): HTMLElement {
     ['Leak found', 'Sensitivity test: braking scores higher than throttle. Cause: training fed the future nav (ego speed) to the predictor and heads; the planner cannot know it.'],
     ['Nav-fix', 'Retrained with the current nav held fixed. The car moves, then floors the throttle into traffic and off the road on 10/10 validation maps.'],
     ['Limits', 'BC prior and a 10-step training horizon do not save it. Collision head is near-blind: only 0.2% of its training labels were positive (the camera tokens do show vehicles ahead, AUROC 0.98).'],
-    ['Next', 'Terminal-absorbing windows for sparse incident labels, noisy-expert data, cost-head ensembles with a disagreement penalty, and a latent policy prior.'],
+    ['Version 2', 'Windows past an incident, dense-traffic data, five cost heads, a behaviour prior. It passes the offline test and still has incidents on 40% of 30 maps.'],
+    ['What if', 'Recorded drives are replayed exactly and the car really brakes. It avoids 11 of 11 incidents; the model had expected a crash.'],
+    ['Versions 3 and 4', 'Trained on such branches, then on branches of the planner\'s own incidents. The ranking score rises, but stays below the mark, so neither was driven in a test.'],
   ];
   const list = h('ol', 'sc-timeline');
   steps.forEach(([t, d], i) => {
@@ -414,7 +451,7 @@ function nav(): HTMLElement {
   brand.href = '#drive';
   brand.append(h('span', 'sc-mark'), h('b', '', 'JEPA Drive'), h('span', 'muted', 'OpenRealityView'));
   const links = h('div', 'sc-links');
-  for (const [id, t] of [['drive', 'Drive'], ['results', 'Results'], ['diagnosis', 'Diagnosis'],
+  for (const [id, t] of [['drive', 'Drive'], ['versions', 'Versions'], ['results', 'Version 1'], ['diagnosis', 'Diagnosis'],
     ['architecture', 'Architecture'], ['journey', 'Log']]) {
     const a = h('a', '', t);
     a.href = `#${id}`;
@@ -441,7 +478,7 @@ async function main(): Promise<void> {
     + `${data.drive.scenes.map((s) => s.scene_id).join(', ')}. `
     + 'Simulator: MetaDrive 0.4.3. Not a production driving system; not affiliated with any vehicle maker.'));
   const drive = new DriveView(data);
-  app.append(nav(), drive.root, drive.buildCaption(), results(data), diagnosis(data), architecture(), journey(), foot);
+  app.append(nav(), drive.root, drive.buildCaption(), ...[versions(data)].filter((x): x is HTMLElement => x !== null), results(data), diagnosis(data), architecture(), journey(), foot);
 }
 
 void main();

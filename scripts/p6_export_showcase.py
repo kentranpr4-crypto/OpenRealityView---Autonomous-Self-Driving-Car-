@@ -3,7 +3,8 @@
 
 Reads only finished artifacts: world-model traces (scripts/p6_make_wm_trace.py), the replayed camera images of the
 scene the traces were built from (frames/<id>/rgb/*.jpg; targets/ is never opened), closed-loop episode JSONs, the
-lambda sweep choice, the throttle-sensitivity tests, the run report and the GPU budget pool. Every number on the page
+lambda sweep choice, the throttle-sensitivity tests, the run report, the GPU budget pool and, for the later versions, the gate files
+of v2, v3 and v4 with the GPU ledger. Every number on the page
 comes from these files; nothing is typed in by hand.
 
     .venv/bin/python scripts/p6_export_showcase.py            # defaults: runs/p6/p6run1_final, runs/p6/demo
@@ -266,10 +267,36 @@ def export_studies(root: Path) -> Dict[str, Any]:
     return out
 
 
+def export_versions(p6: Path) -> Optional[Dict[str, Any]]:
+    """v2 to v4: driving of v2 (gate 3), offline check of v3 and v4 on the same drives (gate 1 of v4), GPU hours. None without the files."""
+    files = {"drive": p6 / "v2/drive/gate3.json", "v3": p6 / "v3/runs/wm_v3_s0/gate1.json", "v4": p6 / "v4/runs/wm_v4_s0/gate1.json",
+             "fit": p6 / "v4/runs/wm_v4_s0/fit_check.json", "ledger": p6 / "v2/gpu_ledger.tsv"}
+    if not all(f.is_file() for f in files.values()):
+        return None
+    drive, v3, v4, fit = (_load(files[k]) for k in ("drive", "v3", "v4", "fit"))
+    keep = ("n", "rc", "incident", "collision", "offroad")
+    calls = {}
+    for name in ("wm_v3_s0", "wm_v4_s0"):
+        d = fit[f"{name}/gate1_drives"]
+        own, brake = (d["pre10_own_course"], d["pre5_own_course"]), [d[k] for k in ("pre10_brake", "pre10_mild", "pre5_brake", "pre5_mild")]
+        calls[name] = {"danger_seen": sum(r["incident"] - r["incident_missed"] for r in own), "dangers": sum(r["incident"] for r in own),
+                       "false_alarms": sum(r["safe_called_incident"] for r in brake), "safe_brakes": sum(r["safe"] for r in brake)}
+    hours = sum(float(line.split("\t")[3]) for line in files["ledger"].read_text(encoding="utf-8").splitlines() if line.strip()) / 3600.0
+    return _round({
+        "v2_drive": {"wm": {k: drive["rows"]["wm_p10_u0"][k] for k in keep}, "bc": {k: drive["bc"][k] for k in keep}},
+        "need": v4["criteria"]["b_order_auroc"]["min"], "drives": v4["drives"],
+        "v3_own_gate": v3["criteria"]["b_order_auroc"]["value"],
+        "same_drives": {n: {"auroc": d["auroc"], "interval": d["interval"]} for n, d in
+                        (("wm_v3_s0", v4["wm_v3_s0"]["planner_states"]), ("wm_v4_s0", v4["parts"]["planner_states"]))},
+        "calls": calls, "local_gpu_h": hours,
+    }, 3)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=REPO / "runs/p6/p6run1_final", help="unpacked final_p6run1.tar.gz")
     ap.add_argument("--traces", type=Path, default=REPO / "runs/p6/demo")
+    ap.add_argument("--p6", type=Path, default=REPO / "runs/p6", help="holds v2/, v3/ and v4/")
     ap.add_argument("--out", type=Path, default=REPO / "frontend/public/showcase/data")
     args = ap.parse_args(argv)
     variants = [
@@ -285,6 +312,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "drive": export_drive(args.traces, variants, args.out),
         "closed_loop": export_closed_loop(args.root),
         "studies": export_studies(args.root),
+        "versions": export_versions(args.p6),
     }
     (args.out / "showcase.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     size = (args.out / "showcase.json").stat().st_size

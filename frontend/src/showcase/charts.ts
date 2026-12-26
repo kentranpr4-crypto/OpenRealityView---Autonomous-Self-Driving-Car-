@@ -1,7 +1,7 @@
 // Small hand-built SVG charts for the Showcase. Series colours are the dark-surface categorical slots, validated with
 // the dataviz palette checker on the page surface (#0f1318): blue #3987e5, orange #d95926, aqua #199e70.
 
-import type { ClosedLoopRow, Studies } from './types';
+import type { ClosedLoopRow, Studies, Versions } from './types';
 
 export const SERIES = { navfix: '#3987e5', orig: '#d95926', bc: '#199e70', ref: '#7b8494' };
 const NS = 'http://www.w3.org/2000/svg';
@@ -181,6 +181,34 @@ export function lambdaChart(sw: NonNullable<Studies['lambda_sweep']>): HTMLEleme
     g.addEventListener('pointerleave', () => tip.hide());
     s.append(g);
   }
+  wrap.appendChild(s);
+  return wrap;
+}
+
+// ------------------------------------------------------------------ v3 and v4: ranking score with its interval
+
+export function rankingChart(v: Versions): HTMLElement {
+  const W = 560, H = 190, m = { l: 52, r: 40, t: 34, b: 44 };
+  const wrap = h('div', 'sc-chart');
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': 'Score for ranking dangerous and safe choices, version 3 and version 4, with 95% intervals' });
+  const lo = 0.5, hi = 0.9;
+  const x = (a: number) => m.l + ((a - lo) / (hi - lo)) * (W - m.l - m.r);
+  for (const g of [0.5, 0.6, 0.7, 0.8, 0.9]) {
+    s.append(svg('line', { x1: x(g), x2: x(g), y1: m.t, y2: H - m.b, class: 'grid' }),
+      svg('text', { x: x(g), y: H - m.b + 20, class: 'tick', 'text-anchor': 'middle' }, g.toFixed(1)));
+  }
+  s.append(svg('text', { x: x(0.5), y: H - 6, class: 'axis' }, '0.5 is guessing, 1 is perfect'),
+    svg('line', { x1: x(v.need), x2: x(v.need), y1: m.t - 8, y2: H - m.b, stroke: '#e8ecf2', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }),
+    svg('text', { x: x(v.need), y: m.t - 14, class: 'direct', 'text-anchor': 'middle' }, `needed ${v.need.toFixed(2)}`));
+  ([['wm_v3_s0', 'v3'], ['wm_v4_s0', 'v4']] as const).forEach(([id, name], i) => {
+    const d = v.same_drives[id];
+    const y = m.t + 30 + i * 46;
+    s.append(svg('text', { x: m.l - 14, y: y + 4, class: 'direct', 'text-anchor': 'end' }, name),
+      svg('line', { x1: x(d.interval[0]), x2: x(d.interval[1]), y1: y, y2: y, stroke: SERIES.navfix, 'stroke-width': 2, opacity: 0.55 }),
+      svg('circle', { cx: x(d.auroc), cy: y, r: 6, fill: SERIES.navfix, stroke: '#0f1318', 'stroke-width': 2 }),
+      svg('text', { x: x(d.auroc), y: y - 13, class: 'direct', 'text-anchor': 'middle' }, d.auroc.toFixed(3)));
+  });
   wrap.appendChild(s);
   return wrap;
 }

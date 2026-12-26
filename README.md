@@ -167,7 +167,7 @@ Phase states for the reconstruction track (P0-P5) as recorded in `docs/STATUS.md
 Explicit statements for this revision:
 
 * **P3-G0 CPU infrastructure is implemented.** It includes a trainer with deterministic resume, verified checkpoints, per-scene evaluation, budget stops, and a training gate that refuses to run without approval. It is verified only on CPU (`docs/P3_G0_REPORT.md`).
-* Full test suite on the development workstation, 2026-12-26: 1,996 tests, 1,989 passed, 3 skipped, 3 known failures (the approval pin of the P3 GPU bundle, and two checks of the same bundle), 1 without a valid result for lack of disk space.
+* Full test suite on the development workstation, 2026-12-26: 1,998 tests, 1,990 passed, 3 skipped, 3 known failures (the approval pin of the P3 GPU bundle, and two checks of the same bundle), 2 without a valid result for lack of disk space. Those 2 pass on CI.
 * Older record of smoke (`make smoke`): 859 passed, 0 failed, 0 skipped — reported by the P3-G0 Lead, and re-run at publication (2026-11-23) on the development workstation with the full local artifacts and `torch 2.14.1+cpu`, CUDA hidden: 859 passed, 0 failed, 0 skipped; dataset validator PASS.
   On a clean checkout of this repository, the same test run with torch gives 807 passed, 28 failed, 14 errors, 6 skipped, because those tests need local-only data (P3 scene files, `docs/logs/`, `runs/p3g0/gpu_bundle/ROLLBACK.md`). See [Reproducibility caveat](#reproducibility-caveat).
 * **GPU training of this track was NOT executed.** Its CUDA path has never run on a GPU. Its VRAM and speed figures are estimates (`docs/P3_GPU_APPROVAL.md`).
