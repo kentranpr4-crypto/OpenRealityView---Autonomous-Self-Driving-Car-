@@ -234,6 +234,6 @@ fixed on the measured value and is not reopened. The comparison with v3 favours 
 * **The other half did not: it still raises the alarm when the car would brake in time,** for gentle braking 1 s before even more often than v3. It has learned "this state is dangerous" better than
   "this action gets me out of it". The false alarms are there on the training drives too, so new maps are not their cause. The counts depend on the 0.3 threshold and on the incident sampling, the AUROC does not.
 * **There is also a loss from training to unseen maps** (0.857 to 0.755). More maps could narrow it, but the training value itself is only a little above the 0.80 that was asked for.
-* Not tested: whether the missing piece is motion. Telling whether braking is enough needs distance and closing speed, and two frames at 5 Hz carry little of that. This is a guess that fits the pattern, not a finding.
+* Not tested: whether the missing piece is motion. Telling whether braking is enough needs distance and closing speed, and two frames at 5 Hz carry little of that. This is a guess that fits the pattern, not a finding. **Tested the same day (step 1b of `docs/P6_FLOW_PLAN.md`): not confirmed, neither flow nor 5 frames helps.**
 
 As fixed above, there is **no third round of the same kind**. Next idea: optical flow or a longer history (`docs/P6_FLOW_PLAN.md`), with a cheap offline check on exactly these states before any training.

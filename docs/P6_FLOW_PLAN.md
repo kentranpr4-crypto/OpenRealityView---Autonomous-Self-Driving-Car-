@@ -1,7 +1,7 @@
 # P6 next step: optical flow as an input of the world model
 
 **Status: steps 2-4 SAVED FOR LATER (asked by the user on 2026-12-23), only after the v2 gates (`docs/P6_V2_PLAN.md`) have a
-result. Step 1, the offline CPU probe, runs while v2 is driving; it touches nothing of v2.** Step 1b (2026-12-26, after gate 1 of v4 failed) is at the end. This file does not change v2: its configs, gates and test split stay as they are.
+result. Step 1, the offline CPU probe, runs while v2 is driving; it touches nothing of v2.** **Step 1b (2026-12-26, after gate 1 of v4 failed): neither flow nor a longer history passes, so steps 2-4 are not worth GPU time; see the end.** This file does not change v2: its configs, gates and test split stay as they are.
 
 ## Why it could help
 
@@ -97,3 +97,37 @@ Reported, not decisive: only 1 s before; only p6v6; the level of A. The trained 
 do hold the answer and the loss is in how the world model is trained, not in its input.
 
 *Weak points, known before:* a pass shows information in the input, not better driving. The states come from drives that ended in an incident. 261 incidents are few for tokens of 384 numbers, so a small real gain can be missed.
+
+### Result of step 1b (2026-12-26, CPU): flow FAIL, history FAIL
+
+`runs/p6/flow/brake_probe.json`. 1,942 branches on 300 maps, 224 with an incident; 188 branches of p6v5 dropped for a differing replay. Three seeds, 97.5% intervals over maps.
+
+| | N: no images | A: 2 frames | B: A + flow | C: A + other flow | H: 5 frames | K: 5 frames, 3 from elsewhere |
+|---|---|---|---|---|---|---|
+| AUROC | 0.790 | 0.841 | 0.842 | 0.829 | 0.840 | 0.827 |
+
+| Difference | Gain | Needed |
+|---|---|---|
+| B - A (flow) | +0.001 [-0.018, 0.019] | >= +0.03, interval above 0 |
+| B - C | +0.013 [-0.009, 0.034] | interval above 0 |
+| H - A (history) | -0.001 [-0.019, 0.024] | >= +0.03, interval above 0 |
+| H - K | +0.013 [-0.007, 0.035] | interval above 0 |
+
+* **The guess was wrong as far as this probe can tell:** more motion in the input does not help to say whether braking is enough. For both ideas the interval of the gain ends below the +0.03 asked for.
+* 1 s before the incident alone (175 incidents) shows no gain either: flow -0.012, history +0.002. On p6v6 alone (66 incidents) both are positive (+0.008, +0.023) with intervals across 0.
+* No conflict with step 1: there flow helped to see *that* a crash is coming. Here the question is whether an action avoids it.
+* Even without images (N) the score is 0.79: action, own speed and route carry much of the answer. The images add 0.05, an interval across 0.
+
+The trained world models on the same question (hard and gentle braking, 2 s and 1 s before; `brake_models.json`):
+
+| | Same 266 branches of p6v6 (40 incidents) | 40 gate-1 drives, unseen (21 incidents) |
+|---|---|---|
+| Probe A, out of fold | 0.879 [0.77, 0.97] | not scored |
+| `wm_v3_s0` (never saw p6v6; knows 31 of the 100 maps) | 0.893 [0.78, 0.98] | 0.742 [0.53, 0.89] |
+| `wm_v4_s0` (trained on these branches) | 0.946 [0.90, 0.98] | 0.798 [0.66, 0.91] |
+
+The probe is not better than the world models, so there is no sign either that they leave information of the two frames unused. All these intervals are wide.
+
+**Looked at afterwards, a hint and not a result:** in the gate-1 states `wm_v4_s0` scores its own course riskier than a safe braking of the *same* state in 117 of 139 cases (84%), but over *all* states mixed that comparison
+has an AUROC of only 0.743. The model orders the choices inside one state better than it compares different states. The planner chooses inside one state, so rule (b) may measure more than driving needs.
+This does not reopen gate 1 of v4. Whoever wants to use it needs a new rule, fixed beforehand, and maps nobody has looked at.

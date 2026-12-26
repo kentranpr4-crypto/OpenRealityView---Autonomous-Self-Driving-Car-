@@ -120,7 +120,7 @@ def _fit(job):
     import torch.nn as nn
 
     torch.set_num_threads(threads)
-    r, tok = np.load(work / "rest.npz"), np.load(work / "tokens.npy", mmap_mode="r")
+    r, tok = np.load(work / "rest.npz"), torch.from_numpy(np.load(work / "tokens.npy", mmap_mode="c"))  # shared between the processes, never written
     state, own = r["state"], r["kind"] == "own"
     test = flow1.fold_of(r["seed"])[...] == fold
     tr, te = np.flatnonzero(~test), np.flatnonzero(test & ~own)
@@ -139,7 +139,7 @@ def _fit(job):
     m, s = f[sides[0]].mean((0, 1)), f[sides[0]].std((0, 1)) + 1e-6
     F = torch.from_numpy(((f - m) / s).clip(-5, 5)).float()[other if arm == "C" else slice(None)]
     N, A = norm(r["nav"].reshape(len(tok), -1)), torch.from_numpy(r["act"]).float()
-    Y, S = torch.from_numpy(r["y"]).float(), torch.from_numpy(state)
+    Y, S, O = torch.from_numpy(r["y"]).float(), torch.from_numpy(state), torch.from_numpy(other)
     weight = torch.from_numpy(np.where(own, 0.5 / own[tr].sum(), 0.5 / (~own[tr]).sum()) * len(tr)).float()
 
     class Probe(nn.Module):
@@ -155,10 +155,10 @@ def _fit(job):
         def forward(self, i):
             q, parts = S[i], [N[S[i]], A[i]]
             if use_tok:
-                t = np.asarray(tok[q.numpy()][:, HISTORY - frames:], np.float32)
+                t = tok[:, HISTORY - frames:][q]
                 if arm == "K":
-                    t[:, :HISTORY - 2] = tok[other[q.numpy()]][:, :HISTORY - 2]
-                x = self.pos + self.tok(torch.from_numpy(t).permute(0, 2, 1, 3).flatten(2))
+                    t[:, :HISTORY - 2] = tok[:, :HISTORY - 2][O[q]]
+                x = self.pos + self.tok(t.float().permute(0, 2, 1, 3).flatten(2))
                 x = self.mix(x + self.flow(F[q]) if use_flow else x)
                 parts.insert(0, torch.einsum("bsk,bsd->bkd", self.att(x).softmax(1), x).flatten(1))
             return self.head(torch.cat(parts, 1))[:, 0]
