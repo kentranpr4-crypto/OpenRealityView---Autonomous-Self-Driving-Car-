@@ -1,0 +1,12 @@
+# EXCLUDE.txt: patterns removed from the included trees (fnmatch on the archive path; checked for every member).
+# The build ALSO refuses (not just skips) the hard list in scripts/build_release.py; this file is for routine junk.
+**/__pycache__/**
+**/*.pyc
+**/*.pyo
+**/*.egg-info/**
+**/.pytest_cache/**
+**/.DS_Store
+**/holdout/**
+**/*holdout*
+# Lead P3-G2: build-script tests need scripts/build_release.py (repo only); they would only skip in the release
+**/test_rel_build.py

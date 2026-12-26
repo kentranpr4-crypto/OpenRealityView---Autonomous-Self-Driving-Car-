@@ -56,6 +56,8 @@ def _parse(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--bench", action="store_true", help="headless benchmark instead of serving")
     p.add_argument("--bench-seconds", type=float, default=5.0, help="WebSocket measurement window per run")
     p.add_argument("--log-level", default="warning")
+    p.add_argument("--wm-trace", default=None,
+                   help="P6 world-model trace directory (scripts/p6_make_wm_trace.py output); enables /api/v1/wm")
     return p.parse_args(argv)
 
 
@@ -82,7 +84,11 @@ def _build_app(args: argparse.Namespace):
     if cfg.source == "replay" and not (Path(cfg.data_dir) / "metadata.json").is_file():
         raise SystemExit(f"--data {cfg.data_dir}: not a scene directory (no metadata.json)")
     trusted = sorted({"127.0.0.1", "localhost", "::1", args.host})
-    return create_app(cfg, pipeline_factory=_load_factory(args.pipeline_factory), trusted_hosts=trusted)
+    wm_trace = getattr(args, "wm_trace", None)
+    if wm_trace and not (Path(wm_trace) / "trace.json").is_file():
+        raise SystemExit(f"--wm-trace {wm_trace}: no trace.json (write one with scripts/p6_make_wm_trace.py)")
+    return create_app(cfg, pipeline_factory=_load_factory(args.pipeline_factory), trusted_hosts=trusted,
+                      wm_trace_dir=wm_trace)
 
 
 def _url(host: str, port: int) -> str:

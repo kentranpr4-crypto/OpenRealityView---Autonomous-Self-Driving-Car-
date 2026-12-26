@@ -49,12 +49,14 @@ def runs(tmp_path_factory):
     return {"base": base, "cfg": cfg, "path": path, "A": a, "B1": b1, "B2": b2, "B2_tr": b2_tr}
 
 
+@pytest.mark.requires_p3_data
 def test_halted_run_stops_at_step_three_mid_epoch(runs):
     assert runs["B1"].status == "HALTED_BY_TEST_HOOK" and runs["B1"].global_step == 3
     ck = CK.load_checkpoint(runs["B1"].last_checkpoint)
     assert ck["step"] == 3 and ck["epoch"] == 0 and ck["cursor"] == 6   # 4 items per epoch at accum 2 -> cursor 6 of 8
 
 
+@pytest.mark.requires_p3_data
 def test_resumed_model_state_is_bit_identical_to_uninterrupted(runs):
     sa = runs["A"].model.state_dict()
     sb = runs["B2"].model.state_dict()
@@ -63,6 +65,7 @@ def test_resumed_model_state_is_bit_identical_to_uninterrupted(runs):
     assert diff == [], f"tensors differ: {diff[:5]}"
 
 
+@pytest.mark.requires_p3_data
 def test_resumed_optimizer_state_is_bit_identical(runs):
     oa = runs["A"].optimizer.state_dict()["state"]
     ob = runs["B2"].optimizer.state_dict()["state"]
@@ -75,6 +78,7 @@ def test_resumed_optimizer_state_is_bit_identical(runs):
                 assert v == ob[i][k], (i, k)
 
 
+@pytest.mark.requires_p3_data
 def test_resumed_scheduler_and_loss_log_match(runs):
     assert runs["A"].scheduler.state_dict()["last_epoch"] == runs["B2"].scheduler.state_dict()["last_epoch"] == 6
     la = [r["loss_total"] for r in runs["A"].steps_log]
@@ -82,6 +86,7 @@ def test_resumed_scheduler_and_loss_log_match(runs):
     assert la[3:] == lb, "post-resume per-step losses must equal the uninterrupted run"
 
 
+@pytest.mark.requires_p3_data
 def test_resume_from_a_different_config_is_refused(runs, tmp_path):
     def bump_lr(cfg):
         cfg["optimizer"]["lr"] = 2.0e-4
@@ -92,6 +97,7 @@ def test_resume_from_a_different_config_is_refused(runs, tmp_path):
     assert any("config_sha256" in m for m in ei.value.mismatches)
 
 
+@pytest.mark.requires_p3_data
 def test_resume_from_a_different_config_runs_only_with_force_and_records_it(runs, tmp_path):
     def bump_lr(cfg):
         cfg["optimizer"]["lr"] = 2.0e-4
@@ -102,6 +108,7 @@ def test_resume_from_a_different_config_runs_only_with_force_and_records_it(runs
     assert tr.forced_mismatches and "config_sha256" in tr.forced_mismatches[0]
 
 
+@pytest.mark.requires_p3_data
 def test_resume_refuses_when_the_schedule_length_differs(runs, tmp_path):
     tr = _trainer(runs["cfg"], runs["path"], tmp_path / "S", max_steps=8,
                   resume=Path(runs["B1"].last_checkpoint))
@@ -110,6 +117,7 @@ def test_resume_refuses_when_the_schedule_length_differs(runs, tmp_path):
     assert any("total_steps" in m for m in ei.value.mismatches)
 
 
+@pytest.mark.requires_p3_data
 def test_saved_checkpoint_round_trip_gives_identical_outputs(runs):
     """Save (end of run B2) -> load the FILE into a new model -> identical outputs on the same frame."""
     from openrealityview.models.lss_bev import LSSBEV
@@ -133,6 +141,7 @@ def test_saved_checkpoint_round_trip_gives_identical_outputs(runs):
     assert ck["step"] == 6 and ck["label"] == "CPU_SMOKE_PLUMBING_ONLY"
 
 
+@pytest.mark.requires_p3_data
 def test_corrupted_checkpoint_is_rejected(runs, tmp_path):
     src = Path(runs["B1"].last_checkpoint)
     bad = tmp_path / "bad.pt"
@@ -144,6 +153,7 @@ def test_corrupted_checkpoint_is_rejected(runs, tmp_path):
         CK.load_checkpoint(bad)
 
 
+@pytest.mark.requires_p3_data
 def test_compatibility_check_refuses_dataset_and_code_mismatch_unless_forced(runs):
     ck = CK.load_checkpoint(runs["B1"].last_checkpoint)
     ok = CK.check_resume_compatibility(ck, config_sha256=ck["config_sha256"], dataset_hash=ck["dataset_hash"],
@@ -173,6 +183,7 @@ def test_rng_state_round_trip():
     assert "torch_cuda_all" not in state, "no CUDA RNG state is captured on CPU"
 
 
+@pytest.mark.requires_p3_data
 def test_best_checkpoint_is_labelled_as_the_start_of_the_next_epoch(tmp_path):
     """best.pt holds end-of-epoch weights, so its position must be (epoch + 1, cursor 0), not the finished epoch."""
     cfg = yaml.safe_load(SMOKE_CFG.read_text(encoding="utf-8"))

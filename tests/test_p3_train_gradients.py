@@ -41,6 +41,7 @@ def _loss(model, x, targets, masks):
     return compute_losses(out, targets, masks, None, LossWeights(), device="cpu").total
 
 
+@pytest.mark.requires_p3_data
 def test_finite_difference_matches_autograd_on_a_head_bias(cfg, batch):
     x, targets, masks = batch
     torch.manual_seed(0)
@@ -63,6 +64,7 @@ def test_finite_difference_matches_autograd_on_a_head_bias(cfg, batch):
     assert numeric == pytest.approx(analytic, rel=5e-2, abs=2e-4), (numeric, analytic)
 
 
+@pytest.mark.requires_p3_data
 def test_step1_gradient_report_passes_with_expected_zero_rows(tmp_path, cfg):
     cfg_path = tmp_path / "cfg.yaml"
     cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
@@ -82,6 +84,7 @@ def test_step1_gradient_report_passes_with_expected_zero_rows(tmp_path, cfg):
         assert info.get("grad") == "finite", (name, info)
 
 
+@pytest.mark.requires_p3_data
 def test_loss_decreases_on_one_fixed_sample(cfg, batch):
     x, targets, masks = batch
     torch.manual_seed(0)
@@ -99,6 +102,7 @@ def test_loss_decreases_on_one_fixed_sample(cfg, batch):
     assert final < losses[0], (losses[0], final)
 
 
+@pytest.mark.requires_p3_data
 def test_batchnorm_switches_between_batch_stats_in_train_and_frozen_stats_in_eval(cfg, batch):
     """C2: train mode updates the BatchNorm running statistics; eval mode (used by the validation pass) never does."""
     x, _, _ = batch
@@ -118,6 +122,7 @@ def test_batchnorm_switches_between_batch_stats_in_train_and_frozen_stats_in_eva
     assert all(torch.equal(after_train[k], after_eval[k]) for k in after_train), "eval mode must not update BN stats"
 
 
+@pytest.mark.requires_p3_data
 def test_warmup_then_cosine_schedule_is_what_the_config_says(tmp_path, cfg):
     """C2: lr = base * (step+1)/warmup during warm-up, then cosine from base to min_lr_ratio * base at the last step."""
     import math
@@ -156,6 +161,7 @@ def test_early_stopping_stops_after_patience_non_improving_epochs(tmp_path, cfg,
     assert tr.best_epoch == 4 and tr.best_value == pytest.approx(0.6)
 
 
+@pytest.mark.requires_p3_data
 def test_cuda_safe_model_variants_are_numerically_equal_on_cpu(cfg, batch):
     """The CUDA path builds the model with warp_impl='gather' and head_upsample='fixed_conv' (deterministic on CUDA).
     They must equal the defaults, which is checked here on CPU (no CUDA is used)."""

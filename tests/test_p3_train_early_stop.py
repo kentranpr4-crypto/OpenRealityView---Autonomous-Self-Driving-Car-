@@ -89,6 +89,7 @@ def test_min_delta_does_not_block_a_tie_breaker_win(tmp_path, monkeypatch):
     assert saved == [0, 1]
 
 
+@pytest.mark.requires_p3_data
 def test_best_val_loss_survives_a_checkpoint_round_trip_in_the_payload(tmp_path, monkeypatch):
     tr, _ = _trainer(tmp_path, monkeypatch, early={"patience": 3, "min_epochs": 0})
     tr._prepare()

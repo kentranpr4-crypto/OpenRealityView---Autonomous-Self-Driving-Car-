@@ -202,6 +202,7 @@ def ledger(tmp_path, monkeypatch):
     return path
 
 
+@pytest.mark.requires_local_artifacts("runs/baseline_p2/code/src/openrealityview/__init__.py")
 def test_run_refuses_test_split_without_final_test_flag(p26, tmp_path, ledger):
     a = argparse.Namespace(config=str(P26_CFG), split="p26_test", out=str(tmp_path / "o"),
                            scenes_root=str(tmp_path), variant=["baseline=" + str(BASELINE_SRC)],

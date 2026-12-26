@@ -1,9 +1,141 @@
 # OpenRealityView
 
-Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel-view synthesis research
+**Self-driving research with six cameras and a model that imagines what happens next.**
 
-> **Status: research prototype.** Synthetic data only. No trained model has been produced. No GPU training has been run.
-> This is an independent research implementation. It is **not** Tesla's system, code, or training process, and it is not affiliated with Tesla.
+[![The film: six cameras, a world model, one moment with two futures](docs/media/hero.gif)](docs/media/openrealityview_film.mp4)
+
+**[Watch the film, 90 seconds with sound](docs/media/openrealityview_film.mp4)** · [All architectures with their parameters](docs/ARCHITECTURES_TRIED.md) · [Final report](docs/P6_FINAL_REPORT.md)
+
+A car in a simulator sees only through six cameras. A learned *world model* imagines the next two seconds for many possible plans, and a planner picks one.
+The repository contains the whole path: data collection, training, planning, closed-loop driving tests, and the tools that find out **why** a model fails.
+
+> **Status: research prototype, simulation only (MetaDrive).** The planner reaches its destination on some maps but does **not** yet drive better than imitation learning.
+> What works well, and what a company can use today, is the way models are tested, explained and stopped early. Nothing here has been on a road. Not affiliated with Tesla or any car maker.
+
+## Contents
+
+1. [The problem, and what this solves for a company](#the-problem-and-what-this-solves-for-a-company)
+2. [What it can do](#what-it-can-do)
+3. [How it works](#how-it-works)
+4. [Results](#results)
+5. [What is not solved](#what-is-not-solved)
+6. [Quick start](#quick-start)
+7. [Where to find things](#where-to-find-things)
+8. [Technical reference](#technical-reference)
+
+## The problem, and what this solves for a company
+
+A team that builds self-driving software trains many models. Most are not good enough, and learning that on the road is slow, expensive and dangerous.
+Good scores on recorded data do not help much: in this project a model predicted collisions almost perfectly on recorded drives (AUROC 0.99) and still caused incidents on 40% of the maps when it drove.
+
+| Problem for the business | What this repository does about it | What was measured |
+|---|---|---|
+| **Weak models are found late**, after long test drives | An offline check asks the model to rank dangerous and safe choices before it may drive | Two models were stopped after 2.6 and 8.6 GPU hours. Driving each through all tests was estimated at 26 hours |
+| **Good scores hide bad drivers** | Recorded drives are replayed exactly, then the car really brakes or steers instead | Hard braking really avoided 11 of 11 incidents, while the model still expected one with a probability of 0.53 to 0.77 |
+| **Dangerous moments are rare in the data** | Every incident is turned into several "what if" recordings | 2,916 such branches. Learning from the planner's own mistakes raised the score from 0.597 to 0.755 on unseen maps (same 40 drives) |
+| **Nobody knows why a model fails** | Each failure is traced with an experiment, not a guess | Four versions, four causes, each in the reports |
+| **Sensors are expensive** | Only cameras: no lidar, no radar, no map image | Imitation from six small images reaches 0.554 route completion; an expert that reads the simulator state reaches 0.577 (but collides less: 31% against 50%) |
+| **Results cannot be trusted or repeated** | Pass marks are written down before a run; tests stop simulator truth from leaking into the model; GPU time needs an approval and a budget | About 2,000 automated tests; 44.6 GPU hours in total for all versions |
+
+The testing method does not depend on this particular model. A team with its own simulator and its own driving model could use the same steps: replay, branch, rank, and only then drive.
+
+## What it can do
+
+| | |
+|---|---|
+| ![Six cameras](docs/media/cameras.jpg) | **See with six cameras.** A frozen vision network (DINOv2) turns each moment into 48 tokens. The car also gets its route and its own speed. |
+| ![Seven plans coloured by predicted risk](docs/media/imagine.jpg) | **Imagine before moving.** For every step the planner tries 128 plans, two seconds ahead, and refines them six times. Colour shows the predicted risk. |
+| ![The same moment with two choices](docs/media/two_futures.jpg) | **Answer "what if".** The same moment with two choices. The model gave 93% risk to keeping its course and 6% to braking. In the replay, the first ended in a collision and the second did not. |
+| ![The JEPA Drive page](docs/media/cockpit.jpg) | **Show its thinking.** The JEPA Drive page replays a drive with the plan, the predicted risk and the cameras. |
+
+The two-futures picture is one chosen example. Over 139 such pairs the last model ranks the two choices correctly in 117.
+
+The repository also holds an earlier **reconstruction track**: it builds a bird's-eye view of the road from six cameras with geometry alone, and shows it in the browser. See the [technical reference](#technical-reference).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["6 cameras<br/>256 × 144"] --> B["DINOv2-S, frozen<br/>22.1 M parameters"]
+  B --> C["48 tokens"]
+  C --> D["World model, trained<br/>1.86 M parameters"]
+  R["Route and speed"] --> D
+  D --> E["Imagined next 2 seconds"]
+  E --> F["Predicted collision,<br/>leaving the road, progress"]
+  F --> G["Planner<br/>128 plans × 6 rounds"]
+  G -->|"steering, throttle"| H["Simulator"]
+  H --> A
+  H -. "incident" .-> I["Replay and branch:<br/>brake or steer instead"]
+  I -. "new training data" .-> D
+```
+
+The dotted path is how the model learns from its own mistakes. Every layer, size and training setting, for this model and all the others, is in **[docs/ARCHITECTURES_TRIED.md](docs/ARCHITECTURES_TRIED.md)**.
+
+## Results
+
+**Four versions of the world model.** Each was stopped by a rule written down before the run.
+
+| Version | What was new | Where it stopped | Cause found |
+|---|---|---|---|
+| v1 | first planner on a world model | stood still: median route completion 0.008, imitation 0.471 (10 test maps) | training showed it the future speed, which a planner does not have |
+| v2 | leak removed, learns from incidents | drove: incidents on 40% of 30 maps, imitation 17% | expected a crash from hard braking, which was in fact safe |
+| v3 | 2,017 "what if" branches | offline check: 0.649, 0.80 needed | right on known maps, guessing in the states a planner drives into |
+| v4 | 899 branches from its own incidents | offline check: 0.755, 0.80 needed | sees its own dangers, still overrates the risk of safe braking |
+
+v3 and v4 were scored on different drives, so their numbers cannot be compared directly. On the same 40 drives v3 has 0.597 and v4 0.755, which favours v4 because they are v3's own failures.
+
+**Closed-loop driving, 100 maps never used in training** (brackets: 95% interval)
+
+| Driver | Route completion | Collisions |
+|---|---|---|
+| Expert that reads the simulator state | 0.577 [0.533, 0.623] | 31% |
+| **Imitation, three training seeds** | **0.554 [0.514, 0.593]** | 50% |
+| Imitation with a latent prediction loss (LAW-style) | 0.509 [0.464, 0.556] | 73% |
+| Imitation trained on 100 maps instead of 1,000 | 0.483 [0.435, 0.531] | 80% |
+
+**Things that did not help:** optical flow and a longer image history changed the score by 0.001 where 0.03 was required.
+
+## What is not solved
+
+* The planner is not better than imitation learning, and v3 and v4 were never driven in a test of their own.
+* It is not real-time: one planning step takes 1.0 s on a laptop RTX 3050, and 0.2 s would be needed.
+* One simulator with plain graphics and scripted traffic. Nothing here says anything about real roads, night or rain.
+* The neural part of the reconstruction track (P3 to P5) has code and tests but was never trained.
+
+## Quick start
+
+```bash
+make setup          # Python environment, no GPU needed
+make smoke          # imports, tests, dataset check
+make demo-replay    # bird's-eye view demo in the browser, http://127.0.0.1:8765/
+```
+
+The test suite imports PyTorch in several files; see [Installation](#installation-and-cpu-only-setup) for the CPU build. The JEPA Drive page and the film need run data that is not published:
+
+```bash
+.venv/bin/python scripts/p6_export_showcase.py && (cd frontend && npm run build)   # the page: frontend/dist/showcase.html
+```
+
+How the film was made, with exact replays of recorded drives: [`film/README.md`](film/README.md).
+
+## Where to find things
+
+| I want to | Go to |
+|---|---|
+| see every architecture with its parameters | [docs/ARCHITECTURES_TRIED.md](docs/ARCHITECTURES_TRIED.md) |
+| read the whole story of the driving model | [docs/P6_FINAL_REPORT.md](docs/P6_FINAL_REPORT.md) |
+| see all tables of the first version | [docs/P6_REPORT.md](docs/P6_REPORT.md) |
+| check a number or the state of a phase | [docs/STATUS.md](docs/STATUS.md) |
+| read the model code | [`src/openrealityview/worldmodel/`](src/openrealityview/worldmodel) |
+| read the baselines | [`src/openrealityview/methods/`](src/openrealityview/methods) |
+| read the "what if" tools | [`scripts/p6_v3_branches.py`](scripts/p6_v3_branches.py), [`scripts/p6_v4_collect.py`](scripts/p6_v4_collect.py), [`scripts/p6_v4_gate.py`](scripts/p6_v4_gate.py) |
+| understand the geometry and coordinate frames | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+
+---
+
+# Technical reference
+
+The rest of this file covers the reconstruction track (P0 to P5), installation, commands and data. It uses these labels:
 
 | Label | Meaning in this repository |
 |---|---|
@@ -13,12 +145,13 @@ Tesla Reality View-inspired camera-only 3D scene reconstruction and neural novel
 | `ORACLE_DEBUG` | Simulator ground truth for debugging and ablation. Never camera-only. |
 | `NEURAL_UNTRAINED` | Renderer with random weights. Its output is meaningless by design. |
 | `CPU_SMOKE_PLUMBING_ONLY` | A CPU run that checks the training code executes. Says nothing about model quality. |
+| `OPEN_LOOP_REPLAY`, `KINEMATIC_APPROX` | On the JEPA Drive page: the planner's actions are not executed; paths come from simple car physics. |
 
 ---
 
 ## Status at a glance
 
-Phase states as recorded in `docs/STATUS.md` (2026-11-23) and the gate reports.
+Phase states for the reconstruction track (P0-P5) as recorded in `docs/STATUS.md` (2026-11-23) and the gate reports. The driving track (P6) is described above.
 
 | Area | State | Source |
 |---|---|---|
@@ -34,9 +167,10 @@ Phase states as recorded in `docs/STATUS.md` (2026-11-23) and the gate reports.
 Explicit statements for this revision:
 
 * **P3-G0 CPU infrastructure is implemented.** It includes a trainer with deterministic resume, verified checkpoints, per-scene evaluation, budget stops, and a training gate that refuses to run without approval. It is verified only on CPU (`docs/P3_G0_REPORT.md`).
-* Smoke (`make smoke`): 859 passed, 0 failed, 0 skipped — reported by the P3-G0 Lead, and re-run at publication (2026-11-23) on the development workstation with the full local artifacts and `torch 2.14.1+cpu`, CUDA hidden: 859 passed, 0 failed, 0 skipped; dataset validator PASS.
+* Full test suite on the development workstation, 2026-12-26: 1,998 tests, 1,990 passed, 3 skipped, 3 known failures (the approval pin of the P3 GPU bundle, and two checks of the same bundle), 2 without a valid result for lack of disk space. Those 2 pass on CI.
+* Older record of smoke (`make smoke`): 859 passed, 0 failed, 0 skipped — reported by the P3-G0 Lead, and re-run at publication (2026-11-23) on the development workstation with the full local artifacts and `torch 2.14.1+cpu`, CUDA hidden: 859 passed, 0 failed, 0 skipped; dataset validator PASS.
   On a clean checkout of this repository, the same test run with torch gives 807 passed, 28 failed, 14 errors, 6 skipped, because those tests need local-only data (P3 scene files, `docs/logs/`, `runs/p3g0/gpu_bundle/ROLLBACK.md`). See [Reproducibility caveat](#reproducibility-caveat).
-* **GPU training was NOT executed.** The CUDA path has never run on a GPU. Its VRAM and speed figures are estimates (`docs/P3_GPU_APPROVAL.md`).
+* **GPU training of this track was NOT executed.** Its CUDA path has never run on a GPU. Its VRAM and speed figures are estimates (`docs/P3_GPU_APPROVAL.md`).
 * **CARLA is NOT installed or evaluated.** The adapter is tested only against a mocked `carla` module. There is no collection loop (`docs/STATUS.md`).
 * **Validation IoU is currently zero.** The CPU smoke run (12 optimizer steps) ended with validation drivable IoU 0.0. Loss went from 1.949 to 1.693. This shows the code runs, not that the model learned. Label: `CPU_SMOKE_PLUMBING_ONLY` (`docs/P3_G0_REPORT.md` section 3).
 * **A new untouched scene-family holdout is specified but NOT generated.** Its directory is absent. Generating it needs a separate, guarded work package (`docs/P3_DATASET_MANIFEST.md` section 3).
@@ -55,6 +189,8 @@ OpenRealityView asks a narrower question:
 * Can a **learned** view synthesizer be trained and evaluated fairly?
 
 In scope: pure-function geometry, a synthetic data generator and dataset format that separate inference inputs from supervision, a CPU-first perception baseline with temporal BEV fusion, a FastAPI server and Three.js view, and gated PyTorch designs for a BEV model and a novel-view U-Net.
+
+The driving track (P6) was added later and asks whether planning with a learned world model beats imitation.
 
 Out of scope for now: real-world data and accuracy claims, CARLA data collection, and any parity claim with a production system.
 
@@ -157,7 +293,9 @@ The torch-gated tests use `pytest.importorskip("torch")` (for example `tests/tes
 
 ### Reproducibility caveat
 
-Several tests read local run artifacts under `runs/` and `docs/logs/`. Those are not published (see [Local-only artifacts](#local-only-artifacts)). On a checkout without them, those tests fail or skip, so `make smoke` is expected to pass only on a workstation that has them. Measured at publication on a clean export with torch installed: 807 passed, 28 failed, 14 errors, 6 skipped (P3 trainer tests need the ~320 MB P3 scene data; split-integrity, wheel-audit and GPU-bundle tests need local logs and `ROLLBACK.md`). The CI workflow in `.github/workflows/ci.yml` runs `make smoke` on a clean checkout and is therefore expected to fail until these tests skip cleanly when their local inputs are absent.
+Several tests read local run artifacts under `runs/` and `docs/logs/`. Those are not published (see [Local-only artifacts](#local-only-artifacts)). On a checkout without them, `tests/conftest.py` deselects those tests and lists each one with its reason at the end of the run, and tests that need MetaDrive are skipped.
+
+The CI workflow (`.github/workflows/ci.yml`) runs `make smoke` on such a checkout with the CPU build of torch. It leaves out one test on purpose: `test_code_tree_pin_matches_src` compares the source tree with the one the P3 GPU bundle was approved for. The source has changed since, so the check fails until that bundle is pinned and approved again. It still fails in a local run, together with two other checks of the same bundle that need local files.
 
 ---
 
@@ -258,7 +396,7 @@ The BEV grid is ego-frame, 60 m × 40 m at 0.25 m (240 × 160 cells), set in `co
 
 ## Learned components and training architecture
 
-Everything in this section is **designed and CPU-tested, not trained.**
+Everything in this section (P3 and P4) is **designed and CPU-tested, not trained.** The trained models of the driving track are in `docs/ARCHITECTURES_TRIED.md`.
 
 ### LSS-style BEV model (P3)
 
@@ -316,7 +454,7 @@ A refusal exits 3 with status `AWAITING_GPU_APPROVAL`. Dry runs never need appro
 | Latency has conditions | Pinned cores, warm-up, ABAB order, load recorded. Advisory on a shared host | `docs/STATUS.md` |
 | Estimates are not measurements | VRAM, GPU-hours, and storage are labelled ESTIMATE | `docs/P3_GPU_APPROVAL.md` section 0 |
 
-The camera-geometry reference has **not yet** been run on P3 validation frames with the same evaluation cells. Until it is, no "beats the reference" verdict is possible (`docs/P3_G0_REPORT.md` section 4).
+The camera-geometry reference has been run on the P3 validation frames with the same evaluation cells: drivable IoU 0.851 (frame mean, 102 frames; `runs/p3g2/geometric_reference/README.md`). A learned BEV model has to beat this number. None has been trained yet.
 
 ---
 
@@ -366,10 +504,10 @@ Only numbers that appear in the repository's docs are listed. Raw result files a
 * **Warp drift** from nearest-neighbour carried state is measured (centroid error 2.08-3.37 m at k=39 on synthetic cases) and **not fixed**.
 * The geometry view is a point splat with large holes (coverage about 0.27-0.50 across test poses).
 
-**Learned models**
+**Learned models of this track (P3, P4)**
 
-* **No model has been trained to a result.** Validation IoU is zero in the only executed training run.
-* **The CUDA path has never run.** VRAM, speed, deterministic CUDA behaviour, fp16 (untestable on the development hardware), OOM handling, and the CUDA torch build and driver compatibility are unverified.
+* **No model of this track has been trained to a result.** Validation IoU is zero in the only executed training run.
+* **The CUDA path of P3 and P4 has never run.** VRAM, speed, deterministic CUDA behaviour, fp16 (untestable on the development hardware), OOM handling, and the CUDA torch build and driver compatibility are unverified.
 * **The P3 holdout is not generated.** When it is, its single curvature axis (left arcs only, day only, six scenes) makes it a family shift, not a new world.
 * **Neural rendering is untrained** (`NEURAL_UNTRAINED`). P5 metrics (PSNR, SSIM, LPIPS, flicker) are NOT_RUN.
 * **Browser frame rate is unverified on target hardware.** The only measurement was in headless Chrome with software WebGL.
@@ -389,7 +527,7 @@ Ordered by what unblocks the next evidence. These are proposals. Nothing here is
 1. **GPU approval (user decision).** Write the approval file from the template, bound to the pilot config hash. Approve the CUDA torch install in a separate environment, choose the host (remote is preferred), and verify the driver (`docs/P3_GPU_APPROVAL.md` section 7).
 2. **4-step GPU smoke** under its own approval, to run the CUDA trainer path for the first time (`docs/P3_G0_REPORT.md` section 7).
 3. **Pilot training** with `configs/p3_pilot.yaml` if approved. Proposed budget 0.5 GPU-hours.
-4. **Camera-geometry reference on P3 validation frames** (inference only, same cells). Required before any "beats the reference" claim.
+4. **Compare the pilot with the camera-geometry reference** (drivable IoU 0.851 on the P3 validation frames, already measured).
 5. **Holdout generation** under a separate guarded work package, for one final evaluation of one frozen candidate.
 6. **CARLA verification** against a pinned server version, then a real collection loop.
 7. **Measured calibration and real data**, after a licence and terms check, before any real-world claim.

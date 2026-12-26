@@ -7,6 +7,8 @@
     .venv/bin/python -m openrealityview.training.train_bev --config configs/p3_pilot.yaml \
         --i-have-gpu-approval --device cuda --out runs/<pilot_run>                                       # gated GPU
 
+The full 10-epoch release run (mode gpu_full) is NOT started here: use p3_release_run (see that module).
+
 Exit codes: 0 ok | 2 usage/config | 3 refused (gate or policy) | 4 legacy placeholder approved (train_bev.yaml; never
 trained) | 5 torch missing, or GPU approved but CUDA unavailable (never a silent CPU fallback) | 6 CUDA OOM |
 7 non-finite loss or gradient | 8 budget stop (wall-clock, max_gpu_hours, max_vram_gb). Full table in p3_trainer.py.
@@ -84,6 +86,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not cfg_path.exists():
         return _legacy(args)                       # legacy message and exit 2
     mode = _read_mode(cfg_path)
+    if mode == "gpu_full":
+        print("usage: configs/p3_full.yaml (mode gpu_full) runs only through "
+              "'python -m openrealityview.training.p3_release_run' (stages smoke / train / evaluate / status). "
+              "Nothing was started.")
+        return EXIT_USAGE
 
     if args.cpu_smoke:
         from .p3_trainer import run_cli            # imported only on the new paths

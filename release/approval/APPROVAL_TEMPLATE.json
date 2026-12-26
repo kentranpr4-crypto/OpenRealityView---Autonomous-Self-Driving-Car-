@@ -1,0 +1,7 @@
+{
+  "token": "<REPLACE_WITH_RANDOM_TOKEN_AT_LEAST_16_CHARS_NOT_THIS_TEMPLATE>",
+  "scope": "train_bev",
+  "config_sha256": "<REPLACE_WITH_SHA256_OF_config/p3_full.yaml>",
+  "max_gpu_hours": 0.5,
+  "_note": "TEMPLATE ONLY, NOT AN APPROVAL. The trainer's gate REFUSES this file as shipped (placeholder token and placeholder hash). The easier path is `bash train.sh --approve-gpu --mode full` on a terminal, which writes approval/gpu_approval.json itself after you type the phrase. Manual path: copy this file to approval/gpu_approval.json, set token to a random string of at least 16 characters (python3 -c 'import secrets; print(secrets.token_urlsafe(32))'), set config_sha256 to the first field of sha256sum config/p3_full.yaml, keep scope train_bev, and export the SAME token as ORV_GPU_APPROVAL_TOKEN. max_gpu_hours is a CAP request: the effective budget is min(max_gpu_hours, budget.max_gpu_hours_cap in the config). A changed config means a new hash and a new approval."
+}

@@ -9,7 +9,7 @@ SCENE   ?= $(DATA)/scenes/scene_0000
 PORT    ?= 8765
 HOST    ?= 127.0.0.1
 
-.PHONY: help setup setup-frontend frontend diagnose fixture smoke test check-data \
+.PHONY: help gpu-package setup setup-frontend frontend diagnose fixture smoke test check-data \
         demo-synthetic demo-replay bench eval eval-oracle-ablation collect \
         train-bev train-renderer train-bev-dry-run train-renderer-dry-run train-bev-cpu-smoke clean frontend-check
 
@@ -35,7 +35,7 @@ diagnose:
 	$(PY) scripts/diagnose.py
 
 fixture:
-	$(PY) scripts/generate_fixture.py --out examples/fixture
+	$(PY) scripts/generate_fixture.py --out runs/fixture_regen   # never overwrite the committed legacy examples/fixture (docs/release/FIXTURE_DETERMINISM.md)
 
 # AC01: unit + import + API smoke, CPU only.
 smoke:
@@ -96,3 +96,8 @@ CPU_SMOKE_OUT ?= runs/p3g0/cpu_smoke/run_$(shell date -u +%Y%m%dT%H%M%SZ)
 
 train-bev-cpu-smoke:
 	CUDA_VISIBLE_DEVICES= $(PY) -m openrealityview.training.train_bev --config configs/p3_cpu_smoke.yaml --cpu-smoke --out $(CPU_SMOKE_OUT)
+
+# P3-G2: portable RTX 4090 full-training release archive. CPU only: no GPU, no network, no download.
+# Streams the 320 MB dataset (never duplicated on disk). FAILS until every P3-G2 input in release/INCLUDE.txt exists.
+gpu-package:
+	$(PY) scripts/build_release.py --out dist

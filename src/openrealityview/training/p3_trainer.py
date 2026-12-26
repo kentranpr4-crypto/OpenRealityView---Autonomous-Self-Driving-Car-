@@ -47,7 +47,8 @@ from .p3_losses import TERM_NAMES, LossWeights, compute_losses
 __all__ = [
     "EXIT_OK", "EXIT_ERROR", "EXIT_USAGE", "EXIT_REFUSED", "EXIT_NOT_IMPLEMENTED", "EXIT_NO_TORCH", "EXIT_OOM",
     "EXIT_NONFINITE", "EXIT_BUDGET",
-    "LABEL_CPU", "LABEL_GPU", "CPU_SMOKE_CAPS", "ConfigError", "NonFiniteError", "BudgetStop", "OOMStop",
+    "LABEL_CPU", "LABEL_GPU", "CPU_SMOKE_CAPS", "ConfigError", "NonFiniteError", "BudgetStop", "OOMStop", "Interrupted",
+    "p3_paths",
     "Settings", "parse_settings", "model_call", "cpu_preflight", "gpu_preflight", "cuda_visible_refusal",
     "budget_decision", "vram_decision", "exit_code_for", "P3Trainer", "Outcome", "run_cli",
     "expected_zero_grad_rows",
@@ -90,6 +91,16 @@ class BudgetStop(RuntimeError):
 
 class OOMStop(RuntimeError):
     pass
+
+
+class Interrupted(RuntimeError):
+    """A stop was requested (e.g. SIGTERM) and honoured at an optimizer-step boundary. The resumable checkpoint
+    (``last_checkpoint``) was written before this is raised. Used by the release orchestrator (exit 10)."""
+
+    def __init__(self, signal_name: str, global_step: int, epoch: int, cursor: int, last_checkpoint: Optional[str]):
+        self.signal_name, self.global_step, self.epoch, self.cursor = signal_name, int(global_step), int(epoch), int(cursor)
+        self.last_checkpoint = last_checkpoint
+        super().__init__(f"interrupted by {signal_name} at step {global_step} (epoch {epoch}, cursor {cursor})")
 
 
 # --------------------------------------------------------------------------------------------- settings
@@ -247,6 +258,37 @@ def parse_settings(cfg: Mapping[str, Any], *, mode: str, device: str, threads: i
     if s.patience < 1 or s.min_epochs < 0 or s.min_delta < 0:
         raise ConfigError("early_stopping: patience must be >= 1, min_epochs and min_delta must be >= 0")
     return s
+
+
+def _rel_under(root: Path, value: Any, what: str) -> Path:
+    """A config path: relative to ``root``. Absolute paths are refused (the release config must be relocatable)."""
+    p = Path(str(value))
+    if p.is_absolute():
+        raise ConfigError(f"{what} must be relative to the root directory, got an absolute path")
+    return root / p
+
+
+def p3_paths(cfg: Mapping[str, Any], root: Union[str, Path]) -> Dict[str, Any]:
+    """Resolve the data paths of a P3 config against ``root``. Defaults equal the P3-G0 repository layout, so a config
+    without the release keys (``configs/p3_pilot.yaml``, ``configs/p3_cpu_smoke.yaml``) resolves exactly as before.
+
+    Keys (``p3`` section): ``scenes_root`` (default ``runs/p3g0/scenes``), ``data_lock`` (default
+    ``<scenes_root>/DATA_LOCK.sha256``), ``data_lock_record`` (default ``runs/p3g0/splits/P3_DATA_LOCK_RECORD.json``),
+    ``dataset_dir_map`` (default none: manifest dataset dirs are used as they are).
+    """
+    r = Path(root)
+    p3 = cfg.get("p3") or {}
+    scenes_root = _rel_under(r, p3["scenes_root"], "p3.scenes_root") if p3.get("scenes_root") else r / "runs/p3g0/scenes"
+    lock = _rel_under(r, p3["data_lock"], "p3.data_lock") if p3.get("data_lock") else scenes_root / "DATA_LOCK.sha256"
+    lock_rec = (_rel_under(r, p3["data_lock_record"], "p3.data_lock_record") if p3.get("data_lock_record")
+                else r / "runs/p3g0/splits/P3_DATA_LOCK_RECORD.json")
+    dmap = p3.get("dataset_dir_map") or None
+    if dmap is not None:
+        dmap = {str(k): str(v) for k, v in dict(dmap).items()}
+        for k, v in dmap.items():
+            if Path(v).is_absolute() or Path(k).is_absolute():
+                raise ConfigError("p3.dataset_dir_map entries must be relative paths")
+    return {"root": r, "scenes_root": scenes_root, "lock": lock, "lock_record": lock_rec, "dir_map": dmap}
 
 
 #: cuBLAS needs this variable for deterministic algorithms (torch raises at the first cuBLAS call without it).
@@ -427,8 +469,19 @@ class P3Trainer:
                  out_dir: Union[str, Path], argv: Sequence[str], resume: Optional[Union[str, Path]] = None,
                  force_resume: bool = False, hooks: Optional[Callable[[str, int, Any], Any]] = None,
                  evaluate: bool = True, halt_after_step: Optional[int] = None,
-                 gpu_hours_cap: Optional[float] = None):
+                 gpu_hours_cap: Optional[float] = None, root: Optional[Union[str, Path]] = None,
+                 budget_check: Optional[Callable[[], Optional[str]]] = None,
+                 stop_check: Optional[Callable[[], Optional[str]]] = None,
+                 accept_config_change_from: Optional[str] = None):
         self.cfg = dict(cfg)
+        # root: data and manifest paths are resolved against it (release layout); default = the repository root
+        self.root = Path(root) if root is not None else REPO_ROOT
+        # budget_check() -> reason or None, called after every optimizer step and after validation (release ledger)
+        self.budget_check = budget_check
+        # stop_check() -> signal name or None, honoured at optimizer-step boundaries (checkpoint, then Interrupted)
+        self.stop_check = stop_check
+        # resume only: the checkpoint's config sha256 may differ from this run's config (budget cap raise, see _restore)
+        self.accept_config_change_from = accept_config_change_from
         self.cfg_path = Path(cfg_path)
         self.s = settings
         self.out = Path(out_dir)
@@ -463,13 +516,17 @@ class P3Trainer:
         import torch
 
         s = self.s
-        manifest = load_p3_manifest(REPO_ROOT / s.manifest)
+        paths = p3_paths(self.cfg, self.root)
+        self.paths = paths
+        manifest = load_p3_manifest(self.root / s.manifest)
         if manifest["_manifest_sha256"] != s.manifest_sha256:
             raise ConfigError(f"split manifest sha256 {manifest['_manifest_sha256'][:12]} != pinned "
                               f"{s.manifest_sha256[:12]} in the config")
         self.manifest = manifest
-        train_dirs = open_split(manifest, TRAIN_SPLIT[0], TRAIN_SPLIT[1], max_scenes=s.max_train_scenes)
-        val_dirs = open_split(manifest, VAL_SPLIT[0], VAL_SPLIT[1], max_scenes=s.max_val_scenes)
+        train_dirs = open_split(manifest, TRAIN_SPLIT[0], TRAIN_SPLIT[1], max_scenes=s.max_train_scenes,
+                                root=self.root, dataset_dir_map=paths["dir_map"])
+        val_dirs = open_split(manifest, VAL_SPLIT[0], VAL_SPLIT[1], max_scenes=s.max_val_scenes,
+                              root=self.root, dataset_dir_map=paths["dir_map"])
         from ..training.data import BevSceneSource
 
         self.train_src = [BevSceneSource(d, self.cfg, observable_mode=s.observable_mode) for d in train_dirs]
@@ -482,8 +539,8 @@ class P3Trainer:
             raise DataPolicyError("train or val item list is empty")
         self.train_dirs, self.val_dirs = train_dirs, val_dirs
         # F2: every byte the run will read is verified against DATA_LOCK.sha256 (a mismatch raises DataIntegrityError)
-        self.ds = dataset_hash(list(train_dirs) + list(val_dirs), lock_path=DEFAULT_LOCK,
-                               lock_record_path=DEFAULT_LOCK_RECORD, require_lock=True)
+        self.ds = dataset_hash(list(train_dirs) + list(val_dirs), scenes_root=paths["scenes_root"],
+                               lock_path=paths["lock"], lock_record_path=paths["lock_record"], require_lock=True)
         self.cfg_sha = sha256_file(self.cfg_path)
         self.code = code_tree_sha256()
         self.sampler = EpochSampler(len(self.train_items), s.seed)
@@ -575,9 +632,22 @@ class P3Trainer:
 
     def _restore(self, path: Path) -> None:
         ck = load_checkpoint(path)
-        self.forced_mismatches = check_resume_compatibility(
-            ck, config_sha256=self.cfg_sha, dataset_hash=self.ds["sha256"], code_tree_sha256=self.code["sha256"],
-            force=self.force_resume)
+        if ck.get("label") != self.s.label:
+            raise CheckpointMismatch([f"label {ck.get('label')!r} != {self.s.label!r} (a dev-run checkpoint is never "
+                                      "resumed as a GPU run, or the reverse)"])
+        ck_cfg = ck.get("config_sha256")
+        if self.accept_config_change_from is not None and ck_cfg == self.accept_config_change_from:
+            # Release budget-cap resume: the caller has verified that the only config change is
+            # budget.max_gpu_hours_cap. The change is recorded; dataset and code-tree checks still apply.
+            self.forced_mismatches = check_resume_compatibility(
+                ck, config_sha256=ck_cfg, dataset_hash=self.ds["sha256"], code_tree_sha256=self.code["sha256"],
+                force=self.force_resume)
+            self.forced_mismatches.append(f"config_sha256 {str(ck_cfg)[:12]} -> {self.cfg_sha[:12]} "
+                                          "(budget.max_gpu_hours_cap raised; accepted by the release orchestrator)")
+        else:
+            self.forced_mismatches = check_resume_compatibility(
+                ck, config_sha256=self.cfg_sha, dataset_hash=self.ds["sha256"], code_tree_sha256=self.code["sha256"],
+                force=self.force_resume)
         if int(ck.get("total_steps", -1)) != int(self.total_steps):
             mism = f"total_steps {ck.get('total_steps')} != {self.total_steps} (schedule differs)"
             if not self.force_resume:
@@ -705,11 +775,15 @@ class P3Trainer:
         self.scheduler.step()
         self.optimizer.zero_grad(set_to_none=True)
         self.global_step = step
+        # position is updated before any check can raise, so a checkpoint written on a stop is consistent with the
+        # applied step (resume continues at cursor_after, never re-applies the same micro-batches)
+        self.epoch, self.cursor = epoch, cursor_after
         keys = TERM_NAMES
         terms = {k: float(np.mean([m["terms"][k] for m in micro])) for k in keys}
         rec = {
             "event": "optimizer_step", "label": self.s.label, "step": step, "epoch": epoch,
             "cursor": cursor_after, "lr": lr, "grad_norm": float(norm), "loss_total": float(np.mean([m["total"] for m in micro])),
+            "elapsed_s": round(self._elapsed(), 4),
             "loss_terms": terms, "micro_batches": len(micro),
             "mask_fraction": float(np.mean([m["mask_fraction"] for m in micro])),
             "observable_fraction": float(np.mean([m["observable_fraction"] for m in micro])),
@@ -723,6 +797,17 @@ class P3Trainer:
                   f"loss {rec['loss_total']:.6f} grad_norm {rec['grad_norm']:.4f} lr {lr:.3e}", flush=True)
         if self.dev.type == "cuda":
             self._gpu_checks()
+        self._external_budget_check()
+
+    def _external_budget_check(self) -> None:
+        """The release ledger check (both devices). Raises BudgetStop with reason ``gpu_budget_ledger``."""
+        if self.budget_check is not None:
+            why = self.budget_check()
+            if why:
+                raise BudgetStop("gpu_budget_ledger", why)
+
+    def _stop_requested(self) -> Optional[str]:
+        return self.stop_check() if self.stop_check is not None else None
 
     def _elapsed(self) -> float:
         """Cumulative train-loop seconds: earlier processes (from the checkpoint) plus this process."""
@@ -856,6 +941,10 @@ class P3Trainer:
         self.out.mkdir(parents=True, exist_ok=True)
         if self.resume is not None:
             self._restore(self.resume)
+        sig = self._stop_requested()
+        if sig:                                   # stop before any step: the (possibly initial) state is saved
+            self._save_last(self.epoch, self.cursor)
+            raise Interrupted(sig, self.global_step, self.epoch, self.cursor, self.last_good)
         want_depth = self.s.weights.depth > 0
         oom_cls = torch.cuda.OutOfMemoryError
         stop_reason: Optional[str] = None
@@ -893,11 +982,16 @@ class P3Trainer:
                         self._save_last(epoch, c + 1)
                     if self.global_step >= self.total_steps:
                         break
+                    sig = self._stop_requested()
+                    if sig:                       # honoured at a step boundary: never mid accumulation group
+                        self._save_last(epoch, c + 1)
+                        raise Interrupted(sig, self.global_step, epoch, c + 1, self.last_good)
             if halted:
                 break
             cursor = 0
             if self.evaluate and (self.s.eval_every_epoch or self.global_step >= self.total_steps):
                 metrics = self._evaluate(epoch)
+                self._external_budget_check()     # a validation pass can end past the cap: stop before selection
                 if self._select(epoch, metrics):
                     stop_reason = "early_stopping"
                     self.epoch, self.cursor = epoch + 1, 0

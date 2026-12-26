@@ -1,0 +1,41 @@
+# P6 closed-loop evaluation config (read by scripts/p6_closed_loop_eval.py). Owned by P6-C.
+#
+# Editing this file changes its sha256. A GPU eval (--device cuda) needs an approval bound to the CURRENT sha256
+# (scope p6_eval, see docs/P6_REMOTE_GPU_RUNBOOK.md). Seed splits and the env section are NOT repeated here: they come
+# from the MetaDrive collection config (sources.metadrive), the same file the dataset collector reads.
+#
+# STATUS: simulator evaluation (MetaDrive 0.4.3). Not real driving data. Not a VinFast or Tesla model.
+
+schema_version: "p6-eval-0.1"
+
+sources:
+  metadrive: configs/p6_metadrive.yaml     # splits (seed ranges) and the env: section
+  worldmodel: configs/p6_worldmodel.yaml   # encoder, planner and BC config; --wm-profile selects a profile
+
+# Keys added on top of the metadrive env section (must be P6EnvConfig fields; unknown keys raise in the env).
+# render_backend: software | hardware. Left unset here on purpose: the rendered GPU stages pass
+# `--render-backend hardware` in release/p6/run_plan.yaml (the flag wins over this key). hardware is refused, not
+# downgraded, while the simulator has no render_backend option (see closed_loop/render.py).
+env_overrides: {}
+
+episode:
+  max_steps: 200            # control steps per episode (--max-steps overrides; the env horizon is set to the same value)
+  max_wall_s: 900           # per-episode wall guard, checked between control steps (a single stalled step is not interrupted)
+  store_steps: true         # per-step actions, latency and planner info in each episode JSON
+
+# Constant policy action [steering, throttle_brake] (a trivial baseline).
+constant_action: [0.0, 0.2]
+# Base seed of the random policy (per-episode streams are derived from it and the map seed).
+random_seed: 0
+
+bootstrap:
+  n_resamples: 2000         # percentile bootstrap over episodes
+  seed: 0
+  confidence: 0.95
+
+# Paired comparisons reported in summary.json: diff = second - first, on the same map seeds (valid episodes only).
+comparisons:
+  - [bc, wm]
+
+defaults:
+  episodes: 2               # --episodes default

@@ -90,6 +90,7 @@ def create_app(
     backends: Optional[RenderBackends] = None,
     frontend_dist: Optional[Any] = None,
     trusted_hosts: Optional[List[str]] = None,
+    wm_trace_dir: Optional[Any] = None,
     **overrides: Any,
 ) -> FastAPI:
     """Build the app. ``config``: ServerConfig | mapping | yaml path | None (= configs/demo.yaml).
@@ -226,6 +227,11 @@ def create_app(
 
     # ------------------------------------------------------------------ oracle (REST only)
     app.include_router(make_oracle_router(session, oracle_store))
+
+    # ------------------------------------------------------------------ P6 world-model trace (opt-in, GET only)
+    if wm_trace_dir is not None:
+        from .worldmodel_routes import make_worldmodel_router
+        app.include_router(make_worldmodel_router(wm_trace_dir))
 
     # ------------------------------------------------------------------ websocket
     register_stream_route(app, session)

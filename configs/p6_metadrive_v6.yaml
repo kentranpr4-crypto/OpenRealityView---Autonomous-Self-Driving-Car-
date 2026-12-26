@@ -1,0 +1,38 @@
+# P6 MetaDrive config for step 1 of docs/P6_V4_PLAN.md (data p6v6): the world-model planner drives, branches are recorded from its own incidents.
+#
+# The env section is the one of configs/p6_metadrive_v4.yaml (tests/test_p6_v4_collect.py compares them), only the maps differ.
+# NOT an evaluation: these seeds are in no split of configs/p6_metadrive.yaml. "gate1" holds the states of gate 1 and is never
+# collected for training or validation. Seeds 6000-6069 stay reserved for gates 2 and 3.
+
+schema_version: "p6-0.2"
+dataset_version: "p6-0.2"
+dataset_name: "openrealityview-p6-metadrive-v6"
+
+env:
+  map: 3
+  traffic_density: 0.2       # p6v3 trained at 0.1; denser traffic makes contacts likely enough to learn from
+  decision_repeat: 10
+  physics_world_step_size: 0.02
+  max_steps: 200
+  settle_steps: 60
+  num_scenarios: 10000
+  width: 256
+  height: 144
+  msaa_samples: 0
+  render_backend: "software"          # the collection script passes hardware + mesa + Intel, as for p6v3
+  hardware_egl_vendor: "default"
+  require_renderer_regex: null
+  rig_yaml: "configs/cameras_6.yaml"
+  bev_yaml: "configs/bev.yaml"
+  chassis_drop_m: 0.5372
+  on_continuous_line_done: false
+
+splits:
+  train:
+    seeds: [4500, 4699]
+  gate1:
+    seeds: [6100, 6199]
+
+dataset:
+  jpeg_quality: 90
+  occupancy_resolution_m: 0.25

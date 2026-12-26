@@ -63,6 +63,7 @@ def _run_dirs() -> set:
 
 # ------------------------------------------------------------------------------------------ static bundle checks
 
+@pytest.mark.requires_local_artifacts("runs/p3g0/gpu_bundle/ROLLBACK.md")
 def test_required_bundle_files_exist():
     missing = [f for f in REQUIRED if not (BUNDLE / f).is_file()]
     assert not missing, f"missing bundle files: {missing}"
@@ -129,6 +130,7 @@ def test_regression_gate_rejects_a_placeholder_copied_into_the_env():
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
+@pytest.mark.requires_local_artifacts(".venv/bin/python", "runs/p3g0/gpu_bundle/ROLLBACK.md")
 def test_launch_refuses_the_template_placeholder_token_before_preflight(tmp_path):
     tpl = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     before = _run_dirs()
@@ -155,6 +157,7 @@ def test_launch_dry_run_refuses_without_approval(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
+@pytest.mark.requires_local_artifacts(".venv/bin/python", "runs/p3g0/gpu_bundle/ROLLBACK.md")
 def test_launch_dry_run_passes_with_a_temporary_approval(tmp_path):
     approval = tmp_path / "approval.json"
     token = "T" * 24 + "_dry_run_only"
@@ -282,6 +285,7 @@ def test_bundle_text_contains_no_secrets():
             assert not pat.search(f.read_text(encoding="utf-8", errors="ignore")), f
 
 
+@pytest.mark.requires_local_artifacts("runs/p3g0/gpu_bundle/ROLLBACK.md")
 def test_bundle_manifest_verifies_and_lists_pins():
     lines = [ln for ln in (BUNDLE / "BUNDLE_MANIFEST.sha256").read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert lines, "manifest is empty"

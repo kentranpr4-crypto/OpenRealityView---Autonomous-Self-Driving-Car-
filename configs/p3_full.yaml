@@ -1,0 +1,141 @@
+# P3 FULL GPU training config (P3-G2 release, mode gpu_full). STATUS: AWAITING_GPU_APPROVAL. Nothing here has run on a GPU.
+#
+# Derived from configs/p3_pilot.yaml (sha256 8f6e263e3954f34638826ff0b684571da773b3065723ba5fa9f81524da4e47ad, unchanged).
+# The model, optimizer, schedule, losses, early stopping and batch settings are IDENTICAL to the pilot. The differences are
+# listed in configs/P3_PILOT_VS_FULL.md (the documented diff set). Any edit of this file changes its sha256 and needs a NEW
+# approval (approval/gpu_approval.json config_sha256). Paths are release-relative: run with --root <release root>.
+#
+# Entry point (never the legacy train_bev CLI):
+#   python -m openrealityview.training.p3_release_run train --config config/p3_full.yaml --run-id <id> --device cuda \
+#       --mode full --approve-gpu
+# Approval: env ORV_GPU_APPROVAL_TOKEN + env ORV_GPU_APPROVAL_FILE (scope train_bev, config_sha256 = this file's sha256).
+# Budget: effective cap = min(approval max_gpu_hours, budget.max_gpu_hours_cap = 0.5).
+#
+# Values marked PROPOSED are the Lead's decisions (docs/P3_GPU_APPROVAL.md sections 2.2, 4, 5).
+
+mode: gpu_full
+label: GPU_FULL
+schema_version: "0.1.0"
+status: AWAITING_GPU_APPROVAL
+run_name: p3_lss_bev_full_v1
+seed: 0
+task: camera_only_bev_temporal
+
+grid:                                # identical to configs/bev.yaml grid (tests/test_training_gate.py checks train_bev)
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -20.0
+  y_max: 20.0
+  resolution: 0.25
+
+data:
+  camera_names: [front, front_left, front_right, rear, rear_left, rear_right]
+  image_hw: [144, 256]               # network input (pilot size)
+  temporal_frames: 4                 # T = 4 (protocol section 2.2: frames 0-2 are history only)
+  frame_stride_s: 0.1
+  inference_inputs: [rgb, calibration.json, timestamp.json.ego]
+  supervision_only: [targets/depth, targets/semantic, targets/occupancy.npz, targets/actors.json]
+  oracle_forbidden_at_inference: [targets/actors.json, targets/virtual_rgb, lidar]
+
+p3:
+  # RELEASE-RELATIVE paths (P3-G2). Resolved against the release root (--root, default: the repository root).
+  # The split manifest file is shipped byte-identical, so its pinned sha256 is unchanged.
+  manifest: manifests/P3_SPLIT_MANIFEST.json
+  manifest_sha256: d2d1c3a2661827b2362a409e241a1afbc8c93a94b522227d78b740cf42ec23da
+  scenes_root: data                  # the scene files of train and val live here (lock lines are relative to this)
+  data_lock: manifests/DATA_LOCK.sha256
+  data_lock_record: manifests/P3_DATA_LOCK_RECORD.json
+  dataset_dir_map:                   # manifest dataset_dir (as written in the manifest) -> release-relative dir
+    runs/p3g0/scenes/train: data/train
+    runs/p3g0/scenes/val: data/val
+  train_split: p3_train              # purpose: train (12 scenes)
+  val_split: p3_val                  # purpose: val (6 scenes; early stopping and selection)
+  max_train_scenes: null             # all
+  max_val_scenes: null               # all
+  max_frames_per_scene: null         # all frames t >= T-1
+
+model:
+  name: lss_bev_small
+  backbone:
+    channels: [16, 32, 64, 64]
+    norm: batchnorm
+    pretrained: false                # no pretrained weights (no download)
+  depth:
+    num_bins: 48
+    min_m: 1.0
+    max_m: 60.0
+    spacing: linear
+  context_channels: 64
+  bev_stride: 2
+  bev_channels: 32
+  gru_hidden: 32
+  temporal_fusion: convgru_ego_warp
+  heads:
+    drivable: 1
+    dynamic_occupancy: 1
+    semantic_occupancy_classes: 8   # no teacher: rows get no gradient (EXPECTED)
+    uncertainty: 1                  # no target in the pilot (weight 0 below)
+  output_resolution: grid
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4                        # PROPOSED (protocol 7: fixed before the first run)
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+  grad_clip_norm: 5.0
+
+schedule:
+  epochs: 10                        # PROPOSED: 51 optimizer steps per epoch -> 510 steps (approval 2.2 used 10 epochs)
+  warmup_steps: 20                  # B6: well below the 510 total steps
+  scheduler: cosine
+  min_lr_ratio: 0.05
+  selection_metric: drv_iou_frame_mean
+
+early_stopping:                     # Lead decision (pre-registered before any run): see p3_trainer._select
+  patience: 3                       # epochs without improvement (counted only after min_epochs)
+  min_epochs: 4                     # early stopping cannot trigger before epoch 4 (an all-zero IoU start is protected)
+  min_delta: 0.0                    # an IoU gain must exceed best + min_delta
+  tie_breaker: val_loss             # equal IoU: lower validation loss counts as an improvement (not used otherwise)
+
+batch:
+  size: 1                           # one rig per batch (training.data.collate)
+  grad_accum_steps: 4               # effective batch 4 (approval 2.2)
+  precision: fp32                   # fp16 not measured (approval section 3)
+  amp: false
+
+losses:
+  drivable_bce: {weight: 1.0}
+  dynamic_occupancy_bce: {weight: 1.0, pos_weight: 4.0}   # PROPOSED: 4.0 kept; ~140 is the prior-matched value (protocol 7)
+  depth_ce: {weight: 0.0}           # OFF: teacher depth not part of the approved pilot (approval 2.3); enable only in a labelled ablation
+  uncertainty_bce: {weight: 0.0}    # OFF: no uncertainty target in the pilot (approval 2.3)
+  use_warp_mask: false              # OFF (PROPOSED): the all-steps warp mask is an option, not part of the approved pilot
+  observable_mode: ground_fov
+
+runtime:
+  threads: 4
+  deterministic: true
+  log_every_steps: 1
+  checkpoint_every_steps: 0         # 0 = save at epoch ends only (last.pt and best.pt)
+  eval_every_epoch: true
+
+budget:
+  max_wall_minutes: 60              # approval 6.2 item 3
+  max_vram_gb: 3.5                  # approval 6.2 item 4 (torch.cuda.max_memory_allocated, not nvidia-smi)
+  # max_gpu_hours comes from the approval file (approval 6.1). The EFFECTIVE GPU-hours cap of a run is
+  # min(approval max_gpu_hours, max_gpu_hours_cap below). Cumulative over every segment (smoke, train, evaluate):
+  # outputs/<run_id>/budget/ledger.json (src/openrealityview/training/p3_budget_ledger.py).
+  max_gpu_hours_cap: 0.5            # the reviewed pilot budget (docs/P3_GPU_APPROVAL.md 4.1), kept for the full run
+
+budget_inputs:                      # RTX 4090 target. NOTHING here is measured on the 4090 (UNVERIFIED until the smoke run)
+  gpu_name: "NVIDIA GeForce RTX 4090"   # target host (user's workstation); the run measures the real device at runtime
+  gpu_total_mem_gb: 24.0            # UNVERIFIED datasheet value; the run reads torch.cuda total memory instead
+  context_overhead_gb: 0.6          # ESTIMATE (carried from the pilot): CUDA context + cuDNN workspace; not measured
+  effective_tflops_range: [0.5, 2.0]   # ESTIMATE carried from the pilot (3050 Laptop era); NOT a 4090 value
+  efficiency_note: "ESTIMATE / UNVERIFIED on RTX 4090: effective = achieved for small convs and scatter; not the datasheet peak"
+  bench_sample_fps_range: null
+
+approval:
+  scope: train_bev
+  env_var: ORV_GPU_APPROVAL_TOKEN
+  approval_file_env: ORV_GPU_APPROVAL_FILE   # set by the launcher to approval/gpu_approval.json (never a token here)
+  approval_file: approval/gpu_approval.json

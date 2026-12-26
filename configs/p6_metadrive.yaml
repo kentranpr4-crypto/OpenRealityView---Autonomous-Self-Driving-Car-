@@ -1,0 +1,93 @@
+# P6 MetaDrive collection config (sim + data slice). Read by scripts/p6_collect_metadrive.py.
+#
+# STATUS: SIMULATOR DATA (MetaDrive 0.4.3). Not real driving data. Not a VinFast or Tesla model.
+#
+# ---------------------------------------------------------------------------------------------
+# Rendering methods (see sim/gl_backend.py; the renderer actually used is recorded per scene):
+#   * software (default, slice-1 data): Panda3D `load-display p3headlessgl`, `EGL_PLATFORM=surfaceless`, Mesa llvmpipe
+#     forced (`MESA_LOADER_DRIVER_OVERRIDE=swrast`, `GALLIUM_DRIVER=llvmpipe`, `LIBGL_ALWAYS_SOFTWARE=1`).
+#   * hardware + hardware_egl_vendor=mesa (S2-A, local Intel iGPU, user decision B): no forcing variable;
+#     __EGL_VENDOR_LIBRARY_FILENAMES pinned to /usr/share/glvnd/egl_vendor.d/50_mesa.json; EGL_PLATFORM NOT set (with
+#     surfaceless the context falls back to llvmpipe on this host). Expected renderer: "Mesa Intel(R) Graphics (ADL GT2)".
+#     Run with require_renderer_regex "Intel" (the collector flags, not this file, select it). NVIDIA is refused.
+#   * hardware + hardware_egl_vendor=default (rented GPU, not run): EGL picks the default device; the vendor is not touched.
+#   * Scene MSAA set to 0 (MetaDrive hard-codes 16; llvmpipe supports at most 4 and 8/16 fail in FilterManager).
+#     Measured on one llvmpipe camera: MSAA 2 = 16.4 s/frame, MSAA 0 = 0.9 s/frame. No anti-aliasing.
+#   * PSSM directional shadows stay on. Each camera is one full scene render per control step.
+#   * The NVIDIA GPU and CUDA are not used by the local iGPU run.
+# ---------------------------------------------------------------------------------------------
+
+schema_version: "p6-0.2"
+dataset_version: "p6-0.2"
+dataset_name: "openrealityview-p6-metadrive"
+
+env:
+  map: 3                     # MetaDrive procedural PG map, number of blocks
+  traffic_density: 0.1       # vehicles per lane-metre (MetaDrive semantics); no pedestrians
+  decision_repeat: 10        # physics steps per control step
+  physics_world_step_size: 0.02
+  # control dt = decision_repeat * physics_world_step_size = 0.2 s (DESIGN_ASSUMPTION, configurable)
+  max_steps: 200             # episode horizon in control steps (tiny smoke runs use --max-steps 60)
+  settle_steps: 60           # zero-action physics steps at reset (no rendering) so the chassis is on the ground
+  num_scenarios: 10000       # valid map seeds are [0, num_scenarios)
+  width: 256                 # ORV camera size (image_hw [144, 256]); cameras_6.yaml scaled by 0.4 exact
+  height: 144
+  msaa_samples: 0            # see rendering notes above
+  # GL backend (see the header). The env records the GL renderer it actually used (env.gl_renderer, env.render_method)
+  # and flags a mismatch (env.renderer_mismatch). Do not mix frames from different renderers.
+  render_backend: "software"
+  # hardware options (only read with render_backend=hardware; defaults shown). Local iGPU run: hardware_egl_vendor mesa
+  # and require_renderer_regex "Intel" (passed as collector flags). require_renderer_regex null = not required.
+  hardware_egl_vendor: "default"
+  require_renderer_regex: null
+  rig_yaml: "configs/cameras_6.yaml"
+  bev_yaml: "configs/bev.yaml"
+  chassis_drop_m: 0.5372     # chassis node height above ground at rest (measured: wheel contacts at z=0)
+  # MetaDrive ends an episode as out_of_road when the ego touches a solid lane line (its default, True, used for p6v2).
+  # Measured 2026-12-19, PPO expert without noise, physics only, 30 val seeds: True -> out_of_road 0.367 [0.200, 0.533],
+  # route completion 0.658; False -> out_of_road 0.100 [0.000, 0.200], route completion 0.756. Leaving the drivable
+  # surface still ends the episode. Data and closed-loop eval read this same value.
+  on_continuous_line_done: false
+
+noise:
+  # Executed action = clip(expert + N(0, sigma^2)). Expert label is recorded separately (targets/p6_step.json).
+  # p6-0.2 collection settings (S2-A, USER_REQUIREMENT-derived DESIGN_ASSUMPTION by the Lead): state diversity and positive
+  # cost labels. Every episode gets sigma 0.05; half of the episodes get one burst window of 10 steps at sigma 0.5.
+  # The slice-1 values were sigma 0.0 and no bursts (runs/p6/data/tiny, legacy llvmpipe data).
+  sigma: 0.05
+  burst_prob: 0.5            # probability that an episode has one noise burst window
+  burst_len_steps: 10
+  burst_sigma: 0.5
+
+# Seed ranges are MetaDrive map seeds (the scene `seed` field). Disjoint by construction; checked by the validator.
+splits:
+  train:
+    seeds: [0, 999]          # 1000 maps: p6v2 used 0-199; p6v3 adds 200-999 (data-scaling subsets)
+  val:
+    seeds: [1000, 1049]
+  test_heldout:
+    seeds: [2000, 2099]
+    # OOD option: denser traffic than train/val (0.2 vs 0.1). Same map generator.
+    env:
+      traffic_density: 0.2
+  # Test maps of the world-model v2 comparison (EVALUATION ONLY, never collected; added 2026-12-22 before any v2 training,
+  # docs/P6_V2_PLAN.md). Same generator and density as test_heldout, whose results informed the design of v2.
+  test_v2:
+    seeds: [5000, 5099]
+    env:
+      traffic_density: 0.2
+  # Vietnam-style stress test (EVALUATION ONLY, never collected; added after the p6v3 collection finished, 2026-12-19;
+  # approximation, not real Vietnamese traffic): denser, aggressive IDM
+  # traffic (short gaps, close cut-ins) and 8 scripted motorbike proxies (bicycle mesh, 8-13 m/s, weaving, cutting
+  # across the ego's lane ahead). Measured with the PPO expert, physics only, 15 seeds: collisions 6/15 (2 with a proxy)
+  # vs 5/15 in default traffic at density 0.2; 7.8 cut-ins per episode.
+  test_vn_stress:
+    seeds: [3000, 3099]
+    env:
+      traffic_density: 0.3
+      traffic_profile: vn_aggressive
+      motorbike_proxies: 8
+
+dataset:
+  jpeg_quality: 90           # JPEG q90 measured at 43 KiB per frame (six cameras, llvmpipe data)
+  occupancy_resolution_m: 0.25   # must match configs/bev.yaml (checked by the collector)

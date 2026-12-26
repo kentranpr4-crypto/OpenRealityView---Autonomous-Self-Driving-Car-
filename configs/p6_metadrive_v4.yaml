@@ -1,0 +1,56 @@
+# P6 MetaDrive collection config for the world-model v2 data (p6v4): expert driving with deliberate maneuvers.
+#
+# Why: p6run1's training data held a collision in about 123 of 1,000 scenes (0.2% of the collision labels) and 10-step
+# full-throttle plans in 0.4% of the validation windows, so the planner optimised where the model had seen almost nothing
+# (docs/P6_REPORT.md 5.2). Same simulator settings as configs/p6_metadrive.yaml (kept separate so that the hash of the
+# evaluation config does not change). Rendering flags and semantics: see that file.
+#
+# COLLECTION ONLY. Map seeds 4000-4439 are used nowhere else (train 0-999, val 1000-1049, test
+# 2000-2099, VN stress 3000-3099).
+
+schema_version: "p6-0.2"
+dataset_version: "p6-0.2"
+dataset_name: "openrealityview-p6-metadrive-v4"
+
+env:
+  map: 3
+  traffic_density: 0.2       # p6v3 trained at 0.1; denser traffic makes contacts likely enough to learn from
+  decision_repeat: 10
+  physics_world_step_size: 0.02
+  max_steps: 200
+  settle_steps: 60
+  num_scenarios: 10000
+  width: 256
+  height: 144
+  msaa_samples: 0
+  render_backend: "software"          # the collection script passes hardware + mesa + Intel, as for p6v3
+  hardware_egl_vendor: "default"
+  require_renderer_regex: null
+  rig_yaml: "configs/cameras_6.yaml"
+  bev_yaml: "configs/bev.yaml"
+  chassis_drop_m: 0.5372
+  on_continuous_line_done: false
+
+noise:
+  sigma: 0.05
+  burst_prob: 0.0
+  burst_len_steps: 10
+  burst_sigma: 0.5
+  # sim/expert.py ManeuverActionSampler. The recorded expert action stays the clean label in every state.
+  maneuvers:
+    gap_steps: [10, 40]      # expert driving between maneuvers (2-8 s): the car is moving when the next one starts
+    len_steps: [8, 20]       # 1.6-4 s
+    steer_bias: [0.15, 0.5]
+    hold_steps: 4
+    weights: {full_throttle: 0.35, hard_brake: 0.10, steer_bias: 0.35, random_hold: 0.20}
+
+splits:
+  train:
+    seeds: [4000, 4399]
+  # Offline validation of the cost heads: the 50 maps of the p6v3 validation split hold only about 5 collisions.
+  val:
+    seeds: [4400, 4439]
+
+dataset:
+  jpeg_quality: 90
+  occupancy_resolution_m: 0.25

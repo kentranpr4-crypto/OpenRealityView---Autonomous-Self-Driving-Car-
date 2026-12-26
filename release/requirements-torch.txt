@@ -1,0 +1,12 @@
+# requirements-torch.txt: the reviewed torch pin for the release. ONE source of truth: setup_env.sh reads the
+# "torch==" line below. The local CUDA tag is chosen at install time from the driver's maximum CUDA version (see
+# openrealityview.release.env_check.CUDA_CANDIDATES, highest first), and installed as
+#   torch==2.14.1+<tag>   from   https://download.pytorch.org/whl/<tag>   (plus https://pypi.org/simple for deps)
+# CPU developer mode uses +cpu from https://download.pytorch.org/whl/cpu.
+#
+# VERIFIED here: the base version 2.14.1 is the one in the repo .venv (torch 2.14.1+cpu, read-only metadata).
+# UNVERIFIED here (no network by rule): which <tag> index carries torch 2.14.1. The release records the tag that
+# installed and passed torch-check in environment.json. Remote verification step (run by the operator):
+#   .venv-release/bin/python -m pip index versions torch --index-url https://download.pytorch.org/whl/<tag>
+#   (or simply: setup_env.sh --device cuda --preflight <preflight.json>; it tries the tags in order and logs each)
+torch==2.14.1

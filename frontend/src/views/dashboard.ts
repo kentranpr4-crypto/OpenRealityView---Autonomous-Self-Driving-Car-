@@ -9,6 +9,7 @@ import { EgoScene } from '../scene/egoScene';
 import { HttpError, StreamClient, getBytes, getJSON, parseBinaryHeader } from '../api/client';
 import { parsePointsBin } from '../api/points';
 import { OracleTab } from './oracleTab';
+import { WorldModelTab } from './worldModelTab';
 import type {
   CameraMode,
   FrameEvent,
@@ -45,6 +46,7 @@ export class Dashboard {
   private mosaic: Mosaic | null = null;
   private bev: BevPanels | null = null;
   private oracle: OracleTab | null = null;
+  private wm: WorldModelTab | null = null;
   private r: Refs = {};
   private params: ViewParams = { yaw_deg: 0, pitch_deg: 35, height_m: 7, follow_distance_m: 12, fov_h_deg: 60 };
   private followEgo = true;
@@ -60,7 +62,7 @@ export class Dashboard {
   private viewTimer: number | null = null;
   private seekTimer: number | null = null;
   private drag: { x: number; y: number } | null = null;
-  private tab: 'demo' | 'oracle' = 'demo';
+  private tab: 'demo' | 'oracle' | 'wm' = 'demo';
   private fpsWindow = { frames: 0, t0: performance.now(), value: 0 };
   private frameMs = 0;
   private lastPipelineMs: number | null = null;
@@ -96,6 +98,7 @@ export class Dashboard {
     this.stream.connect();
     window.setInterval(() => void this.pollStatus(), 2000);
     window.requestAnimationFrame(() => this.tick());
+    if (location.hash.startsWith('#wm')) this.showTab('wm');
   }
 
   // ------------------------------------------------------------------ layout
@@ -116,8 +119,15 @@ export class Dashboard {
       onclick: () => this.showTab('oracle'),
       title: 'Simulator ground truth. Not camera-only.',
     }, 'ORACLE_DEBUG');
+    const tabWm = el('button', {
+      class: 'tab tab-wm',
+      'data-tab': 'wm',
+      onclick: () => this.showTab('wm'),
+      title: 'Offline world-model trace (P6): imagined occupancy and candidate plans. Not a live model.',
+    }, 'World model (P6)');
     this.r.tabDemo = tabDemo;
     this.r.tabOracle = tabOracle;
+    this.r.tabWm = tabWm;
 
     this.r.banner = el('div', { class: 'banner', role: 'status' });
     this.r.wsState = el('span', { class: 'pill pill-off', text: 'WS: connecting' });
@@ -126,7 +136,7 @@ export class Dashboard {
 
     const topbar = el('header', { class: 'topbar' },
       el('div', { class: 'brand' }, el('b', { text: 'OpenRealityView' }), el('span', { class: 'sub', text: ' camera-only surround-view demo' })),
-      el('nav', { class: 'tabs' }, tabDemo, tabOracle),
+      el('nav', { class: 'tabs' }, tabDemo, tabWm, tabOracle),
       el('div', { class: 'stats' }, this.r.fps, this.r.latency, this.r.wsState),
     );
 
@@ -242,8 +252,10 @@ export class Dashboard {
     );
     this.r.demoRoot = demoRoot;
     this.r.oracleRoot = el('main', { class: 'oracle-root', hidden: true });
+    this.r.wmRoot = el('main', { class: 'wm-main', hidden: true });
+    this.wm = new WorldModelTab(this.r.wmRoot);
 
-    this.root.replaceChildren(topbar, this.r.banner!, demoRoot, this.r.oracleRoot);
+    this.root.replaceChildren(topbar, this.r.banner!, demoRoot, this.r.oracleRoot, this.r.wmRoot);
     this.renderBanner();
     this.renderMeta();
 
@@ -287,20 +299,37 @@ export class Dashboard {
 
   // ------------------------------------------------------------------ tabs
 
-  private showTab(tab: 'demo' | 'oracle'): void {
+  private showTab(tab: 'demo' | 'oracle' | 'wm'): void {
     this.tab = tab;
     this.r.demoRoot!.hidden = tab !== 'demo';
     this.r.oracleRoot!.hidden = tab !== 'oracle';
+    this.r.wmRoot!.hidden = tab !== 'wm';
     this.r.tabDemo!.classList.toggle('active', tab === 'demo');
     this.r.tabOracle!.classList.toggle('active', tab === 'oracle');
+    this.r.tabWm!.classList.toggle('active', tab === 'wm');
     this.renderBanner();
     if (tab === 'oracle' && this.curEv) this.oracle?.show(this.curEv.index, this.curEv.frame_id);
+    if (tab === 'wm') {
+      // the offline trace does not need the live camera stream: pause it so the server does not run the pipeline
+      if (this.playing) this.stream.send({ type: 'pause', ref: 'wm-pause' });
+      void this.wm?.show();
+    } else {
+      this.wm?.hide();
+    }
   }
 
   // ------------------------------------------------------------------ banner / meta
 
   private renderBanner(): void {
     const banner = this.r.banner!;
+    if (this.tab === 'wm') {
+      banner.className = 'banner banner-main';
+      banner.replaceChildren(
+        el('span', { class: 'badge badge-neural', text: 'WORLD MODEL (P6) · OFFLINE TRACE' }),
+        el('span', { class: 'banner-text', text: ' open-loop replay of a checkpoint planner on recorded frames · the labels are in the tab below' }),
+      );
+      return;
+    }
     if (this.tab === 'oracle') {
       banner.className = 'banner banner-oracle';
       banner.replaceChildren(
@@ -355,6 +384,7 @@ export class Dashboard {
     this.connected = true;
     this.setWsPill('connected', 'pill-ok');
     this.stream.send({ type: 'subscribe', binary: ['view'], ref: 'sub' });
+    if (this.tab === 'wm') this.stream.send({ type: 'pause', ref: 'wm-pause' }); // opened on #wm before the socket was up
     this.stream.send({ type: 'mode', mode: this.viewMode, ref: 'mode' });
     this.stream.send({ type: 'view', mode: this.viewMode, view: this.params, ref: 'view0' });
   }

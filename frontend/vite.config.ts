@@ -10,6 +10,10 @@ export default defineConfig({
     sourcemap: false,
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      // showcase.html: the JEPA Drive page (data from scripts/p6_export_showcase.py in public/showcase)
+      input: { index: 'index.html', showcase: 'showcase.html' }, // 'index' keeps the main bundle name tests look for
+    },
   },
   server: {
     host: '127.0.0.1',

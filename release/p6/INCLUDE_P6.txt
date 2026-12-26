@@ -1,0 +1,41 @@
+# INCLUDE_P6.txt: what goes into OpenRealityView_P6_Closed.tar.gz (read by scripts/build_p6_bundle.py).
+# Format: [?]<source (repo-relative)> => <archive path (bundle-relative)>
+#   "?" prefix = OPTIONAL source (absent: reported as MISSING and not shipped; the stage that needs it fails at run time).
+#   A source ending in "/" is copied recursively, minus release/EXCLUDE.txt and release/p6/EXCLUDE_P6.txt patterns.
+# Lines starting with '#' are comments. Required sources that are missing FAIL the build.
+
+# --- bundle entry points (release/p6/) and the shared P3 release helpers (release/, read-only copies)
+release/p6/run_p6.sh => run_p6.sh
+release/p6/verify_p6_bundle.sh => verify_p6_bundle.sh
+release/p6/setup_p6_sim.sh => setup_p6_sim.sh
+release/p6/egl_selftest.py => egl_selftest.py
+release/p6/render_bench.py => render_bench.py
+release/p6/approve_p6.py => approve_p6.py
+release/p6/run_plan.yaml => run_plan.yaml
+release/p6/README_P6_REMOTE.md => README_P6_REMOTE.md
+release/lib.sh => lib.sh
+release/setup_env.sh => setup_env.sh
+release/verify_gpu.sh => verify_gpu.sh
+release/requirements.lock => requirements.lock
+release/requirements-torch.txt => requirements-torch.txt
+release/p6/requirements-p6.lock => requirements-p6.lock
+docs/P6_REMOTE_GPU_RUNBOOK.md => docs/P6_REMOTE_GPU_RUNBOOK.md
+
+# --- package source (whole package; bytecode excluded by the EXCLUDE lists)
+src/openrealityview/ => src/openrealityview/
+
+# --- scripts used by the stages (REQUIRED: the cache and train stages of run_plan.yaml call them)
+scripts/p6_closed_loop_eval.py => scripts/p6_closed_loop_eval.py
+scripts/p6_collect_metadrive.py => scripts/p6_collect_metadrive.py
+scripts/check_p6_dataset.py => scripts/check_p6_dataset.py
+scripts/p6_remote_data_verify.sh => scripts/p6_remote_data_verify.sh
+scripts/p6_cache_features.py => scripts/p6_cache_features.py
+scripts/p6_train.py => scripts/p6_train.py
+scripts/p6_select_lambda.py => scripts/p6_select_lambda.py
+
+# --- configs (the sha256 of each is bound by its approval scope)
+configs/p6_metadrive.yaml => configs/p6_metadrive.yaml
+configs/p6_worldmodel.yaml => configs/p6_worldmodel.yaml
+configs/p6_eval.yaml => configs/p6_eval.yaml
+configs/cameras_6.yaml => configs/cameras_6.yaml
+configs/bev.yaml => configs/bev.yaml
