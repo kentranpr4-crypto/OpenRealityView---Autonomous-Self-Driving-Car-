@@ -49,3 +49,18 @@ def test_the_rest_of_v4_is_refused_before_gate_1():
         return
     r = subprocess.run(["bash", str(REPO / "scripts/p6_v3_local_queue.sh"), "run-rest"], capture_output=True, text=True, env=dict(os.environ, DRY_RUN="1", V="4"), cwd=REPO)
     assert r.returncode == 3 and "has not passed" in r.stdout
+
+
+def test_fit_check_split_counts_both_kinds_of_mistake():
+    import p6_v4_fit_check as fit
+
+    def row(kind, action, result, branch, own):
+        return {"run": "planner", "seed": 1, "kind": kind, "action": action, "result": result, "p": {"p": [branch, 0.0, own]}}
+
+    rows = [row(k, a, r, p, 0.9 if k == "pre5" else 0.1) for k, a, r, p in (
+        ("pre10", "brake", "none", 0.8), ("pre10", "mild", "none", 0.05), ("pre5", "brake", "none", 0.05), ("pre5", "mild", "crash_vehicle", 0.2))]
+    out = fit.split(rows)
+    assert out["pre10_brake"] == {"safe": 1, "safe_called_incident": 1, "incident": 0, "incident_missed": 0}
+    assert out["pre5_mild"] == {"safe": 0, "safe_called_incident": 0, "incident": 1, "incident_missed": 1}
+    assert out["pre10_own_course"] == {"incident": 1, "incident_missed": 1} and out["pre5_own_course"]["incident_missed"] == 0
+    assert out["auroc_1s"] == 1.0 and out["auroc_2s"] == 0.5

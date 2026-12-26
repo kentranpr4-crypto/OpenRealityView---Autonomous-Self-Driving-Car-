@@ -1,6 +1,6 @@
 # P6 world model v4: learn from the planner's own mistakes (plan and rules, written before any v4 code, driving or training)
 
-2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); step 1 done, verdict PASS (2026-12-26, results at the end); step 2 (training, gate 1) and everything after it NOT_RUN.** Follows gate 1 of
+2026-12-25. **Status: step 0 done, verdict GO ON (AUROC 0.638, limit 0.85; results at the end); step 1 PASS, step 2 done and GATE 1 FAILED (2026-12-26, AUROC 0.755, needs 0.80; results at the end). The run stopped as planned; other seeds, BC and driving of v4: NOT_RUN.** Follows gate 1 of
 `docs/P6_V3_PLAN.md`, which failed. Numbers marked ESTIMATE are not measured. All rules are fixed now; a failed gate stops the run and is written up as it is.
 
 ## The problem, in one table
@@ -202,3 +202,38 @@ Incidents within 2 s, by the state and the action taken (branches with an incide
 
 * The planner's own course ends in the incident in 100 of 100 scenes, so the contrast the model has to learn is in the data.
 * **What it does not show:** that training on it repairs the model. That is gate 1.
+
+## Step 2, result (2026-12-26): GATE 1 FAILED
+
+`wm_v4_s0`, 20,000 steps, best checkpoint at step 18,000; 0.35 GPU hours for the features and 1.75 for the training. The 40 planner drives are on maps the model never saw.
+Data: `runs/p6/v4/runs/wm_v4_s0/gate1.json`.
+
+| | Measure | Rule | `wm_v4_s0` | | `wm_v3_s0`, same states |
+|---|---|---|---|---|---|
+| a | v2's gate 1 | passes | passes | PASS | |
+| b | AUROC, planner drives | >= 0.80 | **0.755** [0.68, 0.82] | **FAIL** | 0.597 [0.53, 0.67] |
+| c | 2 s before: own course scored riskier than safe hard braking | >= 80% | 32 of 39 (82%) | PASS | 20 of 39 |
+| d | 1 s before: danger seen in its own course | >= 70% | 34 of 40 (85%) | PASS | 19 of 40 |
+| e | AUROC, p6v5 validation branches | >= 0.75 | 0.806 [0.72, 0.89] | PASS | 0.768 |
+
+All five must hold, so the gate fails and the run stops: no seeds 1 and 2, no BC, no driving. The interval of (b) reaches above 0.80, so a true value there is not excluded; the rule was
+fixed on the measured value and is not reopened. The comparison with v3 favours v4, because the drives are v3's own failures. On v2's 19 drives, which decide nothing, v4 has 0.578 and v3 0.522.
+
+**Why (b) fails** (`scripts/p6_v4_fit_check.py`, `fit_check.json` beside the gate; diagnosis only, made after the verdict). "Incident" means a prediction of at least 0.3:
+
+| `wm_v4_s0` | 100 training drives | 40 unseen drives | v3, unseen drives |
+|---|---|---|---|
+| AUROC | 0.857 [0.83, 0.89] | 0.755 [0.68, 0.82] | 0.597 |
+| own course 2 s before, incident missed | 10 of 100 | 10 of 40 | 25 of 40 |
+| own course 1 s before, incident missed | 2 of 100 | 6 of 40 | 21 of 40 |
+| safe hard braking 2 s before, called an incident | 54 of 97 | 16 of 39 | 12 of 39 |
+| safe hard braking 1 s before, called an incident | 53 of 77 | 15 of 34 | 14 of 34 |
+| safe gentle braking 1 s before, called an incident | 44 of 66 | 20 of 27 | 9 of 27 |
+
+* **One half of the problem got better: the model now sees most of the dangers it drives into.** That holds on unseen maps.
+* **The other half did not: it still raises the alarm when the car would brake in time,** for gentle braking 1 s before even more often than v3. It has learned "this state is dangerous" better than
+  "this action gets me out of it". The false alarms are there on the training drives too, so new maps are not their cause. The counts depend on the 0.3 threshold and on the incident sampling, the AUROC does not.
+* **There is also a loss from training to unseen maps** (0.857 to 0.755). More maps could narrow it, but the training value itself is only a little above the 0.80 that was asked for.
+* Not tested: whether the missing piece is motion. Telling whether braking is enough needs distance and closing speed, and two frames at 5 Hz carry little of that. This is a guess that fits the pattern, not a finding.
+
+As fixed above, there is **no third round of the same kind**. Next idea: optical flow or a longer history (`docs/P6_FLOW_PLAN.md`), with a cheap offline check on exactly these states before any training.
